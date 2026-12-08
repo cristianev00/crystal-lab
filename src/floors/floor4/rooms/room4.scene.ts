@@ -159,11 +159,12 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
     };
 
     const F = d.room4.fix;
-    const counter = room.shot('focus', 'counter');
     const note = clue(st.stage, st.lens, room, 'note', {
         px: 600,
         found: isFound(4),
-        focus: counter,
+        tint: 0.62,
+        unlit: true,
+        focus: { camera: { x: 0.83, y: 1.42, z: -2.55 }, look: { x: 0.83, y: 1.0, z: -2.85 }, fov: 30 },
         blocked: () => !lampMoved,
         draw: (g, w, h) => {
             paper(g, w, h, '#f1ead6', 4);

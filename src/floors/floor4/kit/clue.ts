@@ -36,6 +36,10 @@ export interface ClueOptions {
     onFound?: () => void;
     /* read (every click) */
     onRead?: () => void;
+    /* the face's brightness under its baked light (1 = as baked; less for a face in a lamp's hot spot) */
+    tint?: number;
+    /* drop the face's baked light (its bake has a shadow of something the room moves away: room 4's lamp) */
+    unlit?: boolean;
     /* seconds the close-up holds before the camera steps back */
     hold?: number;
 }
@@ -114,9 +118,10 @@ export function clue(stage: Stage, lensOf: Lens, room: BakedRoom, id: string, o:
     tex.anisotropy = 8;
     const mat = face.material;
     mat.map = tex;
-    mat.color.setRGB(1, 1, 1);
+    if (o.unlit) mat.lightMap = null;
+    mat.color.setScalar(o.tint ?? 1);
     mat.needsUpdate = true;
-    const glowBase = 1;
+    const glowBase = o.tint ?? 1;
 
     /* the halo, a hair in front of the face */
     const halo = new THREE.Sprite(
