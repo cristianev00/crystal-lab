@@ -26,6 +26,8 @@ type Three = any;
 export interface Ctl {
     alive(): boolean;
     wait(seconds: number): Promise<boolean>;
+    /* started by hand (QA fire, the screenshots): skip the waiting for the right moment */
+    readonly forced: boolean;
     undo(fn: () => void): void;
 }
 
@@ -130,6 +132,17 @@ export function angleTo(stage: Stage, p: { x: number; y: number; z: number }): n
     const n = Math.hypot(vx, vy, vz) || 1;
     return Math.acos(Math.max(-1, Math.min(1, (vx * d.x + vy * d.y + vz * d.z) / n)));
 }
+/* where a world point is around your head, for spook.place's `at` (x right, y up, z behind you) */
+export function heard(stage: Stage, p: { x: number; y: number; z: number }): [number, number, number] {
+    const cam = stage.camera as Three;
+    if (!cam) return [0, 0, -2];
+    const e = cam.matrixWorldInverse.elements as number[];
+    return [
+        (e[0] as number) * p.x + (e[4] as number) * p.y + (e[8] as number) * p.z + (e[12] as number),
+        (e[1] as number) * p.x + (e[5] as number) * p.y + (e[9] as number) * p.z + (e[13] as number),
+        (e[2] as number) * p.x + (e[6] as number) * p.y + (e[10] as number) * p.z + (e[14] as number),
+    ];
+}
 /* is p inside the camera's view (with a margin in radians: positive = well inside) */
 export function inView(stage: Stage, p: { x: number; y: number; z: number }, margin = 0): boolean {
     const cam = stage.camera as Three;
@@ -192,6 +205,7 @@ export function dread(o: DreadOptions): Dread {
             }
         };
         const ctl: Ctl = {
+            forced,
             alive: () => alive && !stopped && (forced || scaresOn()),
             wait: (s) =>
                 new Promise((ok) => {
