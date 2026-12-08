@@ -42,6 +42,24 @@ export interface Difference {
     now: string;
 }
 
+/* One kind of difference: a change that touches every seed of a room (80 of them on Floor 3) is one place, not 80. */
+export interface Place {
+    /* the path with the seed or instance name replaced by *, for example $.rooms[room2.js].instances.*.text.teacherOff.en.task */
+    shape: string;
+    count: number;
+    /* the first difference of this kind, with its real path */
+    example: Difference;
+}
+
+export interface DiffResult {
+    total: number;
+    places: Place[];
+}
+
+/* instance names (a seed, `default`, `every=4`) and the per-PC seeds of Floor 3 are what repeats */
+const shapeOf = (path: string): string =>
+    path.replace(/\.instances\.[^.[]+/g, '.instances.*').replace(/\.pcs\.[^.[]+/g, '.pcs.*');
+
 const show = (v: Json | undefined): string => {
     if (v === undefined) return '(missing)';
     const s = compact(v);
@@ -59,12 +77,15 @@ const keyOf = (item: Json | undefined): string | null => {
     return null;
 };
 
-export function diff(saved: Json, now: Json, limit = 20): { total: number; first: Difference[] } {
-    const out: Difference[] = [];
+export function diff(saved: Json, now: Json): DiffResult {
+    const places = new Map<string, Place>();
     let total = 0;
     const add = (path: string, a: Json | undefined, b: Json | undefined) => {
         total++;
-        if (out.length < limit) out.push({ path, saved: show(a), now: show(b) });
+        const shape = shapeOf(path);
+        const place = places.get(shape);
+        if (place) place.count++;
+        else places.set(shape, { shape, count: 1, example: { path, saved: show(a), now: show(b) } });
     };
     const walk = (path: string, a: Json | undefined, b: Json | undefined): void => {
         if (a === undefined || b === undefined) {
@@ -112,13 +133,20 @@ export function diff(saved: Json, now: Json, limit = 20): { total: number; first
         if (compact(a) !== compact(b)) add(path, a, b);
     };
     walk('$', saved, now);
-    return { total, first: out };
+    return { total, places: [...places.values()] };
 }
 
-export function formatDifferences(name: string, result: { total: number; first: Difference[] }): string {
-    const lines = [`${name}: ${result.total} difference(s) from the golden record; first ${result.first.length}:`];
-    for (const d of result.first) {
-        lines.push(`  ${d.path}`, `      saved: ${d.saved}`, `      now:   ${d.now}`);
+/* What a failing check prints: every place that changed once, with how many differences it has and one example. */
+export function formatDifferences(name: string, result: DiffResult, maxPlaces = 12): string {
+    const lines = [
+        `${name}: ${result.total} difference(s) in ${result.places.length} place(s) from the golden record` +
+            (result.places.length > maxPlaces ? ` (the first ${maxPlaces} places)` : ''),
+    ];
+    for (const place of result.places.slice(0, maxPlaces)) {
+        const many = place.count > 1 ? `  x${place.count}, for example:` : '';
+        lines.push(`  ${place.shape}${many}`);
+        if (place.count > 1) lines.push(`      at ${place.example.path}`);
+        lines.push(`      saved: ${place.example.saved}`, `      now:   ${place.example.now}`);
     }
     return lines.join('\n');
 }
