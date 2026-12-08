@@ -203,11 +203,25 @@ def _preview_material(m):
     elif m.get("emissive"):
         bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         mul.inputs[7].default_value = tuple(bsdf.inputs["Emission Color"].default_value)
-        em.inputs["Strength"].default_value = max(1.0, bsdf.inputs["Emission Strength"].default_value)
+        strength = bsdf.inputs["Emission Strength"].default_value
+        em.inputs["Strength"].default_value = strength if strength < 1.0 else max(1.0, strength)
     else:                                   # unbaked, not self-lit: an even light level (material extras 'light')
         mul.inputs[7].default_value = (1, 1, 1, 1)
         em.inputs["Strength"].default_value = float(m.get("light", 1.0))
     nt.links.new(mul.outputs[2], em.inputs["Color"])
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    alpha = bsdf.inputs["Alpha"].default_value
+    if alpha < 0.999:                       # glass: what the game's transparent MeshBasicMaterial shows
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        mix.inputs["Fac"].default_value = alpha
+        nt.links.new(tr.outputs[0], mix.inputs[1])
+        nt.links.new(em.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs["Surface"])
+        try:
+            p.surface_render_method = "BLENDED"
+        except (AttributeError, TypeError):
+            pass
     return p
 
 

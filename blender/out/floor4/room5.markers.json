@@ -1,0 +1,102 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "clock",
+    "id": "platform",
+    "name": "M.clock.platform"
+  },
+  {
+    "role": "clue",
+    "id": "notice",
+    "name": "M.clue.notice"
+  },
+  {
+    "role": "display",
+    "id": "ticket",
+    "name": "M.display.ticket"
+  },
+  {
+    "role": "door",
+    "id": "room6",
+    "name": "M.door.room6"
+  },
+  {
+    "role": "flapRow",
+    "id": "sign",
+    "name": "M.flapRow.sign"
+  },
+  {
+    "role": "focus",
+    "id": "sign",
+    "name": "M.focus.sign"
+  },
+  {
+    "role": "focus",
+    "id": "ticket",
+    "name": "M.focus.ticket"
+  },
+  {
+    "role": "lamp",
+    "id": "L1",
+    "name": "M.lamp.L1"
+  },
+  {
+    "role": "lamp",
+    "id": "L2",
+    "name": "M.lamp.L2"
+  },
+  {
+    "role": "lamp",
+    "id": "L3",
+    "name": "M.lamp.L3"
+  },
+  {
+    "role": "lamp",
+    "id": "L4",
+    "name": "M.lamp.L4"
+  },
+  {
+    "role": "lamp",
+    "id": "L5",
+    "name": "M.lamp.L5"
+  },
+  {
+    "role": "lamp",
+    "id": "L6",
+    "name": "M.lamp.L6"
+  },
+  {
+    "role": "lamp",
+    "id": "L7",
+    "name": "M.lamp.L7"
+  },
+  {
+    "role": "lamp",
+    "id": "carriage",
+    "name": "M.lamp.carriage"
+  },
+  {
+    "role": "lamp",
+    "id": "carwin",
+    "name": "M.lamp.carwin"
+  },
+  {
+    "role": "part",
+    "id": "cardoor",
+    "name": "M.part.cardoor"
+  },
+  {
+    "role": "pickable",
+    "id": "ticket",
+    "name": "M.pickable.ticket"
+  }
+]

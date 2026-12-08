@@ -27,6 +27,9 @@ ROLES = {
     "flame",       # a flickering flame
     "path",        # a point on a character's path. props: index, t
     "clock",       # a clock. props: hour (node), minute (node), time
+    "display",     # a row of letter cells in one mesh (timetable, ticket, label). props: node, count, cell, pitch, text,
+                   #   atlas, atlas_chars, atlas_cols, atlas_rows, lit_rows, axis, normal
+    "part",        # a node the game moves (shutter, ticket, falling suitcase). props: node, and how it moves
 }
 
 _made = []

@@ -15,7 +15,8 @@ import bmesh
 import bpy
 
 from lib import textures
-from lib.geo import T, bbox, box, child, cylinder, empty, lathe, link, material, text_mesh, world_uvs
+from lib.geo import T, bbox, box, child, cylinder, empty, join, lathe, link, material, world_uvs
+from lib.lettering import Lettering, Line
 from lib.markers import marker
 
 H = 4.2                 # ceiling height
@@ -32,6 +33,10 @@ FONT_EN = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 ATLAS_CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-'"          # 40 glyphs: 8 columns x 5 rows
 ATLAS_COLS, ATLAS_ROWS = 8, 5
 ATLAS_PX = (1024, 928)                                             # cell 128 x 185.6 px: the flap's 1 : 1.45
+
+SIGN_BG = (0.1, 0.14, 0.22)        # the enamel sign boards (K.board's paint)
+SIGN_INK = (0.78, 0.76, 0.68)      # cream lettering (K.sign_paint)
+STEEL_BG = (0.14, 0.26, 0.2)       # the green steel paint (K.steel)
 
 
 @dataclass
@@ -53,8 +58,9 @@ class Kit:
     """Materials shared by every Floor 4 room."""
 
 
-def setup(out_dir):
-    """Draw the textures (into <out_dir>/tex) and make the materials. Call once per room, after geo.reset()."""
+def setup(out_dir, room="room"):
+    """Draw the textures (into <out_dir>/tex) and make the materials. Call once per room, after geo.reset().
+    K.letters collects the room's painted lettering; build.py calls K.letters.finish() before the bake."""
     tex = os.path.join(out_dir, "tex")
     os.makedirs(tex, exist_ok=True)
     p = lambda n: os.path.join(tex, n + ".png")  # noqa: E731
@@ -96,6 +102,9 @@ def setup(out_dir):
     # the flaps are not baked (too small and too many for a lightmap): the game shows them at an even light level
     K.flap = material("flap_glyphs", tex=atlas, rough=0.35, unbaked=1, light=0.75)
     K.tex_dir = tex
+    K.letters = Lettering(room)
+    K.room = room
+    K._tex = p
     return K
 
 
@@ -290,13 +299,12 @@ def fluorescent(K, lid, x, z, flicker=False, off=False, drop=0.45, length=1.25, 
         tb = cylinder(f"lamp_{lid}_tube{k}", 0.013, length - 0.06, (tx, ty, tz), K.tube_off if off else K.tube, axis="x", verts=12)
         tb.rotation_euler.z = rot_y
         tubes.append(tb)
-    holder = empty(f"lamp_{lid}_tube", at(0, -0.03, 0))
-    bpy.context.view_layer.update()
-    for tb in tubes:
-        mw = tb.matrix_world.copy()
-        tb.parent = holder
-        tb.matrix_world = mw
-    (P.detail if off else P.unbaked).extend(tubes)
+    if off:                                   # a dead fitting: its tubes are just part of the furniture
+        empty(f"lamp_{lid}_tube", at(0, -0.03, 0))
+        P.detail.extend(tubes)
+    else:                                     # both tubes in ONE mesh (one draw call), the node the lamp marker names
+        bpy.context.view_layer.update()
+        P.unbaked.append(join(tubes, f"lamp_{lid}_tube"))
     if not off:
         ld = bpy.data.lights.new(f"bake_{lid}", "AREA")
         ld.shape = "RECTANGLE"
@@ -388,13 +396,14 @@ def sign(K, name, x, y, z, w, h, zh, en, facing="z", arrow=""):
 
     P.detail.append(bbox(f"{name}_board", (w, h, 0.03), at(0, 0, 0), K.board, 0.008, 2, rot))
     P.detail.append(bbox(f"{name}_frame", (w + 0.03, h + 0.03, 0.02), at(0, 0, -0.008), K.iron, 0.006, 1, rot))
-    zh_size = h * 0.42
+    lines = []
     if zh:
-        P.detail.append(text_mesh(f"{name}_zh", zh + arrow, at(0, h * 0.12, 0.016), zh_size, K.sign_paint, FONT_ZH,
-                                  facing="z", rot_y=rot))
+        lines.append(Line(zh + arrow, FONT_ZH, h * 0.42, 0, h * 0.12 if en else 0))
     if en:
-        P.detail.append(text_mesh(f"{name}_en", en, at(0, -h * 0.27, 0.016), h * 0.2, K.sign_paint, FONT_EN,
-                                  facing="z", rot_y=rot))
+        lines.append(Line(en, FONT_EN, h * 0.2, 0, -h * 0.27 if zh else 0))
+    # the painted face: lettering baked into the room's lettering atlas (no text geometry)
+    P.detail.append(K.letters.face(f"{name}_face", w - 0.012, h - 0.012, at(0, 0, 0.0155), lines, bg=SIGN_BG,
+                                   ink=SIGN_INK, rot_y=rot))
     return P
 
 
@@ -557,11 +566,16 @@ def departure_board(K, cx, cy, z_wall, rows):
     x_dest0 = cx - inner_w / 2 + PITCH / 2
     x_time0 = cx - inner_w / 2 + dest_w + gap + PITCH / 2
     hy = cy + bh / 2 - header / 2 - 0.02
+    # the painted header strip (one lettered face; its background is the case's green paint)
+    hw = inner_w + 0.06
+    hx0 = cx - hw / 2
     P.detail += [
-        text_mesh("board_head_to_zh", "开往", (x_dest0 - PITCH / 2 + 0.02, hy + 0.04, zf + 0.002), 0.13, K.sign_paint, FONT_ZH, align="LEFT"),
-        text_mesh("board_head_to_en", "DESTINATION", (x_dest0 - PITCH / 2 + 0.33, hy + 0.035, zf + 0.002), 0.075, K.sign_paint, FONT_EN, align="LEFT"),
-        text_mesh("board_head_dep_zh", "开点", (x_time0 - PITCH / 2 + 0.02, hy + 0.04, zf + 0.002), 0.13, K.sign_paint, FONT_ZH, align="LEFT"),
-        text_mesh("board_head_dep_en", "DEPARTS", (x_time0 - PITCH / 2 + 0.33, hy + 0.035, zf + 0.002), 0.075, K.sign_paint, FONT_EN, align="LEFT"),
+        K.letters.face("board_head", hw, header - 0.03, (cx, hy + 0.01, zf + 0.002), [
+            Line("开往", FONT_ZH, 0.13, x_dest0 - PITCH / 2 + 0.02 - hx0 - hw / 2, 0.03, "LEFT"),
+            Line("DESTINATION", FONT_EN, 0.075, x_dest0 - PITCH / 2 + 0.33 - hx0 - hw / 2, 0.025, "LEFT"),
+            Line("开点", FONT_ZH, 0.13, x_time0 - PITCH / 2 + 0.02 - hx0 - hw / 2, 0.03, "LEFT"),
+            Line("DEPARTS", FONT_EN, 0.075, x_time0 - PITCH / 2 + 0.33 - hx0 - hw / 2, 0.025, "LEFT"),
+        ], bg=STEEL_BG, ink=SIGN_INK, grime=0.1),
         box("board_head_rule", (inner_w, 0.008, 0.004), (cx, hy - 0.08, zf + 0.002), K.sign_paint),
     ]
     first_y = hy - 0.1 - ROW_PITCH / 2

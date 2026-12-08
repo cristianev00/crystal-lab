@@ -70,7 +70,8 @@ def build(K):
 
     # where things are for the game
     marker("camera", "rest", (0.0, 1.6, 1.4), look_at=(-0.55, 2.25, Z0), fov=55.0)
-    marker("character", "felix", (-4.7, 0.0, -6.1), look_at=(BOARD_X, 0.0, Z0), who="felix", height=1.45)
+    # Felix on the green tiles left of the board, under the dead tube, clear of the left pillar from the rest view
+    marker("character", "felix", (-3.0, 0.0, -6.45), look_at=(BOARD_X, 0.0, Z0), who="felix", height=1.45)
     return P, [("camera", "rest", "room1-rest.png"), ("focus", "board", "room1-focus.png")]
 
 

@@ -1,10 +1,10 @@
 [
   {
     "room": "room1",
-    "rawKB": 8074,
-    "optimisedKB": 793,
-    "triangles": 51972,
-    "drawCalls": 92,
+    "rawKB": 6753,
+    "optimisedKB": 727,
+    "triangles": 25144,
+    "drawCalls": 85,
     "markers": 18,
     "textures": [
       {
@@ -23,6 +23,12 @@
         "name": "flap_glyphs",
         "px": "1024x928",
         "KB": 16,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room1_lettering",
+        "px": "1024x1024",
+        "KB": 12,
         "mime": "image/webp"
       },
       {
@@ -74,13 +80,625 @@
         "mime": "image/webp"
       }
     ],
-    "texturesKB": 499,
+    "texturesKB": 511,
     "blender": {
-      "objects": 103,
-      "meshes": 73,
-      "triangles": 51972,
-      "draw_calls": 92,
-      "materials": 25
+      "objects": 87,
+      "meshes": 65,
+      "triangles": 25144,
+      "draw_calls": 85,
+      "materials": 26
+    }
+  },
+  {
+    "room": "room2",
+    "rawKB": 6063,
+    "optimisedKB": 631,
+    "triangles": 18958,
+    "drawCalls": 49,
+    "markers": 15,
+    "textures": [
+      {
+        "name": "room2_detail_lightmap",
+        "px": "1024x1024",
+        "KB": 107,
+        "mime": "image/webp"
+      },
+      {
+        "name": "card_manila",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_green",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_board",
+        "px": "256x256",
+        "KB": 0,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room2_lettering",
+        "px": "1024x1024",
+        "KB": 14,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_grey",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_dark",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_cream",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "card_ticket",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "leather",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bench_wood",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room2_lightmap",
+        "px": "1024x1024",
+        "KB": 46,
+        "mime": "image/webp"
+      },
+      {
+        "name": "terrazzo",
+        "px": "1024x1024",
+        "KB": 230,
+        "mime": "image/webp"
+      },
+      {
+        "name": "plaster",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_green",
+        "px": "640x640",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_white",
+        "px": "512x512",
+        "KB": 8,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_upper",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "ticket_glyphs",
+        "px": "512x512",
+        "KB": 9,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 448,
+    "blender": {
+      "objects": 39,
+      "meshes": 19,
+      "triangles": 19534,
+      "draw_calls": 49,
+      "materials": 38
+    }
+  },
+  {
+    "room": "room3",
+    "rawKB": 6569,
+    "optimisedKB": 640,
+    "triangles": 27320,
+    "drawCalls": 39,
+    "markers": 16,
+    "textures": [
+      {
+        "name": "room3_detail_lightmap",
+        "px": "1024x1024",
+        "KB": 119,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bench_wood",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "timetable_glyphs",
+        "px": "512x1024",
+        "KB": 17,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_green",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room3_lettering",
+        "px": "1024x1024",
+        "KB": 18,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_board",
+        "px": "256x256",
+        "KB": 0,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room3_lightmap",
+        "px": "1024x1024",
+        "KB": 36,
+        "mime": "image/webp"
+      },
+      {
+        "name": "terrazzo",
+        "px": "1024x1024",
+        "KB": 230,
+        "mime": "image/webp"
+      },
+      {
+        "name": "plaster",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_green",
+        "px": "640x640",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_white",
+        "px": "512x512",
+        "KB": 8,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_upper",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 454,
+    "blender": {
+      "objects": 39,
+      "meshes": 19,
+      "triangles": 27320,
+      "draw_calls": 39,
+      "materials": 27
+    }
+  },
+  {
+    "room": "room4",
+    "rawKB": 5912,
+    "optimisedKB": 606,
+    "triangles": 17320,
+    "drawCalls": 51,
+    "markers": 17,
+    "textures": [
+      {
+        "name": "room4_detail_lightmap",
+        "px": "1024x1024",
+        "KB": 103,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "label_glyphs",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_green",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_grey",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_dark",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "canvas",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "leather",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "card_manila",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_board",
+        "px": "256x256",
+        "KB": 0,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room4_lettering",
+        "px": "1024x1024",
+        "KB": 10,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bench_wood",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room4_lightmap",
+        "px": "1024x1024",
+        "KB": 34,
+        "mime": "image/webp"
+      },
+      {
+        "name": "terrazzo",
+        "px": "1024x1024",
+        "KB": 230,
+        "mime": "image/webp"
+      },
+      {
+        "name": "plaster",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_green",
+        "px": "640x640",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_white",
+        "px": "512x512",
+        "KB": 8,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_upper",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 431,
+    "blender": {
+      "objects": 41,
+      "meshes": 20,
+      "triangles": 17344,
+      "draw_calls": 51,
+      "materials": 37
+    }
+  },
+  {
+    "room": "room5",
+    "rawKB": 5362,
+    "optimisedKB": 579,
+    "triangles": 14092,
+    "drawCalls": 79,
+    "markers": 20,
+    "textures": [
+      {
+        "name": "room5_detail_lightmap",
+        "px": "1024x1024",
+        "KB": 46,
+        "mime": "image/webp"
+      },
+      {
+        "name": "carriage",
+        "px": "256x256",
+        "KB": 0,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_green",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "flap_glyphs_b",
+        "px": "1024x1024",
+        "KB": 17,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room5_lettering",
+        "px": "1024x1024",
+        "KB": 22,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_grey",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_board",
+        "px": "256x256",
+        "KB": 0,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bench_wood",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room5_lightmap",
+        "px": "1024x1024",
+        "KB": 43,
+        "mime": "image/webp"
+      },
+      {
+        "name": "terrazzo",
+        "px": "1024x1024",
+        "KB": 230,
+        "mime": "image/webp"
+      },
+      {
+        "name": "plaster",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "ballast",
+        "px": "256x256",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_green",
+        "px": "640x640",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_white",
+        "px": "512x512",
+        "KB": 8,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_upper",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "ticket_glyphs",
+        "px": "512x512",
+        "KB": 9,
+        "mime": "image/webp"
+      },
+      {
+        "name": "card_ticket",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 415,
+    "blender": {
+      "objects": 68,
+      "meshes": 44,
+      "triangles": 14092,
+      "draw_calls": 79,
+      "materials": 44
+    }
+  },
+  {
+    "room": "room6",
+    "rawKB": 5583,
+    "optimisedKB": 577,
+    "triangles": 15178,
+    "drawCalls": 56,
+    "markers": 18,
+    "textures": [
+      {
+        "name": "room6_detail_lightmap",
+        "px": "1024x1024",
+        "KB": 74,
+        "mime": "image/webp"
+      },
+      {
+        "name": "card_manila",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "flap_glyphs_b",
+        "px": "1024x1024",
+        "KB": 17,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_grey",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_green",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_dark",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_board",
+        "px": "256x256",
+        "KB": 0,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room6_lettering",
+        "px": "1024x1024",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "leather",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bench_wood",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room6_lightmap",
+        "px": "1024x1024",
+        "KB": 32,
+        "mime": "image/webp"
+      },
+      {
+        "name": "terrazzo",
+        "px": "1024x1024",
+        "KB": 230,
+        "mime": "image/webp"
+      },
+      {
+        "name": "plaster",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_green",
+        "px": "640x640",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile_white",
+        "px": "512x512",
+        "KB": 8,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_upper",
+        "px": "512x512",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "ballast",
+        "px": "256x256",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paint_cream",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 418,
+    "blender": {
+      "objects": 47,
+      "meshes": 25,
+      "triangles": 15178,
+      "draw_calls": 56,
+      "materials": 37
     }
   }
 ]
