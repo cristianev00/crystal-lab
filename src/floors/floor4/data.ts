@@ -1,0 +1,210 @@
+/* data.ts  -  Floor 4's strings, different on every PC (pure: no DOM, no interpreter, so the tests use it too).
+   One seed per PC makes every room's station names and every hidden clue, so a neighbour's answer does not work here.
+   Strings are short uppercase ASCII station names (pinyin, 3–8 letters); the game passes them to C as zero-terminated
+   char-code arrays (see strings.ts cstr).
+
+   room 1  tape rows (new name over an old, longer one)  end_tape(s, n)     puts '\0' at s[n]
+   room 2  names + PRICE (rate card, 3–6 yuan a letter)  fee(s)             letters × PRICE
+   room 3  names + CODE (the boy's counting game)        count_code(s)      how many CODE letters
+   room 4  smudged labels + FIX (note under the lamp)    repair(s)          every '#' -> FIX, returns how many
+   room 5  tickets + K (train number is K chars, 2|3)    copy_from(dst,src) dst = src from src[K], ended by '\0'
+   bonus   the codebook: five results -> five letters    same(a, b)         1 only if equal up to '\0'
+
+   THE PASSWORD SCHEME. The word is picked first (one of PASSWORDS), then the codebook is built around it:
+   the codebook on the station master's wall has five rows, one per room. Row k lists six numbers, each with a letter.
+   Room k's result (its first test's answer, shown in the notebook when the room is solved) is one of those numbers,
+   and its letter is the k-th letter of the word. The other five numbers in the row are decoys: the results a
+   plausible mistake gives (the starter's result, one off, another PC's price…) plus random ones, and their letters are
+   never the right letter. So every seed's password is a real word, a wrong room result always gives a wrong letter,
+   and repeated letters (CLARA, STARS) need no special case because each row is separate. */
+
+export function rng(seed: number): () => number {
+    let s = (Math.abs(Math.floor(seed)) * 2654435761) % 2147483647 || 1; /* spread nearby seeds apart */
+    const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 8; k++) next(); /* warm up */
+    return next;
+}
+
+/* station names (pinyin, real Chinese stations), 3–8 letters, no spaces */
+export const STATIONS = [
+    'BEIJING', 'NANJING', 'XIAN', 'WUHAN', 'CHENGDU', 'TIANJIN', 'XIAMEN', 'LANZHOU', 'QINGDAO', 'SUZHOU',
+    'GUILIN', 'KUNMING', 'HARBIN', 'DALIAN', 'HAIKOU', 'JINAN', 'HEFEI', 'FUZHOU', 'NANNING', 'CHANGSHA',
+    'SHANGHAI', 'HANGZHOU', 'KAIFENG', 'LUOYANG', 'DATONG', 'BAOTOU', 'LHASA', 'ZHUHAI', 'TAIYUAN', 'YANAN',
+];
+
+/* the bonus passwords: one per PC, each a word Felix left behind; `zh`/`en` are the ending line */
+export const PASSWORDS: { word: string; zh: string; en: string }[] = [
+    { word: 'TRAIN', zh: '火车：他一直在等的那一班。', en: 'train: the one he kept waiting for.' },
+    { word: 'NIGHT', zh: '夜：他最怕一个人过的那一夜。', en: 'night: the one he was afraid to spend alone.' },
+    { word: 'CLARA', zh: '克拉拉：他的姑姑，会唱歌给他听。', en: 'Clara: his aunt, who sang to him.' },
+    { word: 'LIGHT', zh: '光：家里窗口留着的那盏灯。', en: 'light: the lamp left on in the window at home.' },
+    { word: 'CLOCK', zh: '钟：爸爸做的钟，停在 23:59。', en: 'clock: his father\'s clock, stopped at 23:59.' },
+    { word: 'FELIX', zh: '菲利克斯：他自己的名字，终于拼完整了。', en: 'Felix: his own name, spelled in full at last.' },
+    { word: 'MUSIC', zh: '音乐：姑姑的歌，他一直记得。', en: 'music: his aunt\'s song, which he never forgot.' },
+    { word: 'HEART', zh: '心：他一直没有放弃。', en: 'heart: he never gave up.' },
+    { word: 'DREAM', zh: '梦：他梦见火车终于进站了。', en: 'dream: he dreamed the train finally came in.' },
+    { word: 'RIVER', zh: '河：火车要过的那座桥下面的河。', en: 'river: the one under the bridge the train crosses.' },
+    { word: 'STARS', zh: '星星：等车的时候，他一颗一颗地数。', en: 'stars: he counted them one by one while he waited.' },
+    { word: 'NORTH', zh: '北：家在北边，坐末班车就能到。', en: 'north: home is north, one last train away.' },
+];
+
+export const PRICES = [3, 4, 5, 6];
+export const CODES = ['A', 'N', 'I', 'U', 'G', 'H'];
+export const FIXES = ['A', 'N', 'I', 'U', 'G', 'H', 'O'];
+/* letters a student might guess in room 3 instead of the clue's (another PC's code, or a common letter) */
+const GUESSES = ['A', 'N', 'I', 'U', 'G', 'H', 'O', 'E'];
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+export const countOf = (text: string, ch: string): number => [...text].filter((c) => c === ch).length;
+
+export interface TapeTest { word: string; old: string; tape: string } /* tape = word written over old (no '\0' yet) */
+export interface RepairTest { word: string; smudged: string }
+export interface CopyTest { src: string; want: string }
+export interface SameTest { a: string; b: string; want: 0 | 1 }
+export interface CodebookRow { room: number; cells: { n: number; letter: string }[] }
+
+export interface Floor4Data {
+    room1: { tests: TapeTest[] };
+    room2: { price: number; tests: string[] };
+    room3: { code: string; tests: string[] };
+    room4: { fix: string; tests: RepairTest[] };
+    room5: { k: number; tests: CopyTest[] };
+    room6: {
+        word: string;
+        meaning: { zh: string; en: string };
+        results: number[]; /* rooms 1–5, one number each */
+        codebook: CodebookRow[];
+        tests: SameTest[];
+    };
+}
+
+export function roomData(seed: number): Floor4Data {
+    const r = rng(seed);
+    const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+    const pick = <T>(a: T[]): T => a[Math.floor(r() * a.length)];
+
+    /* room 1: the board writes a new name over an old, longer one; its old flaps still show after the new name.
+       The old name is at least 2 longer, so s[n] and s[n+1] are both old letters (both off-by-one fixes show). */
+    const tape = (): TapeTest => {
+        for (;;) {
+            const word = pick(STATIONS);
+            const longer = STATIONS.filter((o) => o.length >= word.length + 2);
+            if (!longer.length) continue; /* (pick the old name from the longer ones, so short names are not favoured) */
+            const old = pick(longer);
+            return { word, old, tape: word + old.slice(word.length) };
+        }
+    };
+    const room1 = { tests: [tape(), tape(), tape()] };
+
+    /* room 2: three names of different lengths */
+    const PRICE = pick(PRICES);
+    const distinct = (n: number): string[] => {
+        for (;;) {
+            const a = Array.from({ length: n }, () => pick(STATIONS));
+            if (new Set(a.map((w) => w.length)).size === n) return a;
+        }
+    };
+    const room2 = { price: PRICE, tests: distinct(3) };
+
+    /* room 3: the code letter appears in the first name (but not in every place); every other letter a student might
+       count gives a different row of counts, so another PC's letter (or a guess) fails */
+    const CODE = pick(CODES);
+    const room3Tests = (): string[] => {
+        for (;;) {
+            const a = [pick(STATIONS), pick(STATIONS), pick(STATIONS)];
+            const c = countOf(a[0], CODE);
+            if (c < 1 || c === a[0].length) continue;
+            const mine = a.map((w) => countOf(w, CODE)).join();
+            if (GUESSES.some((g) => g !== CODE && a.map((w) => countOf(w, g)).join() === mine)) continue;
+            /* "count = i" or "count = i + 1" inside the if (the last place, not how many) must not happen to match */
+            const last = a.map((w) => w.lastIndexOf(CODE));
+            if (last.map((v) => Math.max(0, v)).join() === mine || last.map((v) => v + 1).join() === mine) continue;
+            return a;
+        }
+    };
+    const room3 = { code: CODE, tests: room3Tests() };
+
+    /* room 4: names that hold the fix letter 1–3 times (never only that letter); each one smudged to '#' */
+    const FIX = pick(FIXES);
+    const smudge = (): RepairTest => {
+        for (;;) {
+            const word = pick(STATIONS);
+            const c = countOf(word, FIX);
+            if (c < 1 || c > 3 || c === word.length) continue;
+            return { word, smudged: word.split(FIX).join('#') };
+        }
+    };
+    const room4 = { fix: FIX, tests: [smudge(), smudge(), smudge()] };
+
+    /* room 5: a ticket = the train number (K chars: a train letter, then K-1 more) + the station */
+    const K = pick([2, 3]);
+    const ticket = (): CopyTest => {
+        const want = pick(STATIONS);
+        let prefix = pick(['G', 'D', 'K', 'T', 'Z']);
+        while (prefix.length < K) prefix += pick([...'BCFJMPQRVWXY']);
+        return { src: prefix + want, want };
+    };
+    const room5 = { k: K, tests: [ticket(), ticket(), ticket()] };
+
+    /* the bonus: the password, the five results and the codebook built around them */
+    const pw = pick(PASSWORDS);
+    const WORD = pw.word;
+    const t1 = room1.tests[0], t2 = room2.tests[0], t3 = room3.tests[0], t4 = room4.tests[0], t5 = room5.tests[0];
+    const results = [
+        t1.word.length,
+        t2.length * PRICE,
+        countOf(t3, CODE),
+        countOf(t4.word, FIX),
+        t5.want.length,
+    ];
+    /* the numbers a plausible mistake gives, per room: these go into the row as decoys first */
+    const traps = [
+        [t1.word.length - 1, t1.word.length + 1, t1.old.length],
+        [t2.length, ...PRICES.filter((p) => p !== PRICE).map((p) => t2.length * p), (t2.length + 1) * PRICE],
+        [t3.length, countOf(t3, CODE) + 1, countOf(t3, CODE) - 1],
+        [0, t4.word.length, countOf(t4.word, FIX) + 1],
+        [t5.src.length, t5.want.length + 1, t5.want.length - 1],
+    ];
+    const codebook: CodebookRow[] = results.map((res, k) => {
+        const nums = [res];
+        for (const t of traps[k]) if (t >= 0 && !nums.includes(t) && nums.length < 4) nums.push(t);
+        while (nums.length < 6) {
+            const v = int(Math.max(0, res - 6), res + 8);
+            if (!nums.includes(v)) nums.push(v);
+        }
+        nums.sort((a, b) => a - b);
+        const right = WORD[k];
+        return {
+            room: k + 1,
+            cells: nums.map((n) => ({ n, letter: n === res ? right : pick([...ALPHA].filter((c) => c !== right)) })),
+        };
+    });
+
+    /* same(a, b): equal, last letter differs, one is longer (both ways), first letter differs, another equal pair */
+    const other = (c: string) => (c === 'X' ? 'Z' : 'X');
+    const st = pick(STATIONS);
+    const tests: SameTest[] = [
+        { a: WORD, b: WORD, want: 1 },
+        { a: WORD, b: WORD.slice(0, -1) + other(WORD[WORD.length - 1]), want: 0 },
+        { a: WORD, b: `${WORD}S`, want: 0 },
+        { a: `${WORD}S`, b: WORD, want: 0 },
+        { a: other(WORD[0]) + WORD.slice(1), b: WORD, want: 0 },
+        { a: st, b: st, want: 1 },
+    ];
+    const room6 = { word: WORD, meaning: { zh: pw.zh, en: pw.en }, results, codebook, tests };
+    return { room1, room2, room3, room4, room5, room6 };
+}
+
+/* what the codebook turns these five numbers into ('?' where a number is not in that row) */
+export function decode(d: Floor4Data, nums: number[]): string {
+    return nums.map((n, k) => d.room6.codebook[k].cells.find((c) => c.n === n)?.letter ?? '?').join('');
+}
+
+/* the door's feedback for a typed password: which flaps are right (the right ones stay, the wrong ones spin back) */
+export function passwordFlaps(d: Floor4Data, typed: string): boolean[] {
+    return [...d.room6.word].map((c, k) => typed[k] === c);
+}
+
+/* the bonus lock: wrong passwords (with a working same()) in a row before the gate shutter comes down for 15 s.
+   After the first lock-out hint 1 shows on the codebook, after the second the stronger hint 2. */
+export const LOCKOUT = { wrongInARow: 3, seconds: 15 };
