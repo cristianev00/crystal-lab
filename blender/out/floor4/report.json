@@ -319,8 +319,8 @@
   },
   {
     "room": "room4",
-    "rawKB": 5912,
-    "optimisedKB": 606,
+    "rawKB": 5928,
+    "optimisedKB": 609,
     "triangles": 17320,
     "drawCalls": 51,
     "markers": 17,
@@ -328,7 +328,7 @@
       {
         "name": "room4_detail_lightmap",
         "px": "1024x1024",
-        "KB": 103,
+        "KB": 105,
         "mime": "image/webp"
       },
       {
@@ -400,7 +400,7 @@
       {
         "name": "room4_lightmap",
         "px": "1024x1024",
-        "KB": 34,
+        "KB": 36,
         "mime": "image/webp"
       },
       {
@@ -434,7 +434,7 @@
         "mime": "image/webp"
       }
     ],
-    "texturesKB": 431,
+    "texturesKB": 433,
     "blender": {
       "objects": 41,
       "meshes": 20,
