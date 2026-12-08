@@ -156,3 +156,12 @@ Budget headroom: worst 122 draw calls vs 300; all well within technical-art.md d
 ## Pre-class check (2026-11-30)
 - Full report: artifacts/final-evidence.md. 7/7 rooms fail with starter and pass with answer in the real game, no page errors, offline file OK, 19/19 sounds, budgets fine.
 - Fixed: slow-PC switch no longer triggered by a hidden/paused tab at start.
+
+### Wave 1 log (2026-12-08)
+- Merged wave1/minic-strings (e94defa): run() returns args (read-back), cstr/jsstr, literal char[] args,
+  `s[i] == "A"` compile error, warning for char w[5] = "HELLO". All old suites byte-identical.
+- Merged wave1/floor4-content (ae968f5): src/floors/floor4/{contract,strings,data,logic}.ts, rooms/room1..6.logic.ts,
+  test/floor4.logic.test.mjs (80 seeds, all good). Story: sessions/14-strings/story/floor4-story.md (ghost: Felix,
+  the clockmaker's son; clock stuck at 23:59). Not type-checked yet (tsc arrives with the tooling branch).
+- Follow-ups sent: minic %s error on a char array with no '\0'; rooms 3/4 results 2–4; room 5 K unguessable.
+- Still running: wave1/tooling (Vitest, golden record, screenshots).
