@@ -76,7 +76,7 @@ function boardTexture(trip: Trip | null): Three {
     } else {
         g.font = `700 44px ${CJK}`;
         g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 256, 39, 480);
-        g.font = '600 17px "DIN Condensed","Arial Narrow",Arial,sans-serif';
+        g.font = '700 21px "DIN Condensed","Arial Narrow",Arial,sans-serif';
         g.fillText(`${trip.from.pinyin}  —  ${trip.to.pinyin}`, 256, 75, 470);
     }
     const t = new THREE.CanvasTexture(c);
@@ -358,14 +358,15 @@ export function train({
     group.add(leaf);
     const leafAt = leaf.position.x;
 
-    /* the destination board, hung on the side between the middle windows */
+    /* the destination board, hung on the side under the middle windows (where the old green carriages carry it), in
+       the finale camera's view */
     const boardMat = new THREE.MeshBasicMaterial({
         map: boardTexture(trip),
         color: new THREE.Color(0.85, 0.85, 0.82),
     });
     const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.32), boardMat);
     if (side < 0) board.rotation.y = Math.PI;
-    board.position.set(L * 0.5, 2.3, side * (hw + 0.02));
+    board.position.set(L * 0.5, 0.47, side * (hw + 0.02));
     group.add(board);
 
     /* the halos: one sprite for the headlamp, one for the pair of tail lamps */

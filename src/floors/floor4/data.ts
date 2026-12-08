@@ -99,20 +99,19 @@ export const STATIONS = [
 export const SAID = ['XIAN', 'WUHAN', 'JINAN', 'HEFEI', 'YANAN', 'DATONG'];
 
 /* room 5's tickets: pairs of real places where the short name is the long one without its first letter
-   (南阳 NANYANG / 安阳 ANYANG, both in Henan, so they come up most). Every ticket is 2 random letters + a long name, so it reads as either
-   [2-letter number][NANYANG] or [3-letter number][ANYANG]: only the pillar notice (K) tells which. */
+   (南阳 NANYANG / 安阳 ANYANG, both in Henan, so they come up most). Every ticket is 2 random letters + a long name,
+   so it reads as either [2-letter number][NANYANG] or [3-letter number][ANYANG]: only the pillar notice (K) tells
+   which. A wrong K still gives a real place, so the ticket alone never gives K away. */
 export const TICKET_PAIRS: [string, string][] = [
-    ['NANNING', 'ANNING'],
-    ['WANNING', 'ANNING'],
-    ['NANPING', 'ANPING'],
+    ['NANYANG', 'ANYANG'] /* 南阳 / 安阳, both Henan: four entries, so most tickets are these */,
     ['NANYANG', 'ANYANG'],
     ['NANYANG', 'ANYANG'],
     ['NANYANG', 'ANYANG'],
-    ['DANYANG', 'ANYANG'],
-    ['LANXI', 'ANXI'],
-    ['YANJI', 'ANJI'],
-    ['LANSHAN', 'ANSHAN'],
-    ['YANSHAN', 'ANSHAN'],
+    ['DANYANG', 'ANYANG'] /* 丹阳 / 安阳 */,
+    ['NANNING', 'ANNING'] /* 南宁 / 安宁 */,
+    ['WANNING', 'ANNING'] /* 万宁 / 安宁 */,
+    ['LANSHAN', 'ANSHAN'] /* 蓝山 / 鞍山 */,
+    ['YANJI', 'ANJI'] /* 延吉 / 安吉 */,
 ];
 
 /* the bonus passwords: one per PC, each a word Felix left behind; `zh`/`en` are the ending line */
@@ -200,7 +199,8 @@ export function roomData(seed: number): Floor4Data {
     const tape = (): TapeTest => {
         for (;;) {
             const word = pick(SAID);
-            const longer = STATIONS.filter((o) => o.length >= word.length + 2);
+            /* (not one that starts with the new name, XIANNING for XIAN: the board would not change) */
+            const longer = STATIONS.filter((o) => o.length >= word.length + 2 && !o.startsWith(word));
             if (!longer.length)
                 continue; /* (pick the old name from the longer ones, so short names are not favoured) */
             const old = pick(longer);
