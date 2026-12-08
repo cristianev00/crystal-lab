@@ -35,7 +35,7 @@ export const room3: RoomLogic<Floor4Data> = {
             zh: {
                 title: '候车室',
                 concept: '字符串 · 数一个字母',
-                story: '候车室里一排木长椅，墙上挂着时刻表。等车的时候，有个男孩玩过一个游戏：每个站名里，只数同一个字母。他把那个字母刻在了一张长椅上。',
+                story: '候车室里一排木长椅，墙上挂着时刻表。有个男孩等车时玩过一个游戏：每个站名只数同一个字母。他把那个字母刻在了一张长椅上。',
                 note: teacher
                     ? `本机：数 '${C}'（老师可见）　·　字符用单引号：'${C}'`
                     : "只数 '?'　·　? 刻在一张长椅上（在房间里找）　·　字符用单引号",
@@ -45,7 +45,7 @@ export const room3: RoomLogic<Floor4Data> = {
             en: {
                 title: 'The waiting room',
                 concept: 'strings · count one letter',
-                story: 'A row of wooden benches, a timetable on the wall. While he waited, a boy played a game here: on every station name, count only one letter. He scratched that letter into one of the benches.',
+                story: 'Wooden benches, a timetable on the wall. Waiting here, a boy played a game: in every station name, count only one letter. He scratched that letter into a bench.',
                 note: teacher
                     ? `this PC: count '${C}' (teacher only) · a char goes in single quotes: '${C}'`
                     : "count only '?' · ? is scratched into a bench (find it in the room) · a char goes in single quotes",
@@ -59,11 +59,11 @@ export const room3: RoomLogic<Floor4Data> = {
         return [
             {
                 zh: '字母刻在一张长椅的靠背上，很小，要转过去看（拖动画面或按 → 键）。现在的代码每个字母都数了。',
-                en: 'The letter is scratched small into the back of a bench: turn to look (drag or press →). Right now the code counts every letter.',
+                en: 'The letter is scratched small into the back of a bench: turn to look (drag or →). Now the code counts every letter.',
             },
             {
                 zh: "如果刻的是 A：<code>if (s[i] == 'A') count++;</code>（用你找到的字母）",
-                en: "If the letter is A: <code>if (s[i] == 'A') count++;</code> (use the letter you found)",
+                en: 'If the letter is A (use the letter you found).',
             },
         ];
     },

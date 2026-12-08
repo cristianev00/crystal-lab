@@ -37,7 +37,7 @@ export const room1: RoomLogic<Floor4Data> = {
             zh: {
                 title: '翻牌显示屏',
                 concept: "字符串 · 用 '\\0' 结尾",
-                story: '大厅里的翻牌屏咔嗒咔嗒地转，翻出一个新站名。可新名字比旧的短，后面还露着旧站名的几块牌子。',
+                story: '大厅里的翻牌屏咔嗒咔嗒地翻出一个新站名。新名字比旧的短，后面还露着旧站名的几块牌子。',
                 note: "'\\0' 是终点：printf 读到它就停　·　'0' 只是数字 0",
                 task: `新站名有 n 个字母（s[0] 到 s[n-1]）。在 s[n] 放上终点 '\\0'，后面的旧牌子就不显示了。`,
                 call: `屏上的一排牌子 → s，新站名有几个字母 → n（这里是 "${t.word}"，n = ${t.word.length}）`,
@@ -45,7 +45,7 @@ export const room1: RoomLogic<Floor4Data> = {
             en: {
                 title: 'The split-flap board',
                 concept: "strings · end with '\\0'",
-                story: 'In the hall the split-flap board clacks round to a new station name. But the new name is shorter than the old one, and the old flaps still show after it.',
+                story: 'The split-flap board in the hall clacks to a new station name. The new name is shorter, so old flaps still show after it.',
                 note: "'\\0' is the stop: printf stops when it reads it · '0' is just the digit 0",
                 task: "The new name has n letters (s[0] to s[n-1]). Put the stop '\\0' at s[n], and the old flaps disappear.",
                 call: `the row of flaps → s, letters in the new name → n (here "${t.word}", n = ${t.word.length})`,
@@ -56,10 +56,10 @@ export const room1: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: "'0' 是数字零，它也是一个字符，会显示出来。字符串的终点要写成 '\\0'（反斜杠加 0）。main 里那串字自带的 '\\0' 在旧牌子后面，新站名的终点要你放在 s[n]。",
-                en: "'0' is the digit zero: it is a character too, and it shows. The stop of a string is written '\\0' (backslash, then 0). The \"…\" in main has its own '\\0' after the old flaps; the new name's stop goes at s[n].",
+                zh: "'0' 是数字零，也是字符，会显示出来；终点写作 '\\0'（反斜杠加 0）。main 里字符串自带的 '\\0' 在旧牌子后面，新站名的终点要放在 s[n]。",
+                en: "'0' is the digit zero, and it shows. The stop is '\\0' (backslash, 0). The \"…\" in main ends after the old flaps; the new name's stop goes at s[n].",
             },
-            { zh: "写：<code>s[n] = '\\0';</code>", en: "Write: <code>s[n] = '\\0';</code>" },
+            { zh: "写：<code>s[n] = '\\0';</code>", en: 'Write that one line.' },
         ];
     },
     fn: 'end_tape',

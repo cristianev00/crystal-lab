@@ -44,22 +44,22 @@ export const room6: RoomLogic<Floor4Data> = {
             zh: {
                 title: '检票口',
                 concept: '字符串 · 一个字母一个字母地比较',
-                story: '检票口的闸门关着。门上的小屏幕只问一件事：密码。站长室的墙上挂着一本密码本，五行，每一行对应一个房间。',
+                story: '检票口的闸门关着，小屏幕只问一件事：密码。站长室墙上挂着密码本，五行，每行对应一个房间。',
                 note: teacher
                     ? `本机密码：${W}（老师可见）　·　两个都走到 '\\0' 才算一样`
                     : "五个房间的结果 → 密码本 → 五个字母　·　两个都走到 '\\0' 才算一样",
-                task: "写 same(a, b)：一个字母一个字母地比，都一样、并且同时走到 '\\0'，才返回 1。再用密码本把五个结果换成字母，填进 main 里的 password。",
-                call: '两个字符串 → a 和 b；main 打印的 password 交给闸门',
+                task: "写 same(a, b)：逐个字母比较，都一样、并且同时走到 '\\0'，才返回 1。再用密码本把五个结果换成字母，填进 password。",
+                call: '两个字符串 → a 和 b；main 打印的密码交给闸门',
             },
             en: {
                 title: 'The ticket gate',
                 concept: 'strings · compare letter by letter',
-                story: "The ticket gate is shut. The small screen on it asks one thing: the password. On the station master's wall hangs a codebook: five rows, one for each room.",
+                story: "The ticket gate is shut; its small screen asks for a password. The station master's codebook hangs on his wall: five rows, one per room.",
                 note: teacher
                     ? `this PC's password: ${W} (teacher only) · equal only if both reach '\\0' together`
                     : "five room results → the codebook → five letters · equal only if both reach '\\0' together",
-                task: "Write same(a, b): compare letter by letter; return 1 only if every letter matches and both reach '\\0' together. Then use the codebook to turn the five results into letters, and fill password in main.",
-                call: 'two strings → a and b; the password main prints goes to the gate',
+                task: "Write same(a, b): return 1 only if every letter matches and both reach '\\0' together. Then turn the five results into letters with the codebook, and fill password.",
+                call: 'two strings → a, b; the password main prints goes to the gate',
             },
             calls: [`same("${W}", "${W}") → 1`, `same("${W}", "${W}S") → 0`, '…'],
         };
@@ -67,12 +67,12 @@ export const room6: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: "只要 a[i] 和 b[i] 一样，就往后走。如果这个一样的字符就是 '\\0'，说明两个同时结束：一样。走到不一样的地方，就不一样。",
-                en: "While a[i] and b[i] are equal, keep going. If that equal character is '\\0', both ended together: the same. Reach a difference, and they are not.",
+                zh: "a[i] 和 b[i] 一样就往后走。如果这个一样的字符是 '\\0'，两个同时结束：一样。遇到不一样的，就不一样。",
+                en: "While a[i] == b[i], go on. If that equal character is '\\0', both ended together: the same. A difference means not the same.",
             },
             {
                 zh: "<code>while (a[i] == b[i]) { if (a[i] == '\\0') return 1; i++; }</code> 循环后面 <code>return 0;</code>",
-                en: "<code>while (a[i] == b[i]) { if (a[i] == '\\0') return 1; i++; }</code> and after the loop <code>return 0;</code>",
+                en: 'The whole loop, and return 0 after it.',
             },
         ];
     },

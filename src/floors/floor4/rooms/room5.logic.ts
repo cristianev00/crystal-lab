@@ -9,18 +9,18 @@ import { cstr, ended, jsstr, result, shown, tryRun } from '../strings.ts';
 export const SIGN = 12; /* the carriage sign: 11 old '#' flaps and its own '\0' */
 const oldSign = '#'.repeat(SIGN - 1);
 
+/* `start` is the rest of the `int i = ` line. The starter keeps its TODO on that line and has no line for the stop,
+   so it fits the editor at 1280x720 without a scroll (19 lines). */
 const source = (d: Floor4Data, start: string, end: string) => `#include <stdio.h>
-
 void copy_from(char dst[], char src[])
 {
-    int i = ${start}, j = 0;
+    int i = ${start}
     while (src[i] != '\\0')
     {
         dst[j] = src[i];
         i++; j++;
     }
-${end}
-}
+${end ? `${end}\n` : ''}}
 
 int main(void)
 {
@@ -43,22 +43,22 @@ export const room5: RoomLogic<Floor4Data> = {
             zh: {
                 title: '站台',
                 concept: "字符串 · 复制，再加 '\\0'",
-                story: '站台尽头停着最后一节车厢，只亮着一盏灯，车头的目的地牌是空的。长椅上有一张车票，写着他要去的地方。可车票前面几个字符是车次，不是站名。',
+                story: '最后一节车厢亮着一盏灯，目的地牌是空的。长椅上的车票写着他要去的地方，前几个字符是车次。',
                 note: teacher
-                    ? `本机：车次占前 ${K} 个字符，站名从 src[${K}] 开始（老师可见）　·　抄完要加 '\\0'`
-                    : "车次占前 ? 个字符　·　? 写在站台的墙上（在房间里找）　·　抄完要加 '\\0'",
-                task: "先找到墙上的说明：车次有几个字符？再改两处：i 从站名的第一个字母开始；抄完以后，在 dst[j] 放 '\\0'。",
-                call: `目的地牌 → dst（上面还留着旧牌子 #），车票 → src（这里是 "${t.src}"）`,
+                    ? `本机：K = ${K}，站名从 src[${K}] 开始（老师可见）　·　抄完加 '\\0'`
+                    : "车次占前 ? 个字符　·　? 写在站台的柱子上（在房间里找）　·　抄完加 '\\0'",
+                task: "先找到柱子上的说明：车次有几个字符？再改两处：i 从站名的第一个字母开始；抄完在 dst[j] 放 '\\0'。",
+                call: '目的地牌 → dst（还留着旧的 #），车票 → src',
             },
             en: {
                 title: 'The platform',
                 concept: "strings · copy, then add '\\0'",
-                story: 'At the end of the platform the last carriage waits with one light on. Its destination sign is blank. A ticket on the bench says where he was going, but its first few characters are the train number, not the station.',
+                story: 'The last carriage waits, one light on, its sign blank. The ticket on the bench says where he was going, after the train number.',
                 note: teacher
-                    ? `this PC: the train number is the first ${K} characters; the station starts at src[${K}] (teacher only) · end with '\\0'`
-                    : "the train number is the first ? characters · ? is on the platform wall (find it in the room) · end with '\\0'",
-                task: "First find the notice on the wall: how many characters is a train number? Then fix two things: i starts at the station's first letter; after the copy, put '\\0' at dst[j].",
-                call: `the destination sign → dst (old # flaps still on it), the ticket → src (here "${t.src}")`,
+                    ? `this PC: K = ${K}, the station starts at src[${K}] (teacher only) · end with '\\0'`
+                    : "the train number is the first ? characters · ? is on the platform pillar (find it in the room) · end with '\\0'",
+                task: "Find the notice on the pillar: how long is a train number? Fix two things: i starts at the station's first letter; after the copy, put '\\0' at dst[j].",
+                call: 'the destination sign → dst (old # flaps on it), the ticket → src',
             },
             calls: [`copy_from(sign, "${t.src}")`, '…'],
         };
@@ -66,18 +66,18 @@ export const room5: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: "说明贴在站台的柱子上，在时钟下面。车次占 K 个字符，就是 src[0] 到 src[K-1]，所以站名从 src[K] 开始。不加 '\\0'，旧牌子 # 还会露出来。",
-                en: "The notice is on the platform pillar, under the clock. A train number of K characters is src[0] to src[K-1], so the station starts at src[K]. Without '\\0' the old # flaps still show.",
+                zh: "说明贴在站台柱子上、时钟下面。车次占 K 个字符（src[0] 到 src[K-1]），站名从 src[K] 开始。不加 '\\0'，旧的 # 会露出来。",
+                en: "The notice is on the pillar under the clock. The train number is src[0]..src[K-1], so the station starts at src[K]. Without '\\0' the old # flaps show.",
             },
             {
-                zh: "如果车次占 2 个字符：<code>int i = 2, j = 0;</code> …… 循环后面写 <code>dst[j] = '\\0';</code>（用你找到的数）",
-                en: "If the train number is 2 characters: <code>int i = 2, j = 0;</code> … after the loop write <code>dst[j] = '\\0';</code> (use the number you found)",
+                zh: "车次占 2 个字符就写 <code>int i = 2, j = 0;</code>，循环后面写 <code>dst[j] = '\\0';</code>（用你找到的数）",
+                en: 'If the train number is 2 characters (use the number you found).',
             },
         ];
     },
     fn: 'copy_from',
-    starter: (d) => source(d, '0', '    // TODO: start at the station, and end dst with its stop'),
-    answer: (d) => source(d, String(d.room5.k), "    dst[j] = '\\0';"),
+    starter: (d) => source(d, "0, j = 0;    // TODO: start at the station; end dst with '\\0'", ''),
+    answer: (d) => source(d, `${d.room5.k}, j = 0;`, "    dst[j] = '\\0';"),
     hidden: (d) => String(d.room5.k),
     check(p: Program, d: Floor4Data) {
         const K = d.room5.k;

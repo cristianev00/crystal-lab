@@ -36,21 +36,21 @@ export const room4: RoomLogic<Floor4Data> = {
             zh: {
                 title: '失物招领',
                 concept: '字符串 · 改字母，还要数',
-                story: '失物招领处的架子上堆着行李，每件都挂着标签。标签被水泡过，有几个字母变成了墨点 #。管理员留了一张字条，压在台灯下面。',
+                story: '架子上堆着行李，每件都挂着标签。标签泡过水，有几个字母成了墨点 #。管理员在台灯下压了一张字条。',
                 note: teacher
                     ? `本机：墨点下面都是 '${F}'（老师可见）　·　两件事：改，还要数`
                     : "墨点下面都是 '?'　·　? 写在台灯下的字条上（在房间里找）　·　两件事：改，还要数",
-                task: "先找到台灯下的字条。再写一个 if：s[i] 是 '#'，就把它改成那个字母，并且 fixed 加 1。最后返回 fixed。",
+                task: "先找到台灯下的字条。再写一个 if：s[i] 是 '#'，就改成那个字母，并且 fixed 加 1。最后返回 fixed。",
                 call: "一张标签 → s（以 '\\0' 结尾）",
             },
             en: {
                 title: 'Lost property',
                 concept: 'strings · change letters, and count them',
-                story: 'Luggage is piled on the lost-property shelves, each piece with a label. The labels got wet, and some letters are ink smudges #. The clerk left a note under the desk lamp.',
+                story: 'Luggage on the shelves, each piece with a label. The labels got wet: some letters are ink smudges #. The clerk left a note under the desk lamp.',
                 note: teacher
                     ? `this PC: every smudge was '${F}' (teacher only) · two jobs: change, and count`
                     : "every smudge was '?' · ? is on the note under the desk lamp (find it in the room) · two jobs: change, and count",
-                task: "First find the note under the lamp. Then write an if: when s[i] is '#', change it to that letter and add 1 to fixed. Return fixed at the end.",
+                task: "Find the note under the lamp. Write an if: when s[i] is '#', change it to that letter and add 1 to fixed. Return fixed.",
                 call: "one label → s (ends with '\\0')",
             },
             calls: [`repair("${d.room4.tests[0].smudged}")`, '…'],
@@ -59,12 +59,12 @@ export const room4: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: '字条压在柜台的台灯下面，点台灯把它挪开。if 后面有两句话，所以要用大括号 { } 包起来。',
-                en: 'The note is under the desk lamp on the counter: click the lamp to move it. The if has two lines after it, so wrap them in braces { }.',
+                zh: '字条压在柜台的台灯下面，点台灯把它挪开。if 后面有两句，要用大括号 { } 包起来。',
+                en: 'The note is under the desk lamp: click the lamp to move it. The if does two things, so wrap them in braces { }.',
             },
             {
                 zh: "如果字条写着 N：<code>if (s[i] == '#') { s[i] = 'N'; fixed++; }</code>（用你找到的字母）",
-                en: "If the note says N: <code>if (s[i] == '#') { s[i] = 'N'; fixed++; }</code> (use the letter you found)",
+                en: 'If the note says N (use the letter you found).',
             },
         ];
     },
