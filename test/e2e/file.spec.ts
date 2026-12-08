@@ -31,6 +31,8 @@ for (const floor of [1, 2, 3] as FloorNumber[]) {
             await game.expectLocks(0, 0);
             expect(await game.stored('level')).toBe(plan.rooms[0].id);
 
+            /* the list must hold the page itself, or "nothing else was asked for" would be true of an empty list */
+            expect(game.requests, 'the page itself was requested').toContain(documentUrl);
             const asked = game.requests.filter(
                 (url) => !url.startsWith('data:') && !url.startsWith('blob:') && url !== documentUrl,
             );
