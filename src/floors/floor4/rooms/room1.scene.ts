@@ -9,7 +9,13 @@
    itself, holds, and clacks back. */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import { type BakedRoom, bakedRoom, hasBakedRoom, type Shot } from '../../../engine/assets/bakedRoom.ts';
+import {
+    type BakedDoor,
+    type BakedRoom,
+    bakedRoom,
+    hasBakedRoom,
+    type Shot,
+} from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
 import { clearSubtitle, subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
@@ -41,12 +47,16 @@ export const ROOM1_MARKERS = [
 
 /* how the hall is shown (tuned against artifacts/blender-floor4/room1-rest.png) */
 const LOOK = {
-    exposure: 1.0,
+    exposure: 1.2,
     background: '#050606',
     fog: ['#0a0c0b', 0.024] as const,
-    /* the tubes: × their baked emissive colour, above the bloom threshold so they glow a little */
-    glow: 2.4,
+    /* the tubes' brightest channel (the stage blooms above 1.35) */
+    glow: 1.9,
+    /* the corridor bulb behind the door */
+    bulb: 2.6,
     frightAfter: 25,
+    /* where Felix stands (x, z): see build() */
+    felixAt: [-3.0, -6.45] as const,
 };
 
 const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
@@ -129,6 +139,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
     const door = room.door('room2');
     door.set(0);
 
+    /* the warm bulb in the corridor behind the door: bright, but no flare */
+    room.group.traverse((o: Three) => {
+        const m = o.isMesh ? o.material : null;
+        if (m?.userData.selfLit && o.name === 'cor_bulb')
+            m.color.multiplyScalar(LOOK.bulb / Math.max(0.001, ...m.color.toArray()));
+    });
+
     const humming = sfx.hum(1);
     const lights = stationLights(room, room.lamps(), {
         glow: LOOK.glow,
@@ -140,6 +157,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
     });
 
     const boy = felix(room.markers.get('character', 'felix') ?? null);
+    /* the marker stands him behind the left pillar, out of sight from the rest view: move him to the green
+       tiles beside it, still under the dead tube (asked of the Blender side: move M.character.felix here) */
+    boy.group.position.set(LOOK.felixAt[0], 0, LOOK.felixAt[1]);
     room.group.add(boy.group);
 
     const quiet = () => !!stage.home || stage.sway < 0.9 || codeRunning();
@@ -169,8 +189,11 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
         if (lens !== 'auto' || !stage.camera) return;
         const want = stage.home ? focus.fov : rest.fov;
         const cam = stage.camera;
-        if (firstFrame) cam.fov = want;
-        else cam.fov += (want - cam.fov) * (1 - Math.exp(-dt * 3.2));
+        if (firstFrame) {
+            cam.fov = want;
+            /* Stage.show() puts the house exposure back after reading the room's; use the room's */
+            if (stage.renderer) stage.renderer.toneMappingExposure = stage.exposure;
+        } else cam.fov += (want - cam.fov) * (1 - Math.exp(-dt * 3.2));
         firstFrame = false;
         cam.updateProjectionMatrix();
     };
@@ -236,12 +259,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
         },
         async openDoor(s: Stage) {
             lens = 'manual';
-            const cam = s.camera;
-            await gsap.to(cam, { fov: 46, duration: 0.5, onUpdate: () => cam.updateProjectionMatrix() });
-            await s.doorShot(door.at, async () => {
-                sound('doorOpen', { volume: 0.8 });
-                await door.open(1.8);
-            });
+            await doorShot(s, door);
         },
         stop() {
             board.stop();
@@ -256,6 +274,44 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
         },
     };
     return built;
+}
+
+/* The door shot of the solved room, in three beats like Stage.doorShot, framed for this hall: 1. step back for a
+   wide view with the board (now right) on the left and the door on the right, 2. the door opens, 3. walk up to it
+   and through into the corridor, fading out. (Stage.doorShot stands left of a right-hand door, which cuts the board
+   off this hall's frame.) */
+async function doorShot(s: Stage, door: BakedDoor): Promise<void> {
+    s.pendingRelease?.kill();
+    s.home = null;
+    s.sway = 0;
+    s.walking = 0;
+    gsap.killTweensOf(s.rest);
+    gsap.killTweensOf(s.look);
+    const cam = s.camera;
+    const fov = (v: number, duration: number, ease: string) =>
+        gsap.to(cam, { fov: v, duration, ease, onUpdate: () => cam.updateProjectionMatrix() });
+    const { x, z } = door.at;
+    await Promise.all([
+        gsap.to(s.rest, { x: 0.9, y: 1.85, z: 0.9, duration: 1.4, ease: 'power2.inOut' }),
+        gsap.to(s.look, { x: 1.7, y: 1.9, z: z, duration: 1.4, ease: 'power2.inOut' }),
+        fov(52, 1.4, 'power2.inOut'),
+    ]);
+    gsap.to(s.rest, { x: '+=0.25', duration: 3, ease: 'sine.inOut' });
+    gsap.to(s.look, { x: x - 0.6, y: 1.5, duration: 3, ease: 'sine.inOut' });
+    sound('doorOpen', { volume: 0.8 });
+    await door.open(1.9);
+    await wait(0.5);
+    gsap.killTweensOf(s.rest);
+    gsap.killTweensOf(s.look);
+    await Promise.all([
+        gsap.to(s.rest, { x: x - 0.15, y: 1.6, z: z + 2.4, duration: 1.5, ease: 'power2.inOut' }),
+        gsap.to(s.look, { x, y: 1.45, z: z - 2, duration: 1.5, ease: 'power2.inOut' }),
+        fov(46, 1.5, 'power2.inOut'),
+    ]);
+    if (s.renderer) gsap.to(s.renderer, { toneMappingExposure: 0.02, duration: 0.9, delay: 0.7, ease: 'power1.in' });
+    s.walking = 1;
+    await gsap.to(s.rest, { x, y: 1.55, z: z - 0.6, duration: 1.6, ease: 'power1.in' });
+    s.walking = 0;
 }
 
 async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {

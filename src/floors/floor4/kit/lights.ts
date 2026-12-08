@@ -1,5 +1,6 @@
 /* lights.ts  -  the station's fluorescent tubes, from a baked room's lamp markers.
-   Tubes that are on glow (self-lit, bright enough to bloom a little); a lamp that is off in the bake stays dark;
+   Tubes that are on glow (self-lit; `glow` is the brightness of the tube's brightest channel, so a little above
+   the stage's bloom threshold of 1.35 gives a soft halo, not a flare); a lamp that is off in the bake stays dark;
    lamps marked flicker=1 falter gently now and then (a few quick dips, like an old starter). dip() is a power
    falter of the whole station: every tube and the baked light of the room drop and come back once. */
 import { gsap } from 'gsap';
@@ -47,7 +48,11 @@ export function stationLights(
         onFalter?.(0.35);
     };
 
-    const levelOf = (lamp: BakedLamp, k: number) => lamp.level(glow * k * power.k);
+    /* the GLB's emissive strength is for Blender's renders; scale each tube to `glow` */
+    const peak = new Map<BakedLamp, number>(
+        live.map((l) => [l, Math.max(0.001, ...((l.material?.color.toArray() as number[] | undefined) ?? [1]))]),
+    );
+    const levelOf = (lamp: BakedLamp, k: number) => lamp.level((glow / (peak.get(lamp) ?? 1)) * k * power.k);
     for (const l of live) levelOf(l, 1);
 
     return {

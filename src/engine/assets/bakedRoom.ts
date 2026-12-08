@@ -278,6 +278,7 @@ export function bakedRoom(name: string, required: readonly string[] = []): Baked
     const node = (n: string) => nodes.get(n);
     const markers = indexMarkers(group, name);
     markers.assert(required);
+    const rows = new Map<string, FlapRow>();
 
     const room: BakedRoom = {
         name,
@@ -367,6 +368,9 @@ export function bakedRoom(name: string, required: readonly string[] = []): Baked
             };
         },
         flapRow(id) {
+            /* once per copy: the faces own their geometry, a second call must not clone it again */
+            const made = rows.get(id);
+            if (made) return made;
             const m = markers.require('flapRow', id);
             const p = m.props;
             const count = Number(p.count) || 0;
@@ -410,7 +414,9 @@ export function bakedRoom(name: string, required: readonly string[] = []): Baked
                     },
                 };
             });
-            return { id, marker: m, atlas, cells, text: () => cells.map((c) => c.glyph).join('') };
+            const row: FlapRow = { id, marker: m, atlas, cells, text: () => cells.map((c) => c.glyph).join('') };
+            rows.set(id, row);
+            return row;
         },
     };
     return room;
