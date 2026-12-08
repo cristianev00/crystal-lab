@@ -11,7 +11,7 @@ const RUN_TIMEOUT = 150_000;
 const READY_TIMEOUT = 60_000;
 
 /* The QA hooks as src/main.js defines them today (`setState`, `stage`; `snapshot`, `lowQuality`, `camera` are not used
-   here). `riddle` is the QA object Floor 3's bonus room hangs on its room ("QA" in src/levels/floor3/room6.js). */
+   here). `riddle` is the QA object Floor 3's bonus room hangs on its room ("QA" in src/floors/floor3/rooms/room6.scene.ts). */
 interface QaRiddle {
     open(): boolean;
     answer: string;
@@ -342,7 +342,7 @@ export class Game {
     /**
      * The riddle that locks the bonus room's programme. A student opens it by clicking the right character on the curtain
      * in the 3D room, and this suite does not drive 3D picking. The room hangs a QA object on itself for exactly this
-     * (`room.riddle`, marked "QA" in src/levels/floor3/room6.js), reachable through the stage hook.
+     * (`room.riddle`, marked "QA" in src/floors/floor3/rooms/room6.scene.ts), reachable through the stage hook.
      */
     private async qaRiddle(action: 'open' | 'answer' | 'pick'): Promise<boolean | string> {
         return this.page.evaluate(async (what) => {

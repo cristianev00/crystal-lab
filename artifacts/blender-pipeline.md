@@ -133,7 +133,7 @@ Blender -b blender/out3/room2.blend --factory-startup --python-exit-code 1 --pyt
 The script has been tried on a copy of Floor 4's `room1.blend`: it added `pickable.ticket_stub` and `focus.bench`, both
 present in the output with the right positions. It has **not** been run on any Floor 3 file. Converting Floor 3 is a
 separate step:
-1. Write each room's JSON from the numbers in `src/levels/floor3/roomN.js`.
+1. Write each room's JSON from the numbers in `src/floors/floor3/rooms/roomN.scene.ts`.
 2. Re-export.
 3. Compare the golden screenshots.
 4. Replace `src/models3/roomN.glb`.

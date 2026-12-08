@@ -10,9 +10,9 @@ import type { Flavor, GoldenRoom } from './harness';
    form, made by the engine's own adapter (src/engine/rooms.ts) for this PC's seed and the teacher flag, the way the game
    makes it at the start. The harness plays it through the engine's real path.
 
-   The near-misses come from two places: `legacy-near-miss` ones are the lists in test/floor2.test.js and
-   test/floor3.test.js, `near-miss` ones were added here so that every "not yet" message of every room is reached at
-   least once (Floor 1 had no near-miss list at all). */
+   The near-misses come from two places: `legacy-near-miss` ones are the lists in test/floor2.test.js and in Floor 3's
+   old runner (test/floor3.test.js, removed when Floor 3 moved onto the room contract), `near-miss` ones were added here
+   so that every "not yet" message of every room is reached at least once (Floor 1 had no near-miss list at all). */
 
 export interface InstanceDef {
     key: string;
@@ -28,7 +28,7 @@ export interface VariantDef {
     what: string;
     find: string;
     replace: string;
-    /* test/floor3.test.js replaces every occurrence, test/floor2.test.js only the first */
+    /* Floor 3's old runner replaced every occurrence, test/floor2.test.js only the first */
     all: boolean;
     /* Floor 3 bonus room: has the student solved the riddle on the programme card? */
     riddleOpen?: boolean;
@@ -205,7 +205,8 @@ const floor2: FloorPlan = {
 
 export const FLOOR3_SEEDS = Array.from({ length: 80 }, (_, k) => 1 + k * 7919);
 
-/* test/floor3.test.js `nearMisses`; `$` stands for the PC's hidden number of that room */
+/* the `nearMisses` of Floor 3's old runner (test/floor3.test.js, removed with the port; the rooms' logic files carry
+   them now); `$` stands for the PC's hidden number of that room */
 const FLOOR3_LEGACY: Row[] = [
     ['room1.js', 'returns the last note', 'notes[0]', 'notes[n - 1]'],
     ['room2.js', 'starts at 0 (ignores the song card)', 'i = $;', 'i = 0;'],
@@ -263,7 +264,7 @@ const hiddenOf = (file: string, seed: number): string | null => {
 
 /* The rooms that are on the room contract (all six), by the name their file had (the record keeps those names), and how
    they were recorded when they were room modules: rooms 1, 3, 4, 5 call the function with api.call and show its value;
-   rooms 2 and 6 capture what it prints (see legacyOrder in harness.ts). */
+   rooms 2 and 6 capture what it prints (see "rooms on the room contract" in harness.ts). */
 const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
     'room1.js': { room: contractRooms[0] as AnyRoom, flavor: 'call' },
     'room2.js': { room: contractRooms[1] as AnyRoom, flavor: 'capture' },
@@ -295,7 +296,7 @@ const floor3: FloorPlan = {
     variants: (file, instance) => {
         const seed = instance.params.seed as number;
         const hidden = hiddenOf(file, seed);
-        /* the same substitution test/floor3.test.js does: the first `$` of `find`, every `$` of `replace` */
+        /* the substitution Floor 3's old runner did: the first `$` of `find`, every `$` of `replace` */
         const fill = (s: string) => (hidden === null ? s : s.replace('$', hidden));
         const fillAll = (s: string) => (hidden === null ? s : s.replace(/\$/g, hidden));
         const make = (rows: Row[], origin: VariantDef['origin']): VariantDef[] =>
