@@ -309,7 +309,12 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
     if (!board || !lights) return;
     await r.settle();
     const count = board.row.cells.length;
+    let k = 0;
     for (const beat of boardBeats(result, r.data.room1.tests, count)) {
+        /* its lines in OUTPUT as the board starts to turn (all of them when the room is solved: only one name shows) */
+        if (beat.finale) for (let i = 0; i < result.steps.length; i++) ctx.reveal(i);
+        else ctx.reveal(k);
+        k++;
         /* the new name clacks over the old one */
         await board.spell(beat.tape);
         await wait(0.5);

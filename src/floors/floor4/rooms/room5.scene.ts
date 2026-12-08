@@ -1,0 +1,266 @@
+/* Floor 4 · Room 5  -  the platform (the scene half of the room contract; the check is room5.logic.ts).
+
+   At rest: the platform at 23:59, the last carriage waiting with one window lit, its destination sign a row of old
+   '#' flaps (flapRow.sign). Felix's ticket lies on the bench (display.ticket: this PC's first ticket, e.g. ZJWANNING);
+   click it to read it. The notice on the pillar under the clock (clue.notice) says how long a train number is; click
+   it to read it close up (it glows now and then until found). The door to the ticket gate (room 6) is shut.
+   play(): for each test the sign clacks to what copy_from left in it (sign.beats in room5.sign.ts): the train
+   number when it starts at 0, the old '#' flaps after the name when it forgets the '\0'. Wrong: the flaps that
+   differ from the right sign jam, the lights falter. Right: the name clacks in, the old flaps after it turn blank one
+   by one, the lights come on in the carriage, its door slides open, and Felix stands by it. Then the door shot.
+   Fright: the announcer calls the last train, and the tubes go out one by one down the platform towards you, then
+   come back. */
+import { gsap } from 'gsap';
+import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
+import { sound } from '../../../engine/audio/sound.ts';
+import { subtitle } from '../../../engine/audio/subtitles.ts';
+import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type { Floor4Data } from '../data.ts';
+import { clue, paper, SANS, text } from '../kit/clue.ts';
+import { displayRow } from '../kit/display.ts';
+import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
+import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import * as sfx from '../kit/sound.ts';
+import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
+import { signBeats } from './room5.sign.ts';
+
+// biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
+type Three = any;
+
+export const ROOM5_MARKERS = [
+    'camera.rest',
+    'focus.sign',
+    'focus.ticket',
+    'clue.notice',
+    'pickable.ticket',
+    'display.ticket',
+    'flapRow.sign',
+    'part.cardoor',
+    'character.felix',
+    'door.room6',
+    'clock.platform',
+    'lamp.carriage',
+    'lamp.carwin',
+    ...[1, 2, 3, 4, 5, 6, 7].map((k) => `lamp.L${k}`),
+] as const;
+
+const LOOK = {
+    exposure: 1.15,
+    background: '#030404',
+    fog: ['#070909', 0.034] as const,
+    glow: 1.9,
+    bulb: 2.4,
+    frightAfter: 32,
+    /* the carriage windows when the lights come on (brightest channel) */
+    windows: 1.25,
+};
+
+export interface Room5Built extends BuiltRoom {
+    station: Station | null;
+    data: Floor4Data;
+    board: FlapBoard | null;
+    qa: {
+        state(): { sign: string; ticket: string; door: number; windows: number; clue: boolean; fright: string };
+        fright(): Promise<void>;
+        clue(): Promise<void>;
+        felix(hold?: number): Promise<void>;
+    };
+}
+
+function build(ctx: SceneContext, d: Floor4Data): Room5Built {
+    if (!hasBakedRoom('room5')) return { ...emptyRoom(), data: d, board: null } as unknown as Room5Built;
+    const st = station(ctx, {
+        name: 'room5',
+        markers: ROOM5_MARKERS,
+        look: LOOK,
+        device: 'sign',
+        door: 'room6',
+        clock: 'platform',
+        felix: 'felix',
+        frightAfter: LOOK.frightAfter,
+    });
+    const { room } = st;
+
+    /* the carriage's destination sign: old '#' flaps */
+    const row = room.flapRow('sign');
+    const board = flapBoard(row, { onClack: (v) => sfx.clack({ volume: v * 0.8 }) });
+    const OLD = '#'.repeat(row.cells.length);
+    board.set(OLD);
+
+    /* Felix's ticket on the bench */
+    const ticket = displayRow(room, 'ticket');
+    ticket.set(d.room5.tests[0]?.src ?? '');
+    const ticketShot = room.shot('focus', 'ticket');
+    const tm = room.markers.require('pickable', 'ticket');
+    const ticketNode = room.node(String(tm.props.node)) as Three;
+
+    /* the carriage: its windows (dim until the sign is right), its one lit window, its door */
+    const windows = st.others.find((l) => l.id === 'carriage');
+    const lit = st.others.find((l) => l.id === 'carwin');
+    const peakOf = (l: typeof windows) => Math.max(0.001, ...((l?.material?.color.toArray() as number[]) ?? [1]));
+    const winPeak = peakOf(windows);
+    const litPeak = peakOf(lit);
+    lit?.level(LOOK.windows / litPeak);
+    const glow = { k: 0 };
+    const applyWindows = () => windows?.level(1 + glow.k * (LOOK.windows / winPeak - 1));
+    applyWindows();
+    const dm = room.markers.require('part', 'cardoor');
+    const carDoor = room.node(String(dm.props.node)) as Three;
+    const doorAt = carDoor.position.clone();
+    const slide = (dm.props.slide as number[]) ?? [0, 0, -0.8];
+
+    const K = d.room5.k;
+    const notice = clue(st.stage, st.lens, room, 'notice', {
+        px: 640,
+        found: isFound(5),
+        draw: (g, w, h) => {
+            paper(g, w, h, '#ece6d2', 6);
+            g.fillStyle = '#1d3b6e';
+            g.fillRect(w * 0.05, h * 0.06, w * 0.9, h * 0.17);
+            text(g, '旅客须知 · NOTICE', w / 2, h * 0.145, h * 0.1, { font: SANS, color: '#eef0f4', maxW: w * 0.85 });
+            text(g, '车票上的车次', w / 2, h * 0.34, h * 0.1, { font: SANS, color: '#22201c', maxW: w * 0.86 });
+            text(g, `占前 ${K} 个字符`, w / 2, h * 0.51, h * 0.17, { font: SANS, color: '#8a1d16', maxW: w * 0.88 });
+            text(g, `a train number is the first ${K} characters`, w / 2, h * 0.7, h * 0.075, {
+                font: 'Georgia,serif',
+                weight: 'italic 400',
+                color: '#22201c',
+                maxW: w * 0.88,
+            });
+            text(g, '站名从它后面开始 · the station comes after it', w / 2, h * 0.85, h * 0.062, {
+                font: SANS,
+                weight: '400',
+                color: '#4a4438',
+                maxW: w * 0.88,
+            });
+        },
+        onFound: () => {
+            markFound(5);
+            jotRoom(5, d);
+        },
+    });
+    st.frames.push((dt) => notice.frame(dt));
+    st.pickables.push(notice.pickable, {
+        object: ticketNode,
+        react: async () => {
+            sound('page', { volume: 0.4 });
+            await st.lens.focus({ ...ticketShot }, 4);
+        },
+    });
+
+    /* the fright: the announcer calls the last train; the tubes go out one by one towards you, then come back */
+    const order = [...st.tubes].sort((a, b) => Number(b.marker.props.order ?? 0) - Number(a.marker.props.order ?? 0));
+    const fright = async () => {
+        sfx.chime({ volume: 0.6 });
+        subtitle(
+            { zh: '末班车……即将进站……请旅客……', en: 'The last train… is now arriving… passengers please…' },
+            { delay: 2, hold: 3.6 },
+        );
+        sound('whisper', { volume: 0.25, rate: 0.7, delay: 2 });
+        await wait(5.4);
+        let n = 0;
+        for (const lamp of order) {
+            if (!st.fright.live()) break;
+            st.lights.set(lamp, 0);
+            n++;
+            room.dim(Math.max(0.25, 1 - n * 0.12));
+            sfx.buzz({ volume: 0.35 });
+            await wait(0.45);
+        }
+        await wait(st.fright.live() ? 1.6 : 0);
+        for (const lamp of [...order].reverse()) {
+            st.lights.set(lamp, 1);
+            if (st.fright.live()) await wait(0.08);
+        }
+        room.dim(1);
+    };
+    st.fright.set(fright);
+    st.onStop(() => {
+        board.stop();
+        gsap.killTweensOf(glow);
+        gsap.killTweensOf(carDoor.position);
+    });
+
+    return st.built({
+        station: st,
+        data: d,
+        board,
+        lightCarriage: async () => {
+            for (const k of [0.35, 0.6, 1]) {
+                sound('click', { volume: 0.3, rate: 0.8 });
+                await gsap.to(glow, { k, duration: 0.35, onUpdate: applyWindows });
+                await wait(0.3);
+            }
+        },
+        openCarDoor: async () => {
+            sfx.hiss({ volume: 1 });
+            await gsap.to(carDoor.position, {
+                x: doorAt.x + (slide[0] as number),
+                y: doorAt.y + (slide[1] as number),
+                z: doorAt.z + (slide[2] as number),
+                duration: 1.1,
+                ease: 'power2.inOut',
+            });
+        },
+        qa: {
+            state: () => ({
+                sign: board.text,
+                ticket: ticket.text,
+                door: +carDoor.position.distanceTo(doorAt).toFixed(3),
+                windows: glow.k,
+                clue: notice.found,
+                fright: st.fright.state,
+            }),
+            fright: () => st.fright.run(),
+            clue: () => notice.read(),
+            felix: (hold = 30) => st.felix.show(hold),
+        },
+    }) as Room5Built;
+}
+
+async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {
+    const r = built as Room5Built & { lightCarriage(): Promise<void>; openCarDoor(): Promise<void> };
+    const st = r.station;
+    const board = r.board;
+    if (!st || !board) return;
+    await st.settle();
+    await board.idle();
+    const count = board.row.cells.length;
+    for (const beat of signBeats(result, r.data.room5.tests, count, board.row.atlas.chars)) {
+        /* its line in OUTPUT as the sign starts to turn (all of them when solved: only the first ticket shows) */
+        if (beat.finale) for (let i = 0; i < result.steps.length; i++) ctx.reveal(i);
+        else ctx.reveal(beat.step);
+        board.set('#'.repeat(count));
+        await wait(0.2);
+        if (beat.finale) {
+            /* the name clacks in over the old flaps; after its '\0' they turn blank one by one */
+            await board.spell(beat.over);
+            await wait(0.4);
+            await board.blank(beat.blank, 0.22);
+            st.lights.calm(14);
+            await wait(0.5);
+            await r.lightCarriage();
+            await r.openCarDoor();
+            st.felix.show(6);
+            subtitle(
+                { zh: '（有人从长椅上站了起来）', en: '(someone stands up from the bench)' },
+                { delay: 0.6, hold: 2.6 },
+            );
+            await wait(3.4);
+            await st.openDoor();
+            return;
+        }
+        if (beat.shows !== null) await board.spell(beat.shows);
+        await wait(0.45);
+        if (beat.good) continue;
+        await wait(0.2);
+        await Promise.all([board.stutter(beat.wrong.length ? beat.wrong : undefined), st.lights.dip()]);
+        await wait(0.5);
+        return;
+    }
+}
+
+export const room5Scene: RoomScene<Floor4Data> = {
+    markers: ROOM5_MARKERS,
+    build: (ctx, d) => build(ctx, d),
+    play,
+};

@@ -23,8 +23,7 @@ int main(void)
     char name[] = "${d.room2.tests[0]}";
     printf("%d\\n", fee(name));
     return 0;
-}
-`;
+}`;
 
 export const room2: RoomLogic<Floor4Data> = {
     id: 2,

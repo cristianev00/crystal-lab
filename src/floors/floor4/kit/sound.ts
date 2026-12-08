@@ -233,3 +233,165 @@ export function primeVoices(): void {
         /* no speech */
     }
 }
+
+/* the ticket printer: a run of dry dot-matrix ticks, then the cutter's snap */
+export function printer({
+    volume = 1,
+    seconds = 1.1,
+    delay = 0,
+}: {
+    volume?: number;
+    seconds?: number;
+    delay?: number;
+} = {}): void {
+    const a = io();
+    if (!a) return;
+    const t0 = a.ctx.currentTime + delay;
+    const n = Math.round(seconds * 38);
+    for (let k = 0; k < n; k++) {
+        const at = t0 + k / 38 + Math.random() * 0.006;
+        burst(a, a.out, at, {
+            type: 'bandpass',
+            freq: 3200 + Math.random() * 600,
+            q: 2,
+            gain: 0.07 * volume,
+            decay: 0.012,
+        });
+        if (k % 6 === 0) burst(a, a.out, at, { type: 'lowpass', freq: 300, q: 0.7, gain: 0.08 * volume, decay: 0.03 });
+    }
+    burst(a, a.out, t0 + seconds + 0.08, { type: 'highpass', freq: 1800, q: 0.8, gain: 0.25 * volume, decay: 0.05 });
+}
+
+/* A long noise sound through a filter, its loudness and filter following envelopes. Returns when it is scheduled. */
+function swell(
+    a: Out,
+    at: number,
+    {
+        type,
+        q,
+        freq,
+        gain,
+        seconds,
+    }: { type: BiquadFilterType; q: number; freq: [number, number][]; gain: [number, number][]; seconds: number },
+): void {
+    const src = a.ctx.createBufferSource();
+    src.buffer = white(a.ctx);
+    src.loop = true;
+    const f = a.ctx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = q;
+    const g = a.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    for (const [t, v] of gain) g.gain.linearRampToValueAtTime(Math.max(0.0001, v), at + t);
+    f.frequency.setValueAtTime(freq[0]?.[1] ?? 200, at);
+    for (const [t, v] of freq) f.frequency.linearRampToValueAtTime(v, at + t);
+    src.connect(f).connect(g).connect(a.out);
+    src.start(at);
+    src.stop(at + seconds + 0.1);
+}
+
+/* the train in the tunnel: a low roar that grows as it comes in, and dies away (`out`: it leaves) */
+export function rumble({
+    volume = 1,
+    seconds = 7,
+    out = false,
+    delay = 0,
+}: {
+    volume?: number;
+    seconds?: number;
+    out?: boolean;
+    delay?: number;
+} = {}): void {
+    const a = io();
+    if (!a) return;
+    const at = a.ctx.currentTime + delay;
+    const v = 0.5 * volume;
+    const gain: [number, number][] = out
+        ? [
+              [0.4, v],
+              [seconds * 0.5, v * 0.6],
+              [seconds, 0.0001],
+          ]
+        : [
+              [seconds * 0.7, v],
+              [seconds * 0.9, v * 0.7],
+              [seconds, 0.0001],
+          ];
+    swell(a, at, {
+        type: 'lowpass',
+        q: 0.9,
+        freq: out
+            ? [
+                  [0, 420],
+                  [seconds, 120],
+              ]
+            : [
+                  [0, 90],
+                  [seconds * 0.75, 420],
+                  [seconds, 200],
+              ],
+        gain,
+        seconds,
+    });
+    swell(a, at, {
+        type: 'bandpass',
+        q: 4,
+        freq: [
+            [0, 60],
+            [seconds, out ? 45 : 70],
+        ],
+        gain: gain.map(([t, g]) => [t, g * 0.8]),
+        seconds,
+    });
+}
+
+/* the brakes: a thin squeal that slides down and stops */
+export function brakes({
+    volume = 1,
+    seconds = 2.4,
+    delay = 0,
+}: {
+    volume?: number;
+    seconds?: number;
+    delay?: number;
+} = {}): void {
+    const a = io();
+    if (!a) return;
+    const at = a.ctx.currentTime + delay;
+    const v = 0.06 * volume;
+    swell(a, at, {
+        type: 'bandpass',
+        q: 28,
+        freq: [
+            [0, 3400],
+            [seconds, 2600],
+        ],
+        gain: [
+            [0.3, v],
+            [seconds * 0.8, v * 0.8],
+            [seconds, 0.0001],
+        ],
+        seconds,
+    });
+    burst(a, a.out, at + seconds, { type: 'lowpass', freq: 200, q: 0.7, gain: 0.35 * volume, decay: 0.3 });
+}
+
+/* the doors of the carriage: a hiss of air */
+export function hiss({ volume = 1, delay = 0 }: { volume?: number; delay?: number } = {}): void {
+    const a = io();
+    if (!a) return;
+    const at = a.ctx.currentTime + delay;
+    swell(a, at, {
+        type: 'highpass',
+        q: 0.7,
+        freq: [
+            [0, 2500],
+            [0.9, 4000],
+        ],
+        gain: [
+            [0.05, 0.05 * volume],
+            [0.9, 0.0001],
+        ],
+        seconds: 0.9,
+    });
+}

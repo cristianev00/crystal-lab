@@ -14,6 +14,8 @@ export interface StationLights {
     calm(seconds: number): void;
     /* one flickering tube stutters now */
     stutter(): void;
+    /* one tube at k × its level (0 off … 1 on), until set back (room 5's announcement) */
+    set(lamp: BakedLamp, k: number): void;
 }
 
 interface Flicker {
@@ -52,7 +54,9 @@ export function stationLights(
     const peak = new Map<BakedLamp, number>(
         live.map((l) => [l, Math.max(0.001, ...((l.material?.color.toArray() as number[] | undefined) ?? [1]))]),
     );
-    const levelOf = (lamp: BakedLamp, k: number) => lamp.level((glow / (peak.get(lamp) ?? 1)) * k * power.k);
+    const factor = new Map<BakedLamp, number>();
+    const levelOf = (lamp: BakedLamp, k: number) =>
+        lamp.level((glow / (peak.get(lamp) ?? 1)) * k * power.k * (factor.get(lamp) ?? 1));
     for (const l of live) levelOf(l, 1);
 
     return {
@@ -91,6 +95,10 @@ export function stationLights(
         stutter() {
             const f = flickers[Math.floor(Math.random() * flickers.length)];
             if (f) stutterOf(f);
+        },
+        set(lamp, k) {
+            factor.set(lamp, k);
+            if (!lamp.flicker) levelOf(lamp, 1);
         },
     };
 }
