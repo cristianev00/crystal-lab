@@ -51,11 +51,14 @@ export const glow = glowJs as Helper;
 
 /* The program stopped with a C runtime error on one row (see Floor3Result.stopped). The room played the rows before it;
    now it shows this row, waits as it always did before running the program, and throws the error: the page shows
-   PROBLEM IN YOUR CODE and marks the line. Does nothing when the program ran to the end. */
+   PROBLEM IN YOUR CODE and marks the line. Does nothing when the program ran to the end. An error from main (no row)
+   is thrown at once. */
 export async function stopIfErred(result: CheckResult, show: (arr: number[]) => void, pause: number): Promise<void> {
     const stopped = (result as Floor3Result).stopped;
     if (!stopped) return;
-    show(stopped.arr);
-    await wait(pause);
+    if (stopped.arr) {
+        show(stopped.arr);
+        await wait(pause);
+    }
     throw stopped.error;
 }

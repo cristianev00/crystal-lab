@@ -22,8 +22,9 @@ export interface Floor3Result<S extends CheckStep = CheckStep> extends CheckResu
     steps: S[];
     /* The program stopped with a C runtime error (an index off the end, a loop that never ends) on this row. The rooms
        always showed that as PROBLEM IN YOUR CODE with the line marked, after playing the rows before it. check() cannot
-       throw it (nothing would be played), so the scene shows the row and then throws `error`: see stopIfErred(). */
-    stopped?: { arr: number[]; error: unknown };
+       throw it (nothing would be played), so the scene shows the row and then throws `error`: see stopIfErred().
+       `arr` is null when the error came from main (the bonus room runs it after the rows: there is no row to show). */
+    stopped?: { arr: number[] | null; error: unknown };
 }
 
 export const verdict = <S extends CheckStep>(ok: boolean, steps: S[], message: Bilingual): Floor3Result<S> => ({
@@ -45,8 +46,8 @@ export function attempt(program: Program, name: string, args: Arg[]): Tried {
     }
 }
 
-/* the check ends here: the program stopped with a C error on `arr` */
-export function stoppedOn<S extends CheckStep>(steps: S[], arr: number[], error: unknown): Floor3Result<S> {
+/* the check ends here: the program stopped with a C error on `arr` (null: on main) */
+export function stoppedOn<S extends CheckStep>(steps: S[], arr: number[] | null, error: unknown): Floor3Result<S> {
     const err = error as { zh: string; en: string };
     return { ok: false, steps, message: { zh: err.zh, en: err.en }, stopped: { arr, error } };
 }

@@ -7,6 +7,7 @@ import { room2 } from './rooms/room2.logic.ts';
 import { room3 } from './rooms/room3.logic.ts';
 import { room4 } from './rooms/room4.logic.ts';
 import { room5 } from './rooms/room5.logic.ts';
+import { room6 } from './rooms/room6.logic.ts';
 
-export const rooms: readonly RoomLogic<Floor3Data>[] = [room1, room2, room3, room4, room5];
+export const rooms: readonly RoomLogic<Floor3Data>[] = [room1, room2, room3, room4, room5, room6];
 export { type Floor3Data, roomData } from './data.ts';

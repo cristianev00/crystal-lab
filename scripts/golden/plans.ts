@@ -270,6 +270,7 @@ const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
     'room3.js': { room: contractRooms[2] as AnyRoom, flavor: 'call' },
     'room4.js': { room: contractRooms[3] as AnyRoom, flavor: 'call' },
     'room5.js': { room: contractRooms[4] as AnyRoom, flavor: 'call' },
+    'room6.js': { room: contractRooms[5] as AnyRoom, flavor: 'capture' },
 };
 
 const floor3: FloorPlan = {
