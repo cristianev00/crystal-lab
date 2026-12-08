@@ -20,10 +20,11 @@ import { serveStatic } from '../golden/static-server';
              Budget: p95 frame time <= 33 ms on this run (30 fps).
 
    One page per floor, like a student moving through the rooms: the low tier decides once, in the first seconds of
-   the page, and then stays. Each room is opened with window.__THREE_GAME_TEST_HOOKS__.setState('levelN'), left to
-   settle, then its frames are timed with requestAnimationFrame for --seconds. The table gives the average and the
+   the page, and then stays (it may only step the resolution further down). Each room is opened with
+   window.__THREE_GAME_TEST_HOOKS__.setState('levelN'), left to settle until its shaders are compiled (a second with
+   no frame gap over 100 ms), then its frames are timed with requestAnimationFrame for --seconds. The table gives the average and the
    95th percentile frame time, the draw calls and triangles of one frame (every pass, from
-   window.__THREE_GAME_DIAGNOSTICS__), the pixel ratio, and whether the low tier is on. The machine load (uptime) is
+   window.__THREE_GAME_DIAGNOSTICS__), the pixel ratio and MSAA samples, and whether the low tier is on. The machine load (uptime) is
    printed before and after, because other work on the machine slows the frames too. */
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -159,6 +160,12 @@ async function measureFloor(browser: Browser, floor: Floor, o: Options): Promise
             )) as boolean;
             if (!ok) continue;
             await page.waitForTimeout(o.settle * 1000);
+            /* "at rest": a new room compiles its shaders (seconds on the CPU renderer); wait until a whole second
+               passes without a frame gap over 100 ms (at most 10 s), so the table shows the room, not its loading */
+            for (let k = 0; k < 10; k++) {
+                const quiet = (await page.evaluate(TIME_FRAMES(1))) as number[];
+                if (Math.max(...quiet) < 100) break;
+            }
             const gaps = ((await page.evaluate(TIME_FRAMES(o.seconds))) as number[]).sort((a, b) => a - b);
             const diag = (await page.evaluate('window.__THREE_GAME_DIAGNOSTICS__')) as {
                 renderer: { calls: number; triangles: number };
@@ -181,7 +188,9 @@ async function measureFloor(browser: Browser, floor: Floor, o: Options): Promise
                 msaa: diag?.msaa ?? '?',
             };
             rows.push(row);
-            console.log(`    room ${id}: avg ${avg.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms, low ${row.low}`);
+            console.log(
+                `    room ${id}: avg ${avg.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms, low ${row.low}, pixel ratio ${row.pixelRatio}`,
+            );
         }
         await context.close();
     } finally {
