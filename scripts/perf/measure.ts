@@ -8,7 +8,7 @@ import { serveStatic } from '../golden/static-server';
 
      pnpm perf                              every floor whose dist folder exists, both runs
      pnpm perf --floor=4 --run=nogpu        only Floor 4, only the software-rendered run
-     pnpm perf --seconds=5 --settle=2       how long to measure each room at rest, and how long to wait before
+     pnpm perf --seconds=5 --settle=4       how long to measure each room at rest, and how long to wait before
 
    It builds nothing: it serves dist, dist-floor2, dist-floor3 and dist-floor4 as they are (build them first with
    pnpm build, build:floor2, build:floor3, build:floor4). Chrome is the one installed on this machine (channel
@@ -73,7 +73,7 @@ interface Options {
 }
 
 function parseArgs(args: string[]): Options {
-    const o: Options = { floors: [1, 2, 3, 4], runs: ['gpu', 'nogpu'], seconds: 5, settle: 2, out: null };
+    const o: Options = { floors: [1, 2, 3, 4], runs: ['gpu', 'nogpu'], seconds: 5, settle: 4, out: null };
     for (const arg of args) {
         if (arg === '--') continue;
         else if (arg.startsWith('--floor=')) o.floors = arg.slice(8).split(',').map(Number);
@@ -149,9 +149,10 @@ async function measureFloor(browser: Browser, floor: Floor, o: Options): Promise
         await page.evaluate(
             'const s = window.__THREE_GAME_TEST_HOOKS__.stage(); if (s) s.nextFlicker = Infinity; true',
         );
-        /* let the low tier make up its mind (it watches the stage clock from 1.5 s to 4.5 s) */
-        await page.waitForFunction('window.__THREE_GAME_TEST_HOOKS__.stage().clock.elapsedTime > 5', undefined, {
-            timeout: 60_000,
+        /* let the low tier make up its mind: it counts 3 s of frames after the first 1.5 s, but skips the long gaps
+           of loading, so on the CPU renderer it can take a while; the switch then recompiles every shader */
+        await page.waitForFunction('window.__THREE_GAME_TEST_HOOKS__.stage().clock.elapsedTime > 12', undefined, {
+            timeout: 120_000,
         });
         console.log(`  floor ${floor.number}: WebGL renderer ${await rendererName(page)}`);
         for (let id = 0; id <= 12; id++) {
