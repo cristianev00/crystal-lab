@@ -107,6 +107,7 @@ export interface CheckResult {
   ok: boolean;
   steps: { call: string; got: string; want?: string; good: boolean; output?: string; note?: Bilingual }[];
   message: Bilingual;               // the exact NOT YET / SOLVED text shown today
+  error?: unknown;                  // the C error the check stopped on, after `steps`: the engine rethrows it after play()
 }
 
 // rooms/room2.scene.ts — three.js. Imported only by the game.
@@ -114,12 +115,26 @@ export interface RoomScene<D> {
   markers: readonly string[];       // markers this room needs from its GLB (checked at build time)
   build(ctx: SceneContext, d: D): BuiltRoom;      // camera, look, focus, pickables, clues, frames…
   play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void>;  // animate the steps, then right/wrong
+  verdictMessage?(result: CheckResult, room: BuiltRoom): Bilingual | undefined;  // the verdict's text, if the scene decides it
+}
+
+export interface PlayContext extends SceneContext {
+  sound(name: string, options?: SoundOptions): void;
+  reveal(i: number): void;          // put step i in the OUTPUT window now: what it printed, then its call line
+  revealOutput(i: number): void;    // only what step i's function printed (a room that printed before it animated)
 }
 ```
 
 The program runs **once**, inside `check`; `play` animates the recorded steps (printed output, values, which
 tests were good) and then runs the room's right or wrong reaction. Rooms that show partial progress (the music box
 plucks each printed note) get that from `steps[].output`. This is the change that lets tests import the real check.
+
+The OUTPUT window fills while `play` runs: the scene calls `ctx.reveal(i)` at the moment its room shows the result of
+test `i` (`ctx.revealOutput(i)` first, for a room whose function printed before the animation), so the lines appear one
+by one as the room animates. A step the scene never reveals is printed when `play` has ended. A C error the check
+stopped on is `result.error`: the scene plays the steps before it, then the engine prints what is left and throws the
+error (the page shows PROBLEM IN YOUR CODE). The verdict's text is `result.message`, unless the scene's optional
+`verdictMessage` returns another (the bonus room of Floor 3: has the riddle been solved yet?).
 
 ## 5. Floor manifest and per-PC data
 
@@ -182,7 +197,8 @@ line, starter, answer, the verdict and message for the starter, the answer and e
 the list of localStorage keys the floor reads and writes, plus a 1366×768 screenshot of every room at its rest camera.
 After each port the same script runs against the new code and must produce **identical JSON**. Screenshots must match
 within a small pixel threshold (dust and candle flicker move). Today's tests (`npm test`, `test/floor2.test.js`,
-`test/floor3.test.js`, `test/editor-enter.test.js`) keep passing at every step.
+`test/editor-enter.test.js`) keep passing at every step. (Floor 3's runner, `test/floor3.test.js`, was replaced by
+`test/floor3/rooms.test.ts` and the golden record when Floor 3 was ported.)
 
 **Save compatibility:** the slots (`escape.`, `escape2b.`, `escape3.`), the key names and the code key
 `code.<id>[.<codeVersion>]` do not change, so students' saved code still loads.
