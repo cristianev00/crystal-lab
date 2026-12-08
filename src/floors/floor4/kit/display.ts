@@ -65,6 +65,29 @@ export function cellsOf(
     return cells;
 }
 
+/* Which vertices belong to which cell. The cells of a row touch (a cell is as wide as the pitch), so a vertex on a
+   shared edge is as near to one cell as to the next and float noise decides: sort whole triangles by their centre
+   instead, and give each cell the vertices of its triangles. */
+function cellVertices(geometry: Three, count: number, pitch: number, gap: [number, number] | null): number[][] {
+    const pos = geometry.attributes.position;
+    const index = geometry.index;
+    if (!index) {
+        const xs = Array.from({ length: pos.count }, (_, i) => pos.getX(i) as number);
+        return cellsOf(xs, count, pitch, gap);
+    }
+    const tris = index.count / 3;
+    const centres = Array.from({ length: tris }, (_, t) => {
+        let x = 0;
+        for (let j = 0; j < 3; j++) x += pos.getX(index.getX(t * 3 + j));
+        return x / 3;
+    });
+    return cellsOf(centres, count, pitch, gap).map((ts) => {
+        const vs = new Set<number>();
+        for (const t of ts) for (let j = 0; j < 3; j++) vs.add(index.getX(t * 3 + j));
+        return [...vs];
+    });
+}
+
 /* the atlas index of a character as this atlas can show it */
 export function glyphIndex(atlas: Pick<DisplayAtlas, 'chars'>, ch: string): number {
     const up = ch.toUpperCase();
@@ -100,8 +123,7 @@ export function displayRow(room: BakedRoom, id: string): DisplayRow {
     const total = atlas.rows + atlas.lit;
     const pos = mesh.geometry.attributes.position;
     const uv = mesh.geometry.attributes.uv;
-    const xs = Array.from({ length: pos.count }, (_, i) => pos.getX(i) as number);
-    const cells = cellsOf(xs, count, pitch, gap);
+    const cells = cellVertices(mesh.geometry, count, pitch, gap);
     const base = Float32Array.from(uv.array as ArrayLike<number>);
     const text0 = String(p.text ?? '').padEnd(count, ' ');
 

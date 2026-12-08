@@ -119,6 +119,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
         markers: ROOM4_MARKERS,
         look: LOOK,
         device: 'labels',
+        /* closer than the marker: the three labels fill the short, wide view of the compact layout */
+        deviceShot: { camera: { x: -1.12, y: 1.3, z: -2.05 }, look: { x: -1.3, y: 1.22, z: -4.95 }, fov: 30 },
         door: 'room5',
         clock: 'lost',
         felix: LOOK.felix,
@@ -315,6 +317,17 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
         const label = r.labels[beat.row];
         const t = r.tags[beat.row];
         if (!label || !t) continue;
+        /* close in on this label, so its letters read in the short, wide view */
+        const c = label.cellCentre(Math.floor(label.count / 2));
+        await st.lens.focus(
+            {
+                camera: { x: c.x + 0.12, y: c.y + 0.08, z: c.z + 0.95 },
+                look: { x: c.x, y: c.y - 0.02, z: c.z },
+                fov: 24,
+            },
+            undefined,
+            0.7,
+        );
         if (beat.shows !== null) {
             for (const k of beat.changed) {
                 label.show(k, beat.shows[k] ?? ' ');
@@ -333,6 +346,7 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
         if (beat.finale) {
             st.lights.calm(12);
             await wait(0.5);
+            await st.lens.focus(st.device, undefined, 0.9);
             await r.slideBag();
             subtitle({ zh: '……一个小书包。是他的。', en: '…a small school bag. His.' }, { hold: 3 });
             await wait(2.6);

@@ -67,7 +67,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
         look: LOOK,
         device: 'window',
         /* lower than the marker's: the counter where the ticket comes out, the grille and the rate card above it */
-        deviceShot: { camera: { x: 0, y: 1.36, z: -4.75 }, look: { x: 0, y: 1.02, z: -5.4 }, fov: 32 },
+        deviceShot: { camera: { x: 0, y: 1.46, z: -4.6 }, look: { x: 0, y: 0.99, z: -5.33 }, fov: 36 },
         door: 'room3',
         clock: 'tickets',
         felix: LOOK.felix,
