@@ -1,0 +1,1787 @@
+{
+  "floor": {
+    "done": {"en": "Floor 1 done", "zh": "第一层通关，下节课继续"},
+    "hasPrepare": false,
+    "number": 1,
+    "order": [0, 1, 2, 3, 4, 5, 6],
+    "store": "escape.",
+    "title": {"en": "ESCAPE ROOM · FLOOR 1", "zh": "密室逃脱 · 钟表匠的房子"}
+  },
+  "format": 1,
+  "pcs": null,
+  "rooms": [
+    {
+      "ambience": null,
+      "bonus": false,
+      "codeVersion": null,
+      "file": "level0.js",
+      "fn": "main",
+      "id": 0,
+      "index": 0,
+      "instances": {
+        "default": {
+          "answer": ["#include <stdio.h>", "", "int main(void)", "{", "    printf(\"HELP\\n\");", "    return 0;", "}", ""],
+          "calls": ["main()"],
+          "fn": "main",
+          "hints": [
+            {"en": "Only change the text inside the double quotes.", "zh": "只改双引号里面的文字。"},
+            {"en": "Capital letters: <code>HELP</code>, not <code>help</code>.", "zh": "要大写：<code>HELP</code>，不是 <code>help</code>。"}
+          ],
+          "params": {},
+          "starter": ["#include <stdio.h>", "", "int main(void)", "{", "    printf(\"hello\\n\");   // TODO", "    return 0;", "}", ""],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "whatever printf prints → the intercom",
+                "concept": "#include · main · printf",
+                "note": "text to print: HELP",
+                "story": "You are in the hall. There is an intercom on the wall, and someone outside is listening.",
+                "task": "Use printf to print HELP and the intercom will answer.",
+                "title": "The intercom"
+              },
+              "zh": {
+                "call": "printf 打印的文字 → 对讲机",
+                "concept": "#include · main · printf",
+                "note": "要打印的文字：HELP",
+                "story": "你在门厅里。墙上有一台对讲机，外面有人在听。",
+                "task": "用 printf 打印 HELP，对讲机就会回答你。",
+                "title": "对讲机"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "whatever printf prints → the intercom",
+                "concept": "#include · main · printf",
+                "note": "text to print: HELP",
+                "story": "You are in the hall. There is an intercom on the wall, and someone outside is listening.",
+                "task": "Use printf to print HELP and the intercom will answer.",
+                "title": "The intercom"
+              },
+              "zh": {
+                "call": "printf 打印的文字 → 对讲机",
+                "concept": "#include · main · printf",
+                "note": "要打印的文字：HELP",
+                "story": "你在门厅里。墙上有一台对讲机，外面有人在听。",
+                "task": "用 printf 打印 HELP，对讲机就会回答你。",
+                "title": "对讲机"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.callMain", "hello\n"],
+                ["api.sound", "tick"],
+                ["room.send", "hello", false],
+                ["api.line", "printf", "hello\\n", false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The intercom heard hello. It is waiting for HELP.", "zh": "对讲机听到的是 hello，它在等 HELP。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": null,
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.callMain", "HELP\n"],
+                ["api.sound", "key"],
+                ["room.send", "HELP", true],
+                ["api.line", "printf", "HELP\\n", true, null],
+                ["api.sound", "win"],
+                ["room.answer"],
+                ["api.solved", {"en": "The intercom answers: \"Got it!\" The door opens.", "zh": "对讲机回答：“收到！”门开了。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": null,
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.callMain", "help\n"],
+                ["api.sound", "tick"],
+                ["room.send", "help", false],
+                ["api.line", "printf", "help\\n", false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "You printed help. It must be all capitals: HELP.", "zh": "打印的是 help，要全部大写：HELP。"}]
+              ],
+              "key": "nm:prints-help-in-small-letters",
+              "mainPrinted": null,
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "prints help in small letters"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.callMain", ""],
+                ["api.sound", "tick"],
+                ["room.send", "", false],
+                ["api.line", "printf", "(空)", false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Nothing was printed. Use printf to print HELP.", "zh": "什么也没打印出来。用 printf 打印 HELP。"}]
+              ],
+              "key": "nm:prints-nothing",
+              "mainPrinted": null,
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "prints nothing"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.callMain", "HELP"],
+                ["api.sound", "key"],
+                ["room.send", "HELP", true],
+                ["api.line", "printf", "HELP", true, null],
+                ["api.sound", "win"],
+                ["room.answer"],
+                ["api.solved", {"en": "The intercom answers: \"Got it!\" The door opens.", "zh": "对讲机回答：“收到！”门开了。"}]
+              ],
+              "key": "nm:prints-help-without-a-newline",
+              "mainPrinted": null,
+              "origin": "near-miss",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "prints HELP without a newline"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.callMain", "HELP\nHELP\n"],
+                ["api.sound", "tick"],
+                ["room.send", "HELP\nHELP", false],
+                ["api.line", "printf", "HELP\\nHELP\\n", false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The intercom heard HELP\nHELP. It is waiting for HELP.", "zh": "对讲机听到的是 HELP\nHELP，它在等 HELP。"}]
+              ],
+              "key": "nm:prints-help-twice",
+              "mainPrinted": null,
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "prints HELP twice"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function main(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 main()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function main() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 6, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "WARM-UP", "short": "0", "zh": "热身"},
+      "saveKey": "escape.code.0",
+      "stars": 0
+    },
+    {
+      "ambience": null,
+      "bonus": false,
+      "codeVersion": null,
+      "file": "level1.js",
+      "fn": "door_code",
+      "id": 1,
+      "index": 1,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int door_code(int clocks)",
+            "{",
+            "    return clocks * 2 + 7;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", door_code(3));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["door_code(3)"],
+          "fn": "door_code",
+          "hints": [{"en": "clocks × 2 first, then add 7.", "zh": "先算 clocks × 2，再加 7。"}, {"en": "In C, × is written <code>*</code>.", "zh": "C 里乘号写成 <code>*</code>。"}],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int door_code(int clocks)",
+            "{",
+            "    return clocks + 7;   // TODO",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", door_code(3));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "3 clocks → clocks",
+                "concept": "return · * before +",
+                "note": "",
+                "story": "You are locked in a study. The door has a keypad.",
+                "task": "Write door_code so it returns the door code.",
+                "title": "The study"
+              },
+              "zh": {"call": "3 个钟 → clocks", "concept": "return · 先乘后加", "note": "密码 = clocks × 2 + 7", "story": "你被锁在书房里，门上有密码锁。", "task": "写出 door_code，返回门的密码。", "title": "书房"}
+            },
+            "teacherOn": {
+              "en": {
+                "call": "3 clocks → clocks",
+                "concept": "return · * before +",
+                "note": "",
+                "story": "You are locked in a study. The door has a keypad.",
+                "task": "Write door_code so it returns the door code.",
+                "title": "The study"
+              },
+              "zh": {"call": "3 个钟 → clocks", "concept": "return · 先乘后加", "note": "密码 = clocks × 2 + 7", "story": "你被锁在书房里，门上有密码锁。", "task": "写出 door_code，返回门的密码。", "title": "书房"}
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "door_code", [3], 10, ""],
+                ["api.sound", "key"],
+                ["room.press", "1"],
+                ["api.sound", "key"],
+                ["room.press", "0"],
+                ["api.call", "door_code", [2], 9, ""],
+                ["api.line", "door_code(3)", 10, false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The keypad shows 10: wrong code. Count the clocks again.", "zh": "键盘显示 10，密码不对。再数数墙上的钟。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "10\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "door_code", [3], 13, ""],
+                ["api.sound", "key"],
+                ["room.press", "1"],
+                ["api.sound", "key"],
+                ["room.press", "3"],
+                ["api.call", "door_code", [2], 11, ""],
+                ["api.line", "door_code(3)", 13, true, null],
+                ["api.sound", "win"],
+                ["room.open"],
+                ["api.solved", {"en": "Code 13: the door opens.", "zh": "密码 13，门开了。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "13\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "door_code", [3], 20, ""],
+                ["api.sound", "key"],
+                ["room.press", "2"],
+                ["api.sound", "key"],
+                ["room.press", "0"],
+                ["api.call", "door_code", [2], 18, ""],
+                ["api.line", "door_code(3)", 20, false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "20 comes from adding first. Do clocks × 2 first, then add 7.", "zh": "20 是先加后乘算出来的。要先算 clocks × 2，再加 7。"}]
+              ],
+              "key": "nm:adds-before-multiplying",
+              "mainPrinted": "20\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "adds before multiplying"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "door_code", [3], 13, ""],
+                ["api.sound", "key"],
+                ["room.press", "1"],
+                ["api.sound", "key"],
+                ["room.press", "3"],
+                ["api.call", "door_code", [2], 13, ""],
+                ["api.line", "door_code(3)", 13, false, null],
+                ["api.sound", "buzz"],
+                ["api.line", "door_code(2)", 13, false, {"en": "should be 11", "zh": "应该是 11"}],
+                ["room.wrong"],
+                ["api.notYet", {"en": "In a room with 2 clocks you get 13. Use clocks instead of a fixed 13.", "zh": "换一个只有 2 个钟的房间，就得到 13，不对。钟的个数要用 clocks，不要写死 13。"}]
+              ],
+              "key": "nm:writes-the-code-13-directly",
+              "mainPrinted": "13\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "writes the code 13 directly"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "door_code", [3], 16, ""],
+                ["api.sound", "key"],
+                ["room.press", "1"],
+                ["api.sound", "key"],
+                ["room.press", "6"],
+                ["api.call", "door_code", [2], 13, ""],
+                ["api.line", "door_code(3)", 16, false, null],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The keypad shows 16: wrong code. Count the clocks again.", "zh": "键盘显示 16，密码不对。再数数墙上的钟。"}]
+              ],
+              "key": "nm:multiplies-by-3",
+              "mainPrinted": "16\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "multiplies by 3"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function door_code(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 door_code()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function door_code() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 5, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": null,
+      "saveKey": "escape.code.1",
+      "stars": 1
+    },
+    {
+      "ambience": "clock",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "level2.js",
+      "fn": ["clock_hours", "clock_minutes"],
+      "id": 2,
+      "index": 2,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int clock_hours(int total)",
+            "{",
+            "    return total / 60;",
+            "}",
+            "",
+            "int clock_minutes(int total)",
+            "{",
+            "    return total % 60;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%02d:%02d\\n\", clock_hours(145), clock_minutes(145));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["clock_hours(145)", "clock_minutes(145)"],
+          "fn": ["clock_hours", "clock_minutes"],
+          "hints": [
+            {"en": "145 / 60 is 2: whole-number division drops the fraction.", "zh": "145 / 60 得 2：整数相除会舍掉小数。"},
+            {"en": "145 % 60 is 25: take two 60s out of 145 and 25 is left.", "zh": "145 % 60 得 25：145 去掉 2 个 60，还剩 25。"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int clock_hours(int total)",
+            "{",
+            "    return total / 60;",
+            "}",
+            "",
+            "int clock_minutes(int total)",
+            "{",
+            "    return total - 60;   // TODO",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%02d:%02d\\n\", clock_hours(145), clock_minutes(145));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "145 minutes → total, should show 02:25",
+                "concept": "/ division · % remainder",
+                "note": "hours = total ÷ 60 (C: /) · minutes = what is left over (C: %)",
+                "story": "The big clock is broken: it only counts total minutes.",
+                "task": "Turn the total minutes into hours and minutes.",
+                "title": "The clock room"
+              },
+              "zh": {
+                "call": "145 分钟 → total，应该显示 02:25",
+                "concept": "/ 整除 · % 余数",
+                "note": "小时 = total ÷ 60（C 用 /）· 分钟 = 余下的部分（C 用 %）",
+                "story": "大钟坏了，只会数一共多少分钟。",
+                "task": "把总分钟 total 换成小时和分钟。",
+                "title": "钟表室"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "145 minutes → total, should show 02:25",
+                "concept": "/ division · % remainder",
+                "note": "hours = total ÷ 60 (C: /) · minutes = what is left over (C: %)",
+                "story": "The big clock is broken: it only counts total minutes.",
+                "task": "Turn the total minutes into hours and minutes.",
+                "title": "The clock room"
+              },
+              "zh": {
+                "call": "145 分钟 → total，应该显示 02:25",
+                "concept": "/ 整除 · % 余数",
+                "note": "小时 = total ÷ 60（C 用 /）· 分钟 = 余下的部分（C 用 %）",
+                "story": "大钟坏了，只会数一共多少分钟。",
+                "task": "把总分钟 total 换成小时和分钟。",
+                "title": "钟表室"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "clock_hours", [145], 2, ""],
+                ["api.call", "clock_minutes", [145], 85, ""],
+                ["api.sound", "tick"],
+                ["room.setTime", 2, 85],
+                ["room.show", "02:85", "red"],
+                ["api.line", "total = 145", "02:85", false, {"en": "should be 02:25", "zh": "应该是 02:25"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "145 - 60 only takes away one hour. Use % to get the remainder after dividing by 60.", "zh": "145 - 60 只减掉了一个小时。用 % 算除以 60 的余数。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "02:85\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "clock_hours", [145], 2, ""],
+                ["api.call", "clock_minutes", [145], 25, ""],
+                ["api.sound", "tick"],
+                ["room.setTime", 2, 25],
+                ["room.show", "02:25", "green"],
+                ["api.line", "total = 145", "02:25", true, null],
+                ["api.call", "clock_hours", [59], 0, ""],
+                ["api.call", "clock_minutes", [59], 59, ""],
+                ["api.sound", "tick"],
+                ["room.setTime", 0, 59],
+                ["room.show", "00:59", "green"],
+                ["api.line", "total = 59", "00:59", true, null],
+                ["api.call", "clock_hours", [600], 10, ""],
+                ["api.call", "clock_minutes", [600], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setTime", 10, 0],
+                ["room.show", "10:00", "green"],
+                ["api.line", "total = 600", "10:00", true, null],
+                ["api.sound", "win"],
+                ["room.setTime", 2, 25],
+                ["room.show", "02:25", "green"],
+                ["room.open"],
+                ["api.solved", {"en": "Every time is right. The drawer under the clock opens: a golden key.", "zh": "时间全对。钟下面的抽屉弹开，里面有一把金钥匙。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "02:25\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "clock_hours", [145], 25, ""],
+                ["api.call", "clock_minutes", [145], 25, ""],
+                ["api.sound", "tick"],
+                ["room.setTime", 25, 25],
+                ["room.show", "25:25", "red"],
+                ["api.line", "total = 145", "25:25", false, {"en": "should be 02:25", "zh": "应该是 02:25"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "clock_hours(145) returned 25; it should be 2. An hour is 60 minutes.", "zh": "clock_hours(145) 得到 25，应该是 2。一小时 60 分钟。"}]
+              ],
+              "key": "nm:hours-uses-the-remainder",
+              "mainPrinted": "25:25\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "hours uses the remainder"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "clock_hours", [145], 2, ""],
+                ["api.call", "clock_minutes", [145], 2, ""],
+                ["api.sound", "tick"],
+                ["room.setTime", 2, 2],
+                ["room.show", "02:02", "red"],
+                ["api.line", "total = 145", "02:02", false, {"en": "should be 02:25", "zh": "应该是 02:25"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "clock_minutes(145) returned 2; it should be 25.", "zh": "clock_minutes(145) 得到 2，应该是 25。"}]
+              ],
+              "key": "nm:minutes-divides",
+              "mainPrinted": "02:02\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "minutes divides"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function clock_hours(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 clock_hours()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function clock_hours() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 5, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": null,
+      "saveKey": "escape.code.2",
+      "stars": 2
+    },
+    {
+      "ambience": null,
+      "bonus": false,
+      "codeVersion": null,
+      "file": "level3.js",
+      "fn": "lights_on",
+      "id": 3,
+      "index": 3,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int lights_on(int hour)",
+            "{",
+            "    if (hour < 7 || hour >= 19) {",
+            "        return 1;",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", lights_on(3));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["lights_on(12)", "lights_on(3)", "…"],
+          "fn": "lights_on",
+          "hints": [
+            {"en": "In C, “or” is written <code>||</code>.", "zh": "C 里“或者”写成 <code>||</code>。"},
+            {"en": "Put both conditions in one if: <code>if (A || B)</code>.", "zh": "两个条件放进同一个 if：<code>if (A || B)</code>。"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int lights_on(int hour)",
+            "{",
+            "    if (hour >= 19) {   // TODO",
+            "        return 1;",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", lights_on(3));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "the clock's hour → hour",
+                "concept": "if · || (or)",
+                "note": "dark: hour < 7 or hour >= 19",
+                "story": "The corridor lamp is broken: it stays off in the early morning.",
+                "task": "Return 1 (lamp on) when it is dark, otherwise 0 (off).",
+                "title": "The dark corridor"
+              },
+              "zh": {"call": "钟上的小时 → hour", "concept": "if · || 或者", "note": "天黑：hour < 7 或者 hour >= 19", "story": "走廊的灯坏了，早上一片漆黑。", "task": "天黑返回 1（开灯），否则返回 0（关灯）。", "title": "黑暗的走廊"}
+            },
+            "teacherOn": {
+              "en": {
+                "call": "the clock's hour → hour",
+                "concept": "if · || (or)",
+                "note": "dark: hour < 7 or hour >= 19",
+                "story": "The corridor lamp is broken: it stays off in the early morning.",
+                "task": "Return 1 (lamp on) when it is dark, otherwise 0 (off).",
+                "title": "The dark corridor"
+              },
+              "zh": {"call": "钟上的小时 → hour", "concept": "if · || 或者", "note": "天黑：hour < 7 或者 hour >= 19", "story": "走廊的灯坏了，早上一片漆黑。", "task": "天黑返回 1（开灯），否则返回 0（关灯）。", "title": "黑暗的走廊"}
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "lights_on", [12], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 12, false],
+                ["api.line", "lights_on(12)", 0, true, {"en": "off", "zh": "关灯"}],
+                ["api.call", "lights_on", [19], 1, ""],
+                ["api.sound", "key"],
+                ["room.setHour", 19, true],
+                ["api.line", "lights_on(19)", 1, true, {"en": "on", "zh": "开灯"}],
+                ["api.call", "lights_on", [3], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 3, false],
+                ["api.line", "lights_on(3)", 0, false, {"en": "off", "zh": "关灯"}],
+                ["api.sound", "buzz"],
+                ["room.dark"],
+                ["api.notYet", {"en": "03:00: it is still night and the corridor is pitch dark.", "zh": "03:00 天还没亮，走廊一片漆黑。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "lights_on", [12], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 12, false],
+                ["api.line", "lights_on(12)", 0, true, {"en": "off", "zh": "关灯"}],
+                ["api.call", "lights_on", [19], 1, ""],
+                ["api.sound", "key"],
+                ["room.setHour", 19, true],
+                ["api.line", "lights_on(19)", 1, true, {"en": "on", "zh": "开灯"}],
+                ["api.call", "lights_on", [3], 1, ""],
+                ["api.sound", "key"],
+                ["room.setHour", 3, true],
+                ["api.line", "lights_on(3)", 1, true, {"en": "on", "zh": "开灯"}],
+                ["api.call", "lights_on", [7], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 7, false],
+                ["api.line", "lights_on(7)", 0, true, {"en": "off", "zh": "关灯"}],
+                ["api.call", "lights_on", [20], 1, ""],
+                ["room.setHour", 20, true],
+                ["api.sound", "win"],
+                ["room.reveal"],
+                ["api.solved", {"en": "Every hour works. The light shows arrows on the floor pointing to the next door.", "zh": "每个时间都对了。灯照出地上的箭头，指向下一扇门。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "1\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "lights_on", [12], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 12, false],
+                ["api.line", "lights_on(12)", 0, true, {"en": "off", "zh": "关灯"}],
+                ["api.call", "lights_on", [19], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 19, false],
+                ["api.line", "lights_on(19)", 0, false, {"en": "off", "zh": "关灯"}],
+                ["api.sound", "buzz"],
+                ["room.dark"],
+                ["api.notYet", {"en": "19:00: it is still night and the corridor is pitch dark.", "zh": "19:00 天还没亮，走廊一片漆黑。"}]
+              ],
+              "key": "nm:and-instead-of-or",
+              "mainPrinted": "0\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "and instead of or"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "lights_on", [12], 0, ""],
+                ["api.sound", "tick"],
+                ["room.setHour", 12, false],
+                ["api.line", "lights_on(12)", 0, true, {"en": "off", "zh": "关灯"}],
+                ["api.call", "lights_on", [19], 1, ""],
+                ["api.sound", "key"],
+                ["room.setHour", 19, true],
+                ["api.line", "lights_on(19)", 1, true, {"en": "on", "zh": "开灯"}],
+                ["api.call", "lights_on", [3], 1, ""],
+                ["api.sound", "key"],
+                ["room.setHour", 3, true],
+                ["api.line", "lights_on(3)", 1, true, {"en": "on", "zh": "开灯"}],
+                ["api.call", "lights_on", [7], 1, ""],
+                ["api.sound", "key"],
+                ["room.setHour", 7, true],
+                ["api.line", "lights_on(7)", 1, false, {"en": "on", "zh": "开灯"}],
+                ["api.sound", "buzz"],
+                ["room.wasted"],
+                ["api.notYet", {"en": "07:00 is daytime, but the lamp is on.", "zh": "07:00 是白天，灯却开着。"}]
+              ],
+              "key": "nm:seven-o-clock-counts-as-night",
+              "mainPrinted": "1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "seven o clock counts as night"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function lights_on(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 lights_on()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function lights_on() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 6, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": null,
+      "saveKey": "escape.code.3",
+      "stars": 2
+    },
+    {
+      "ambience": "wind",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "level4.js",
+      "fn": "heater",
+      "id": 4,
+      "index": 4,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int heater(int temp)",
+            "{",
+            "    if (temp < 18) {",
+            "        return 1;",
+            "    } else if (temp > 26) {",
+            "        return -1;",
+            "    } else {",
+            "        return 0;",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", heater(30));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["heater(10)", "heater(27)", "…"],
+          "fn": "heater",
+          "hints": [
+            {"en": "The “too hot” case is missing. Add <code>else if (temp &gt; 26)</code>.", "zh": "还少“太热”这种情况。加一个 <code>else if (temp &gt; 26)</code>。"},
+            {"en": "Exactly 26 is not too hot: return 0.", "zh": "正好 26 度不算太热，要返回 0。"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int heater(int temp)",
+            "{",
+            "    if (temp < 18) {",
+            "        return 1;",
+            "    }",
+            "    return 0;   // TODO",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", heater(30));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "temperature → temp",
+                "concept": "if · else if · else",
+                "note": "",
+                "story": "The door is frozen in ice. Melt it with the heater.",
+                "task": "Too cold: return 1. Too hot: return -1. Otherwise: 0.",
+                "title": "The frozen door"
+              },
+              "zh": {
+                "call": "温度 → temp",
+                "concept": "if · else if · else",
+                "note": "temp < 18 → 1 · temp > 26 → -1 · 其他 → 0",
+                "story": "门冻在冰里，用暖气把冰化开。",
+                "task": "太冷返回 1，太热返回 -1，其他返回 0。",
+                "title": "冰冻的门"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "temperature → temp",
+                "concept": "if · else if · else",
+                "note": "",
+                "story": "The door is frozen in ice. Melt it with the heater.",
+                "task": "Too cold: return 1. Too hot: return -1. Otherwise: 0.",
+                "title": "The frozen door"
+              },
+              "zh": {
+                "call": "温度 → temp",
+                "concept": "if · else if · else",
+                "note": "temp < 18 → 1 · temp > 26 → -1 · 其他 → 0",
+                "story": "门冻在冰里，用暖气把冰化开。",
+                "task": "太冷返回 1，太热返回 -1，其他返回 0。",
+                "title": "冰冻的门"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "heater", [10], 1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 10, 1, true],
+                ["api.line", "heater(10)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.call", "heater", [18], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 18, 0, true],
+                ["api.line", "heater(18)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [26], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 26, 0, true],
+                ["api.line", "heater(26)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [27], 0, ""],
+                ["api.sound", "tick"],
+                ["room.apply", 27, 0, false],
+                ["api.line", "heater(27)", 0, false, {"en": "should be -1", "zh": "应该是 -1"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "27°C is too hot, but the fan stayed off.", "zh": "27°C 太热了，可风扇没转。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "heater", [10], 1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 10, 1, true],
+                ["api.line", "heater(10)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.call", "heater", [18], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 18, 0, true],
+                ["api.line", "heater(18)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [26], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 26, 0, true],
+                ["api.line", "heater(26)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [27], -1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 27, -1, true],
+                ["api.line", "heater(27)", -1, true, {"en": "cool", "zh": "降温"}],
+                ["api.call", "heater", [-5], 1, ""],
+                ["api.line", "heater(-5)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.sound", "win"],
+                ["room.melt"],
+                ["api.solved", {"en": "Every temperature is right. The heater melts the ice and the door opens.", "zh": "温度全对。暖气把冰化开，门开了。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "-1\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "heater", [10], 1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 10, 1, true],
+                ["api.line", "heater(10)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.call", "heater", [18], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 18, 0, true],
+                ["api.line", "heater(18)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [26], -1, ""],
+                ["api.sound", "tick"],
+                ["room.apply", 26, -1, false],
+                ["api.line", "heater(26)", -1, false, {"en": "should be 0", "zh": "应该是 0"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "26°C is neither too cold nor too hot: return 0.", "zh": "26°C 不冷也不热，应该返回 0。"}]
+              ],
+              "key": "nm:too-hot-from-26",
+              "mainPrinted": "-1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "too hot from 26"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "heater", [10], 1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 10, 1, true],
+                ["api.line", "heater(10)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.call", "heater", [18], 1, ""],
+                ["api.sound", "tick"],
+                ["room.apply", 18, 1, false],
+                ["api.line", "heater(18)", 1, false, {"en": "should be 0", "zh": "应该是 0"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "18°C is neither too cold nor too hot: return 0.", "zh": "18°C 不冷也不热，应该返回 0。"}]
+              ],
+              "key": "nm:cold-up-to-and-including-18",
+              "mainPrinted": "-1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "cold up to and including 18"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "heater", [10], 1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 10, 1, true],
+                ["api.line", "heater(10)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.call", "heater", [18], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 18, 0, true],
+                ["api.line", "heater(18)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [26], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 26, 0, true],
+                ["api.line", "heater(26)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [27], 1, ""],
+                ["api.sound", "tick"],
+                ["room.apply", 27, 1, false],
+                ["api.line", "heater(27)", 1, false, {"en": "should be -1", "zh": "应该是 -1"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "heater(27) returned 1; it should be -1.", "zh": "heater(27) 得到 1，应该是 -1。"}]
+              ],
+              "key": "nm:hot-returns-1",
+              "mainPrinted": "1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "hot returns 1"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "heater", [10], 1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 10, 1, true],
+                ["api.line", "heater(10)", 1, true, {"en": "heat", "zh": "加热"}],
+                ["api.call", "heater", [18], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 18, 0, true],
+                ["api.line", "heater(18)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [26], 0, ""],
+                ["api.sound", "key"],
+                ["room.apply", 26, 0, true],
+                ["api.line", "heater(26)", 0, true, {"en": "off", "zh": "刚好"}],
+                ["api.call", "heater", [27], -1, ""],
+                ["api.sound", "key"],
+                ["room.apply", 27, -1, true],
+                ["api.line", "heater(27)", -1, true, {"en": "cool", "zh": "降温"}],
+                ["api.call", "heater", [-5], 0, ""],
+                ["api.notYet", {"en": "The ice is at -5°C: heater(-5) should return 1.", "zh": "冰是 -5°C，heater(-5) 应该返回 1。"}]
+              ],
+              "key": "nm:melts-only-above-0",
+              "mainPrinted": "-1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "melts only above 0"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function heater(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 heater()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function heater() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 6, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": null,
+      "saveKey": "escape.code.4",
+      "stars": 3
+    },
+    {
+      "ambience": "basement",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "level5.js",
+      "fn": "is_leap",
+      "id": 5,
+      "index": 5,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int is_leap(int year)",
+            "{",
+            "    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {",
+            "        return 1;",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", is_leap(2024));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["is_leap(2024)", "is_leap(1900)", "…"],
+          "fn": "is_leap",
+          "hints": [
+            {"en": "“Multiple of 4” is <code>year % 4 == 0</code>; “not” uses <code>!=</code>.", "zh": "“是 4 的倍数”写成 <code>year % 4 == 0</code>；“不是”用 <code>!=</code>。"},
+            {"en": "“And” is <code>&&</code>, “or” is <code>||</code>: <code>(A && B) || C</code>.", "zh": "“并且”是 <code>&&</code>，“或者”是 <code>||</code>：<code>(A && B) || C</code>。"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int is_leap(int year)",
+            "{",
+            "    if (year % 4 == 0) {   // TODO",
+            "        return 1;",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", is_leap(2024));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "the year → year",
+                "concept": "% · && (and) · || (or)",
+                "note": "leap year: (multiple of 4 and not of 100) or multiple of 400",
+                "story": "The safe only opens on 29 February.",
+                "task": "Return 1 for a leap year, 0 otherwise.",
+                "title": "The calendar safe"
+              },
+              "zh": {"call": "年份 → year", "concept": "% · && 并且 · || 或者", "note": "闰年：(4 的倍数 并且 不是 100 的倍数) 或者 400 的倍数", "story": "保险箱只在 2 月 29 日打开。", "task": "闰年返回 1，不是闰年返回 0。", "title": "日历保险箱"}
+            },
+            "teacherOn": {
+              "en": {
+                "call": "the year → year",
+                "concept": "% · && (and) · || (or)",
+                "note": "leap year: (multiple of 4 and not of 100) or multiple of 400",
+                "story": "The safe only opens on 29 February.",
+                "task": "Return 1 for a leap year, 0 otherwise.",
+                "title": "The calendar safe"
+              },
+              "zh": {"call": "年份 → year", "concept": "% · && 并且 · || 或者", "note": "闰年：(4 的倍数 并且 不是 100 的倍数) 或者 400 的倍数", "story": "保险箱只在 2 月 29 日打开。", "task": "闰年返回 1，不是闰年返回 0。", "title": "日历保险箱"}
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "is_leap", [2024], 1, ""],
+                ["api.sound", "key"],
+                ["room.check", 2024, true, true],
+                ["api.line", "is_leap(2024)", 1, true, {"en": "leap", "zh": "闰年"}],
+                ["api.call", "is_leap", [2023], 0, ""],
+                ["api.sound", "key"],
+                ["room.check", 2023, false, true],
+                ["api.line", "is_leap(2023)", 0, true, {"en": "not leap", "zh": "平年"}],
+                ["api.call", "is_leap", [1900], 1, ""],
+                ["api.sound", "tick"],
+                ["room.check", 1900, true, false],
+                ["api.line", "is_leap(1900)", 1, false, {"en": "should be 0", "zh": "应该是 0"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "1900 is divisible by 100, so it is not a leap year. The alarm goes off.", "zh": "1900 能被 100 整除，所以不是闰年。警报响了！"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "1\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "is_leap", [2024], 1, ""],
+                ["api.sound", "key"],
+                ["room.check", 2024, true, true],
+                ["api.line", "is_leap(2024)", 1, true, {"en": "leap", "zh": "闰年"}],
+                ["api.call", "is_leap", [2023], 0, ""],
+                ["api.sound", "key"],
+                ["room.check", 2023, false, true],
+                ["api.line", "is_leap(2023)", 0, true, {"en": "not leap", "zh": "平年"}],
+                ["api.call", "is_leap", [1900], 0, ""],
+                ["api.sound", "key"],
+                ["room.check", 1900, false, true],
+                ["api.line", "is_leap(1900)", 0, true, {"en": "not leap", "zh": "平年"}],
+                ["api.call", "is_leap", [2000], 1, ""],
+                ["api.sound", "key"],
+                ["room.check", 2000, true, true],
+                ["api.line", "is_leap(2000)", 1, true, {"en": "leap", "zh": "闰年"}],
+                ["api.sound", "win"],
+                ["room.open"],
+                ["api.solved", {"en": "Every year is right. The safe opens on a glowing crystal shard. You escaped floor 1.", "zh": "年份全对。保险箱开了，里面是一块发光的水晶碎片。你逃出了第一层！"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "1\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "is_leap", [2024], 1, ""],
+                ["api.sound", "key"],
+                ["room.check", 2024, true, true],
+                ["api.line", "is_leap(2024)", 1, true, {"en": "leap", "zh": "闰年"}],
+                ["api.call", "is_leap", [2023], 0, ""],
+                ["api.sound", "key"],
+                ["room.check", 2023, false, true],
+                ["api.line", "is_leap(2023)", 0, true, {"en": "not leap", "zh": "平年"}],
+                ["api.call", "is_leap", [1900], 0, ""],
+                ["api.sound", "key"],
+                ["room.check", 1900, false, true],
+                ["api.line", "is_leap(1900)", 0, true, {"en": "not leap", "zh": "平年"}],
+                ["api.call", "is_leap", [2000], 0, ""],
+                ["api.sound", "tick"],
+                ["room.check", 2000, false, false],
+                ["api.line", "is_leap(2000)", 0, false, {"en": "should be 1", "zh": "应该是 1"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "2000 is divisible by 400, so it is a leap year.", "zh": "2000 能被 400 整除，所以是闰年。"}]
+              ],
+              "key": "nm:forgets-the-400-rule",
+              "mainPrinted": "1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "forgets the 400 rule"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "is_leap", [2024], 0, ""],
+                ["api.sound", "tick"],
+                ["room.check", 2024, false, false],
+                ["api.line", "is_leap(2024)", 0, false, {"en": "should be 1", "zh": "应该是 1"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "is_leap(2024) returned 0; it should be 1.", "zh": "is_leap(2024) 得到 0，应该是 1。"}]
+              ],
+              "key": "nm:tests-multiples-of-3",
+              "mainPrinted": "0\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "tests multiples of 3"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "is_leap", [2024], 1, ""],
+                ["api.sound", "key"],
+                ["room.check", 2024, true, true],
+                ["api.line", "is_leap(2024)", 1, true, {"en": "leap", "zh": "闰年"}],
+                ["api.call", "is_leap", [2023], 1, ""],
+                ["api.sound", "tick"],
+                ["room.check", 2023, true, false],
+                ["api.line", "is_leap(2023)", 1, false, {"en": "should be 0", "zh": "应该是 0"}],
+                ["api.sound", "buzz"],
+                ["room.wrong"],
+                ["api.notYet", {"en": "is_leap(2023) returned 1; it should be 0.", "zh": "is_leap(2023) 得到 1，应该是 0。"}]
+              ],
+              "key": "nm:says-every-year-is-a-leap-year",
+              "mainPrinted": "1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "says every year is a leap year"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function is_leap(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 is_leap()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function is_leap() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 6, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": null,
+      "saveKey": "escape.code.5",
+      "stars": 4
+    },
+    {
+      "ambience": "lift",
+      "bonus": true,
+      "codeVersion": null,
+      "file": "level6.js",
+      "fn": "floor_name",
+      "id": 6,
+      "index": 6,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "char floor_name(int button)",
+            "{",
+            "    switch (button) {",
+            "    case 0:",
+            "        return 'G';",
+            "    case 1:",
+            "        return '1';",
+            "    case 2:",
+            "        return '2';",
+            "    case -1:",
+            "        return 'B';",
+            "    default:",
+            "        return '?';",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%c\\n\", floor_name(-1));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["floor_name(0)", "floor_name(-1)", "…"],
+          "fn": "floor_name",
+          "hints": [
+            {"en": "One <code>case</code> per button: 2 and -1 are missing.", "zh": "每个按钮写一个 <code>case</code>，还少 2 和 -1。"},
+            {"en": "A char uses single quotes: <code>'B'</code>.", "zh": "字符要用单引号：<code>'B'</code>。"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "char floor_name(int button)",
+            "{",
+            "    switch (button) {",
+            "    case 0:",
+            "        return 'G';",
+            "    case 1:",
+            "        return '1';",
+            "    default:            // TODO",
+            "        return '?';",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%c\\n\", floor_name(-1));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "the button pressed → button",
+                "concept": "switch · case · default",
+                "note": "",
+                "story": "You are out of floor 1, but there is only a lift. Its display is broken: button numbers do not match floor names.",
+                "task": "Use switch to write floor_name(button) so it returns the floor's name (one char).",
+                "title": "The lift"
+              },
+              "zh": {
+                "call": "按下的按钮号码 → button",
+                "concept": "switch · case · default",
+                "note": "0 → 'G' · 1 → '1' · 2 → '2' · -1 → 'B' · 其他 → '?'",
+                "story": "你逃出了第一层，只剩下一部电梯。它的屏幕坏了，按钮号码和楼层名字对不上。",
+                "task": "用 switch 写出 floor_name(button)，返回楼层的名字（一个字符）。",
+                "title": "电梯"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "the button pressed → button",
+                "concept": "switch · case · default",
+                "note": "",
+                "story": "You are out of floor 1, but there is only a lift. Its display is broken: button numbers do not match floor names.",
+                "task": "Use switch to write floor_name(button) so it returns the floor's name (one char).",
+                "title": "The lift"
+              },
+              "zh": {
+                "call": "按下的按钮号码 → button",
+                "concept": "switch · case · default",
+                "note": "0 → 'G' · 1 → '1' · 2 → '2' · -1 → 'B' · 其他 → '?'",
+                "story": "你逃出了第一层，只剩下一部电梯。它的屏幕坏了，按钮号码和楼层名字对不上。",
+                "task": "用 switch 写出 floor_name(button)，返回楼层的名字（一个字符）。",
+                "title": "电梯"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "floor_name", [0], 71, ""],
+                ["api.sound", "key"],
+                ["room.press", 0, 71, true],
+                ["api.line", "floor_name(0)", "'G'", true, null],
+                ["api.call", "floor_name", [1], 49, ""],
+                ["api.sound", "key"],
+                ["room.press", 1, 49, true],
+                ["api.line", "floor_name(1)", "'1'", true, null],
+                ["api.call", "floor_name", [2], 63, ""],
+                ["api.sound", "tick"],
+                ["room.press", 2, 63, false],
+                ["api.line", "floor_name(2)", "'?'", false, {"en": "should be '2'", "zh": "应该是 '2'"}],
+                ["api.sound", "buzz"],
+                ["api.notYet", {"en": "Button 2 fell into default. Add case 2: for it.", "zh": "按钮 2 走到了 default。给它加一个 case 2:。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "?\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "floor_name", [0], 71, ""],
+                ["api.sound", "key"],
+                ["room.press", 0, 71, true],
+                ["api.line", "floor_name(0)", "'G'", true, null],
+                ["api.call", "floor_name", [1], 49, ""],
+                ["api.sound", "key"],
+                ["room.press", 1, 49, true],
+                ["api.line", "floor_name(1)", "'1'", true, null],
+                ["api.call", "floor_name", [2], 50, ""],
+                ["api.sound", "key"],
+                ["room.press", 2, 50, true],
+                ["api.line", "floor_name(2)", "'2'", true, null],
+                ["api.call", "floor_name", [-1], 66, ""],
+                ["api.sound", "key"],
+                ["room.press", -1, 66, true],
+                ["api.line", "floor_name(-1)", "'B'", true, null],
+                ["api.call", "floor_name", [5], 63, ""],
+                ["api.sound", "key"],
+                ["room.press", 5, 63, true],
+                ["api.line", "floor_name(5)", "'?'", true, null],
+                ["api.sound", "win"],
+                ["room.open"],
+                ["api.solved", {"en": "Every button works. The lift doors open: ride it down to the ground floor. You are out!", "zh": "每个按钮都对了。电梯门开了，坐电梯下到一楼，你完全逃出来了！"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "B\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "floor_name", [0], 71, ""],
+                ["api.sound", "key"],
+                ["room.press", 0, 71, true],
+                ["api.line", "floor_name(0)", "'G'", true, null],
+                ["api.call", "floor_name", [1], 49, ""],
+                ["api.sound", "key"],
+                ["room.press", 1, 49, true],
+                ["api.line", "floor_name(1)", "'1'", true, null],
+                ["api.call", "floor_name", [2], 50, ""],
+                ["api.sound", "key"],
+                ["room.press", 2, 50, true],
+                ["api.line", "floor_name(2)", "'2'", true, null],
+                ["api.call", "floor_name", [-1], 98, ""],
+                ["api.sound", "tick"],
+                ["room.press", -1, 98, false],
+                ["api.line", "floor_name(-1)", "'b'", false, {"en": "should be 'B'", "zh": "应该是 'B'"}],
+                ["api.sound", "buzz"],
+                ["api.notYet", {"en": "floor_name(-1) returned 'b'; it should be 'B'.", "zh": "floor_name(-1) 得到 'b'，应该是 'B'。"}]
+              ],
+              "key": "nm:lower-case-b",
+              "mainPrinted": "b\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "lower case b"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "floor_name", [0], 71, ""],
+                ["api.sound", "key"],
+                ["room.press", 0, 71, true],
+                ["api.line", "floor_name(0)", "'G'", true, null],
+                ["api.call", "floor_name", [1], 49, ""],
+                ["api.sound", "key"],
+                ["room.press", 1, 49, true],
+                ["api.line", "floor_name(1)", "'1'", true, null],
+                ["api.call", "floor_name", [2], 63, ""],
+                ["api.sound", "tick"],
+                ["room.press", 2, 63, false],
+                ["api.line", "floor_name(2)", "'?'", false, {"en": "should be '2'", "zh": "应该是 '2'"}],
+                ["api.sound", "buzz"],
+                ["api.notYet", {"en": "Button 2 fell into default. Add case 2: for it.", "zh": "按钮 2 走到了 default。给它加一个 case 2:。"}]
+              ],
+              "key": "nm:forgets-button-2",
+              "mainPrinted": "B\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "forgets button 2"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.call", "floor_name", [0], 71, ""],
+                ["api.sound", "key"],
+                ["room.press", 0, 71, true],
+                ["api.line", "floor_name(0)", "'G'", true, null],
+                ["api.call", "floor_name", [1], 49, ""],
+                ["api.sound", "key"],
+                ["room.press", 1, 49, true],
+                ["api.line", "floor_name(1)", "'1'", true, null],
+                ["api.call", "floor_name", [2], 50, ""],
+                ["api.sound", "key"],
+                ["room.press", 2, 50, true],
+                ["api.line", "floor_name(2)", "'2'", true, null],
+                ["api.call", "floor_name", [-1], 66, ""],
+                ["api.sound", "key"],
+                ["room.press", -1, 66, true],
+                ["api.line", "floor_name(-1)", "'B'", true, null],
+                ["api.call.threw", "floor_name", [5]]
+              ],
+              "key": "nm:no-default",
+              "mainPrinted": "B\n",
+              "origin": "near-miss",
+              "outcome": "problem",
+              "problem": {
+                "at": "room",
+                "en": "floor_name() reached its end without a return. Add a return line.",
+                "gcc": "",
+                "kind": "error",
+                "line": 15,
+                "zh": "floor_name() 运行到了最后，但没有 return。请加上 return。"
+              },
+              "warnings": [],
+              "what": "no default"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function floor_name(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 floor_name()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function floor_name() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before 'case' token", "kind": "error", "line": 7, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "BONUS", "short": "★", "zh": "附加关"},
+      "saveKey": "escape.code.6",
+      "stars": 2
+    }
+  ],
+  "storage": {
+    "keptOnReset": ["seed", "sound"],
+    "keys": ["escape.clues", "escape.code.<id>[.<codeVersion>]", "escape.lastUsed", "escape.level", "escape.paidHints", "escape.solved", "escape.sound"],
+    "prefix": "escape."
+  }
+}

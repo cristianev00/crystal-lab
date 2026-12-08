@@ -1,0 +1,2403 @@
+{
+  "floor": {
+    "done": {"en": "Floor 2 done", "zh": "第二层通关！"},
+    "hasPrepare": true,
+    "number": 2,
+    "order": [1, 2, 3, 4, 5, 6],
+    "store": "escape2b.",
+    "title": {"en": "ESCAPE ROOM · FLOOR 2", "zh": "密室逃脱 · 钟表匠的房子 · 第二层"}
+  },
+  "format": 1,
+  "pcs": null,
+  "rooms": [
+    {
+      "ambience": "towerClock",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "room1.js",
+      "fn": "chime",
+      "id": 1,
+      "index": 0,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "void chime(int times)",
+            "{",
+            "    int i = 1;",
+            "    while (i <= times)",
+            "    {",
+            "        printf(\"DONG\\n\");",
+            "        i++;",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    chime(3);",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["chime(3)", "chime(5)", "…"],
+          "fn": "chime",
+          "hints": [
+            {"en": "Run it in your head: i starts at 1. Does i ever change?", "zh": "先在脑子里跑一遍：i 从 1 开始，每一轮之后 i 变了吗？"},
+            {"en": "Add a line under printf that adds 1 to i every round: <code>i++;</code>", "zh": "在 printf 下面加一行，让 i 每轮加 1：<code>i++;</code>"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "void chime(int times)",
+            "{",
+            "    int i = 1;",
+            "    while (i <= times)",
+            "    {",
+            "        printf(\"DONG\\n\");",
+            "        // TODO",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    chime(3);",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "how many rings → times",
+                "concept": "while · the update",
+                "note": "chime(3) → prints DONG 3 times",
+                "story": "You reach floor 2: the clock tower. Every clock is stuck at 11:59. The big bell keeps ringing and never stops.",
+                "task": "Add 1 line inside the loop so i goes up by 1 each round. Then the bell stops after times rings.",
+                "title": "The bell"
+              },
+              "zh": {
+                "call": "要敲几下 → times",
+                "concept": "while · 更新",
+                "note": "chime(3) → 打印 3 行 DONG",
+                "story": "你来到二楼的钟楼。这里所有的钟都停在 11:59。大钟一直响，停不下来。",
+                "task": "在循环里补上 1 行，让 i 每一轮加 1。这样钟敲够 times 下就会停。",
+                "title": "钟楼的钟"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "how many rings → times",
+                "concept": "while · the update",
+                "note": "chime(3) → prints DONG 3 times",
+                "story": "You reach floor 2: the clock tower. Every clock is stuck at 11:59. The big bell keeps ringing and never stops.",
+                "task": "Add 1 line inside the loop so i goes up by 1 each round. Then the bell stops after times rings.",
+                "title": "The bell"
+              },
+              "zh": {
+                "call": "要敲几下 → times",
+                "concept": "while · 更新",
+                "note": "chime(3) → 打印 3 行 DONG",
+                "story": "你来到二楼的钟楼。这里所有的钟都停在 11:59。大钟一直响，停不下来。",
+                "task": "在循环里补上 1 行，让 i 每一轮加 1。这样钟敲够 times 下就会停。",
+                "title": "钟楼的钟"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [],
+              "key": "starter",
+              "mainPrinted": null,
+              "origin": "starter",
+              "outcome": "problem",
+              "problem": {
+                "at": "main",
+                "en": "The code is still running after 2 million steps. Is there a loop that never ends?",
+                "gcc": "",
+                "kind": "error",
+                "line": 8,
+                "zh": "代码运行了两百万步还没结束。是不是有一个永远不会停的循环？"
+              },
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "chime", [3], "DONG\nDONG\nDONG\n"],
+                ["room.setHour", 3],
+                ["room.strike", 1, false],
+                ["room.strike", 2, false],
+                ["room.strike", 3, true],
+                ["api.printed", "DONG\nDONG\nDONG\n"],
+                ["api.line", "chime(3)", "3 DONG", true, null],
+                ["api.capture", "chime", [5], "DONG\nDONG\nDONG\nDONG\nDONG\n"],
+                ["room.setHour", 5],
+                ["room.strike", 1, false],
+                ["room.strike", 2, false],
+                ["room.strike", 3, false],
+                ["room.strike", 4, false],
+                ["room.strike", 5, true],
+                ["api.printed", "DONG\nDONG\nDONG\nDONG\nDONG\n"],
+                ["api.line", "chime(5)", "5 DONG", true, null],
+                ["api.capture", "chime", [1], "DONG\n"],
+                ["room.setHour", 1],
+                ["room.strike", 1, true],
+                ["api.printed", "DONG\n"],
+                ["api.line", "chime(1)", "1 DONG", true, null],
+                ["api.sound", "win"],
+                ["room.reveal"],
+                ["api.solved", {"en": "Every count is right. The bell is finally quiet, for the first time in years. The door opens.", "zh": "每次都敲对了。钟终于安静了——好多年来的第一次。门开了。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "DONG\nDONG\nDONG\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "chime", [3], "DING\nDING\nDING\n"],
+                ["room.setHour", 3],
+                ["api.printed", "DING\nDING\nDING\n"],
+                ["api.line", "chime(3)", "0 DONG", false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The bell only knows DONG, but it got “DING”.", "zh": "钟只认识 DONG，可它收到了“DING”。"}]
+              ],
+              "key": "nm:rings-ding-instead-of-dong",
+              "mainPrinted": "DING\nDING\nDING\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "rings DING instead of DONG"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "chime", [3], "DONG\nDONG\n"],
+                ["room.setHour", 3],
+                ["room.strike", 1, false],
+                ["room.strike", 2, true],
+                ["api.printed", "DONG\nDONG\n"],
+                ["api.line", "chime(3)", "2 DONG", false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "It should ring 3 times, but it rang 2.", "zh": "应该敲 3 下，可敲了 2 下。"}]
+              ],
+              "key": "nm:one-ring-too-few",
+              "mainPrinted": "DONG\nDONG\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "one ring too few"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "chime", [3], "DONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\n"],
+                ["room.setHour", 3],
+                ["room.strike", 1, false],
+                ["room.strike", 2, false],
+                ["room.strike", 3, false],
+                ["room.strike", 4, false],
+                ["room.strike", 5, false],
+                ["room.strike", 6, true],
+                ["api.printed", "DONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\n…"],
+                ["api.line", "chime(3)", "23 DONG", false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "It should ring 3 times, but it rang 23.", "zh": "应该敲 3 下，可敲了 23 下。"}]
+              ],
+              "key": "nm:far-too-many-rings",
+              "mainPrinted": "DONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\nDONG\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "far too many rings"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function chime(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 chime()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function chime() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 16, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "ROOM 1", "short": "1", "zh": "第 1 间"},
+      "saveKey": "escape2b.code.1",
+      "stars": 1
+    },
+    {
+      "ambience": "towerWind",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "room4.js",
+      "fn": "light",
+      "id": 2,
+      "index": 1,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "void light(int n)",
+            "{",
+            "    int i;",
+            "    for (i = 1; i <= n; i++)",
+            "    {",
+            "        printf(\"%d\\n\", i);",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    light(6);",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["light(6)", "light(4)"],
+          "fn": "light",
+          "hints": [
+            {"en": "Run it and look at the first and the last line. They should be 1 and n.", "zh": "运行一下，看第一行和最后一行。应该是 1 和 n。"},
+            {"en": "Start at 1: <code>i = 1</code>; include n: <code>i &lt;= n</code>.", "zh": "从 1 开始：<code>i = 1</code>；包括 n：<code>i &lt;= n</code>。"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "void light(int n)",
+            "{",
+            "    int i;",
+            "    for (i = 0; i < n; i++)    // TODO",
+            "    {",
+            "        printf(\"%d\\n\", i);",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    light(6);",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "how many lamps to light → n",
+                "concept": "for · the first and the last round",
+                "note": "light(4) → 1 2 3 4, one per line",
+                "story": "You stand behind the giant clock face, in the dark. The hour marks are little lamps, numbered from 1. There is no lamp 0.",
+                "task": "Change 2 things: make i start at 1, and count up to n (including n).",
+                "title": "The clock face"
+              },
+              "zh": {
+                "call": "要点亮几盏 → n",
+                "concept": "for · 第一轮和最后一轮",
+                "note": "light(4) → 1 2 3 4，每行一个",
+                "story": "你站在大表盘的背面，一片漆黑。刻度是一圈小灯，编号从 1 开始，没有 0 号灯。",
+                "task": "改 2 处：让 i 从 1 开始，并且一直数到 n（包括 n）。",
+                "title": "大钟表盘"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "how many lamps to light → n",
+                "concept": "for · the first and the last round",
+                "note": "light(4) → 1 2 3 4, one per line",
+                "story": "You stand behind the giant clock face, in the dark. The hour marks are little lamps, numbered from 1. There is no lamp 0.",
+                "task": "Change 2 things: make i start at 1, and count up to n (including n).",
+                "title": "The clock face"
+              },
+              "zh": {
+                "call": "要点亮几盏 → n",
+                "concept": "for · 第一轮和最后一轮",
+                "note": "light(4) → 1 2 3 4，每行一个",
+                "story": "你站在大表盘的背面，一片漆黑。刻度是一圈小灯，编号从 1 开始，没有 0 号灯。",
+                "task": "改 2 处：让 i 从 1 开始，并且一直数到 n（包括 n）。",
+                "title": "大钟表盘"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "0\n1\n2\n3\n4\n5\n"],
+                ["room.lightNumber", "0"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "5"],
+                ["api.printed", "0\n1\n2\n3\n4\n5\n"],
+                ["api.line", "light(6)", "0 1 2 3 4 5", false, null],
+                ["room.wrong", [6]],
+                ["api.notYet", {"en": "There is no lamp 0. The numbers start at 1.", "zh": "没有 0 号灯。编号从 1 开始。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n1\n2\n3\n4\n5\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "1\n2\n3\n4\n5\n6\n"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "5"],
+                ["room.lightNumber", "6"],
+                ["api.printed", "1\n2\n3\n4\n5\n6\n"],
+                ["api.line", "light(6)", "1 2 3 4 5 6", true, null],
+                ["room.reset"],
+                ["api.capture", "light", [4], "1\n2\n3\n4\n"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["api.printed", "1\n2\n3\n4\n"],
+                ["api.line", "light(4)", "1 2 3 4", true, null],
+                ["api.sound", "win"],
+                ["room.reveal"],
+                ["api.solved", {"en": "Every lamp matches its number. The whole clock face lights up and shines over the town.", "zh": "每一盏灯都对上了编号。整个表盘亮了起来，照亮了外面的小镇。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "1\n2\n3\n4\n5\n6\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "0\n1\n2\n3\n4\n5\n6\n"],
+                ["room.lightNumber", "0"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "5"],
+                ["room.lightNumber", "6"],
+                ["api.printed", "0\n1\n2\n3\n4\n5\n6\n"],
+                ["api.line", "light(6)", "0 1 2 3 4 5 6", false, null],
+                ["room.wrong", []],
+                ["api.notYet", {"en": "There is no lamp 0. The numbers start at 1.", "zh": "没有 0 号灯。编号从 1 开始。"}]
+              ],
+              "key": "nm:still-starts-at-0",
+              "mainPrinted": "0\n1\n2\n3\n4\n5\n6\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "still starts at 0"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "1\n2\n3\n4\n5\n"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "5"],
+                ["api.printed", "1\n2\n3\n4\n5\n"],
+                ["api.line", "light(6)", "1 2 3 4 5", false, null],
+                ["room.wrong", [6]],
+                ["api.notYet", {"en": "Lamp 6 stayed dark.", "zh": "6 号灯没亮。"}]
+              ],
+              "key": "nm:one-lantern-short",
+              "mainPrinted": "1\n2\n3\n4\n5\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "one lantern short"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "1\n2\n3\n4\n5\n6\n7\n"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "5"],
+                ["room.lightNumber", "6"],
+                ["room.lightNumber", "7"],
+                ["api.printed", "1\n2\n3\n4\n5\n6\n7\n"],
+                ["api.line", "light(6)", "1 2 3 4 5 6 7", false, null],
+                ["room.wrong", []],
+                ["api.notYet", {"en": "Only 6 lamps should light, but 7 numbers were printed.", "zh": "只要点亮 6 盏，可打印了 7 个编号。"}]
+              ],
+              "key": "nm:one-lantern-too-many",
+              "mainPrinted": "1\n2\n3\n4\n5\n6\n7\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "one lantern too many"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "6\n5\n4\n3\n2\n1\n"],
+                ["room.lightNumber", "6"],
+                ["room.lightNumber", "5"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "1"],
+                ["api.printed", "6\n5\n4\n3\n2\n1\n"],
+                ["api.line", "light(6)", "6 5 4 3 2 1", false, null],
+                ["room.wrong", []],
+                ["api.notYet", {"en": "It should be 1 2 3 4 5 6, but it printed 6 5 4 3 2 1.", "zh": "应该是 1 2 3 4 5 6，可打印的是 6 5 4 3 2 1。"}]
+              ],
+              "key": "nm:counts-backwards",
+              "mainPrinted": "6\n5\n4\n3\n2\n1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts backwards"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n"],
+                ["room.lightNumber", "1"],
+                ["room.lightNumber", "2"],
+                ["room.lightNumber", "3"],
+                ["room.lightNumber", "4"],
+                ["room.lightNumber", "5"],
+                ["room.lightNumber", "6"],
+                ["room.lightNumber", "7"],
+                ["room.lightNumber", "8"],
+                ["room.lightNumber", "9"],
+                ["api.printed", "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n…"],
+                ["api.line", "light(6)", "1 2 3 4 5 6 7 8 …", false, null],
+                ["room.wrong", []],
+                ["api.notYet", {"en": "Only 6 lamps should light, but 26 numbers were printed.", "zh": "只要点亮 6 盏，可打印了 26 个编号。"}]
+              ],
+              "key": "nm:lights-far-too-many-lamps",
+              "mainPrinted": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "lights far too many lamps"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.reset"],
+                ["api.capture", "light", [6], ""],
+                ["api.printed", ""],
+                ["api.line", "light(6)", "—", false, null],
+                ["room.wrong", [1, 2, 3, 4, 5, 6]],
+                ["api.notYet", {"en": "Lamp 1, 2, 3, 4, 5, 6 stayed dark.", "zh": "1、2、3、4、5、6 号灯没亮。"}]
+              ],
+              "key": "nm:prints-nothing",
+              "mainPrinted": "",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "prints nothing"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function light(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 light()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function light() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 15, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "ROOM 2", "short": "2", "zh": "第 2 间"},
+      "saveKey": "escape2b.code.2",
+      "stars": 1
+    },
+    {
+      "ambience": "tower",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "room2.js",
+      "fn": "countdown",
+      "id": 3,
+      "index": 2,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "void countdown(int from)",
+            "{",
+            "    int i;",
+            "    for (i = from; i >= 1; i--)",
+            "    {",
+            "        printf(\"%d\\n\", i);",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    countdown(3);",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["countdown(3)", "countdown(5)"],
+          "fn": "countdown",
+          "hints": [
+            {"en": "All three parts of the for change: where does it start, when does it keep going, how does it change?", "zh": "for 的三部分都要改：从哪里开始？什么时候还继续？每轮怎么变？"},
+            {
+              "en": "Start at <code>from</code>, keep going while <code>i &gt;= 1</code>, and do <code>i--</code> each round.",
+              "zh": "从 <code>from</code> 开始，只要 <code>i &gt;= 1</code> 就继续，每轮 <code>i--</code>。"
+            }
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "void countdown(int from)",
+            "{",
+            "    int i;",
+            "    for (i = 1; i <= from; i++)    // TODO",
+            "    {",
+            "        printf(\"%d\\n\", i);",
+            "    }",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    countdown(3);",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "the number on the latch → from",
+                "concept": "for · counting down with i--",
+                "note": "countdown(3) → 3 2 1, one per line",
+                "story": "This is the heart of the tower: the great pendulum. An iron latch holds it still. The latch only listens to a countdown.",
+                "task": "Change all 3 parts of the for so it counts down from from to 1.",
+                "title": "The pendulum"
+              },
+              "zh": {
+                "call": "铁闩上的数字 → from",
+                "concept": "for · 倒数 i--",
+                "note": "countdown(3) → 3 2 1，每行一个",
+                "story": "这是钟楼的心脏：大钟摆。一根铁闩卡住了它。铁闩只听倒数。",
+                "task": "改 for 的 3 个部分，让它从 from 倒数到 1。",
+                "title": "大钟摆"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "the number on the latch → from",
+                "concept": "for · counting down with i--",
+                "note": "countdown(3) → 3 2 1, one per line",
+                "story": "This is the heart of the tower: the great pendulum. An iron latch holds it still. The latch only listens to a countdown.",
+                "task": "Change all 3 parts of the for so it counts down from from to 1.",
+                "title": "The pendulum"
+              },
+              "zh": {
+                "call": "铁闩上的数字 → from",
+                "concept": "for · 倒数 i--",
+                "note": "countdown(3) → 3 2 1，每行一个",
+                "story": "这是钟楼的心脏：大钟摆。一根铁闩卡住了它。铁闩只听倒数。",
+                "task": "改 for 的 3 个部分，让它从 from 倒数到 1。",
+                "title": "大钟摆"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], "1\n2\n3\n"],
+                ["room.say", "1"],
+                ["room.say", "2"],
+                ["room.say", "3"],
+                ["api.printed", "1\n2\n3\n"],
+                ["api.line", "countdown(3)", "1 2 3", false, null],
+                ["room.jam"],
+                ["api.notYet", {"en": "The countdown should start at 3, but the first line is 1.", "zh": "倒数要从 3 开始，可第一行是 1。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "1\n2\n3\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], "3\n2\n1\n"],
+                ["room.say", "3"],
+                ["room.say", "2"],
+                ["room.say", "1"],
+                ["api.printed", "3\n2\n1\n"],
+                ["api.line", "countdown(3)", "3 2 1", true, null],
+                ["api.capture", "countdown", [5], "5\n4\n3\n2\n1\n"],
+                ["room.say", "5"],
+                ["room.say", "4"],
+                ["room.say", "3"],
+                ["room.say", "2"],
+                ["room.say", "1"],
+                ["api.printed", "5\n4\n3\n2\n1\n"],
+                ["api.line", "countdown(5)", "5 4 3 2 1", true, null],
+                ["api.sound", "win"],
+                ["room.release"],
+                ["room.reveal"],
+                ["api.solved", {"en": "At 1 the latch clicks open. The pendulum swings: tick… tock. The tower’s heart beats again.", "zh": "倒数到 1，铁闩“咔”地松开。钟摆摆起来了：嘀嗒、嘀嗒。钟楼的心脏又跳动了。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "3\n2\n1\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], "3\n2\n"],
+                ["room.say", "3"],
+                ["room.say", "2"],
+                ["api.printed", "3\n2\n"],
+                ["api.line", "countdown(3)", "3 2", false, null],
+                ["room.jam"],
+                ["api.notYet", {"en": "It should be 3 2 1, but it printed 3 2.", "zh": "应该是 3 2 1，可打印的是 3 2。"}]
+              ],
+              "key": "nm:counts-down-but-stops-at-2",
+              "mainPrinted": "3\n2\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts down but stops at 2"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], "3\n2\n1\n0\n"],
+                ["room.say", "3"],
+                ["room.say", "2"],
+                ["room.say", "1"],
+                ["room.say", "0"],
+                ["api.printed", "3\n2\n1\n0\n"],
+                ["api.line", "countdown(3)", "3 2 1 0", false, null],
+                ["room.jam"],
+                ["api.notYet", {"en": "Stop at 1, but there is still 0 after it.", "zh": "数到 1 就要停，可后面还有 0。"}]
+              ],
+              "key": "nm:counts-down-to-0",
+              "mainPrinted": "3\n2\n1\n0\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts down to 0"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], ""],
+                ["api.printed", ""],
+                ["api.line", "countdown(3)", "—", false, null],
+                ["room.jam"],
+                ["api.notYet", {"en": "Nothing was printed, so the latch heard no countdown.", "zh": "什么也没打印，铁闩没听到倒数。"}]
+              ],
+              "key": "nm:prints-nothing",
+              "mainPrinted": "",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "prints nothing"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], "2\n1\n"],
+                ["room.say", "2"],
+                ["room.say", "1"],
+                ["api.printed", "2\n1\n"],
+                ["api.line", "countdown(3)", "2 1", false, null],
+                ["room.jam"],
+                ["api.notYet", {"en": "The countdown should start at 3, but the first line is 2.", "zh": "倒数要从 3 开始，可第一行是 2。"}]
+              ],
+              "key": "nm:starts-one-too-low",
+              "mainPrinted": "2\n1\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "starts one too low"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["api.capture", "countdown", [3], "3\n2\n1\n0\n-1\n-2\n-3\n-4\n-5\n-6\n-7\n-8\n-9\n-10\n-11\n-12\n-13\n-14\n-15\n-16\n-17\n-18\n-19\n-20\n"],
+                ["room.say", "3"],
+                ["room.say", "2"],
+                ["room.say", "1"],
+                ["room.say", "0"],
+                ["room.say", "-1"],
+                ["api.printed", "3\n2\n1\n0\n-1\n-2\n-3\n-4\n-5\n-6\n…"],
+                ["api.line", "countdown(3)", "3 2 1 0 -1 -2 …", false, null],
+                ["room.jam"],
+                ["api.notYet", {"en": "Stop at 1, but there is still 0 after it.", "zh": "数到 1 就要停，可后面还有 0。"}]
+              ],
+              "key": "nm:counts-down-far-too-long",
+              "mainPrinted": "3\n2\n1\n0\n-1\n-2\n-3\n-4\n-5\n-6\n-7\n-8\n-9\n-10\n-11\n-12\n-13\n-14\n-15\n-16\n-17\n-18\n-19\n-20\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts down far too long"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function countdown(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 countdown()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function countdown() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 15, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "ROOM 3", "short": "3", "zh": "第 3 间"},
+      "saveKey": "escape2b.code.3",
+      "stars": 2
+    },
+    {
+      "ambience": "tower",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "room3.js",
+      "fn": "coins",
+      "id": 4,
+      "index": 3,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int coins(int days)",
+            "{",
+            "    int i, total = 0;",
+            "    for (i = 1; i <= days; i++)",
+            "    {",
+            "        total = total + i;",
+            "    }",
+            "    return total;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", coins(4));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["coins(4)", "coins(7)", "…"],
+          "fn": "coins",
+          "hints": [
+            {"en": "total is what is in the jar. Each day, add i on top of what is already there.", "zh": "total 是罐子里的总数。每一天，都在原来的总数上再加 i。"},
+            {"en": "Write: <code>total = total + i;</code>", "zh": "写：<code>total = total + i;</code>"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int coins(int days)",
+            "{",
+            "    int i, total = 0;",
+            "    for (i = 1; i <= days; i++)",
+            "    {",
+            "        // TODO",
+            "    }",
+            "    return total;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", coins(4));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "the number of days on the calendar → days",
+                "concept": "for · running total: total = total + i",
+                "note": "coins(4) → 1 + 2 + 3 + 4 = 10",
+                "story": "Every day the clockmaker saved coins: 1 on day 1, 2 on day 2, 3 on day 3 … When the scale shows the right total, the box beside it opens.",
+                "task": "The loop is empty. Write 1 line that adds day i’s coins to total.",
+                "title": "The coin jar"
+              },
+              "zh": {
+                "call": "日历上的天数 → days",
+                "concept": "for · 累加 total = total + i",
+                "note": "coins(4) → 1 + 2 + 3 + 4 = 10",
+                "story": "钟表匠每天存硬币：第 1 天 1 枚，第 2 天 2 枚，第 3 天 3 枚……秤上的总数对了，旁边的盒子就会打开。",
+                "task": "循环里是空的。写 1 行，把第 i 天的硬币加进 total。",
+                "title": "存钱罐"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "the number of days on the calendar → days",
+                "concept": "for · running total: total = total + i",
+                "note": "coins(4) → 1 + 2 + 3 + 4 = 10",
+                "story": "Every day the clockmaker saved coins: 1 on day 1, 2 on day 2, 3 on day 3 … When the scale shows the right total, the box beside it opens.",
+                "task": "The loop is empty. Write 1 line that adds day i’s coins to total.",
+                "title": "The coin jar"
+              },
+              "zh": {
+                "call": "日历上的天数 → days",
+                "concept": "for · 累加 total = total + i",
+                "note": "coins(4) → 1 + 2 + 3 + 4 = 10",
+                "story": "钟表匠每天存硬币：第 1 天 1 枚，第 2 天 2 枚，第 3 天 3 枚……秤上的总数对了，旁边的盒子就会打开。",
+                "task": "循环里是空的。写 1 行，把第 i 天的硬币加进 total。",
+                "title": "存钱罐"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.empty"],
+                ["room.setDays", 4],
+                ["api.call", "coins", [4], 0, ""],
+                ["room.fill", 0],
+                ["api.line", "coins(4)", 0, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The jar is empty: the loop does not add any coins to total yet.", "zh": "罐子是空的：循环里还没有把硬币加进 total。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.empty"],
+                ["room.setDays", 4],
+                ["api.call", "coins", [4], 10, ""],
+                ["room.fill", 10],
+                ["api.line", "coins(4)", 10, true, null],
+                ["room.empty"],
+                ["room.setDays", 7],
+                ["api.call", "coins", [7], 28, ""],
+                ["room.fill", 28],
+                ["api.line", "coins(7)", 28, true, null],
+                ["room.empty"],
+                ["room.setDays", 10],
+                ["api.call", "coins", [10], 55, ""],
+                ["room.fill", 55],
+                ["api.line", "coins(10)", 55, true, null],
+                ["api.sound", "win"],
+                ["room.reveal"],
+                ["api.solved", {"en": "The scale shows the right total. The box opens: inside is the tower’s missing gear!", "zh": "秤上的数对了。盒子打开，里面是钟楼缺的最后一个齿轮！"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "10\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.empty"],
+                ["room.setDays", 4],
+                ["api.call", "coins", [4], 11, ""],
+                ["room.fill", 11],
+                ["api.line", "coins(4)", 11, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "4 days should be 1+2+3+4 = 10 coins, but the scale shows 11.", "zh": "4 天应该是 1+2+3+4 = 10 枚，可秤上是 11。"}]
+              ],
+              "key": "nm:starts-the-total-at-1",
+              "mainPrinted": "11\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "starts the total at 1"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.empty"],
+                ["room.setDays", 4],
+                ["api.call", "coins", [4], 16, ""],
+                ["room.fill", 16],
+                ["api.line", "coins(4)", 16, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "4 days should be 1+2+3+4 = 10 coins, but the scale shows 16.", "zh": "4 天应该是 1+2+3+4 = 10 枚，可秤上是 16。"}]
+              ],
+              "key": "nm:adds-days-instead-of-i",
+              "mainPrinted": "16\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "adds days instead of i"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.empty"],
+                ["room.setDays", 4],
+                ["api.call", "coins", [4], 4, ""],
+                ["room.fill", 4],
+                ["api.line", "coins(4)", 4, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Only 4 coins in the jar: just the last day’s coins, the earlier ones are lost.", "zh": "罐子里只有 4 枚：只剩最后一天的硬币，前面的都丢了。"}]
+              ],
+              "key": "nm:replaces-the-total-instead-of-adding",
+              "mainPrinted": "4\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "replaces the total instead of adding"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function coins(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 coins()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function coins() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 10, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "ROOM 4", "short": "4", "zh": "第 4 间"},
+      "saveKey": "escape2b.code.4",
+      "stars": 2
+    },
+    {
+      "ambience": "towerWind",
+      "bonus": false,
+      "codeVersion": null,
+      "file": "room5.js",
+      "fn": "turns",
+      "id": 5,
+      "index": 4,
+      "instances": {
+        "default": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int turns(int hook)",
+            "{",
+            "    int height = 1;",
+            "    int n = 0;",
+            "    while (height < hook)",
+            "    {",
+            "        height = height * 2;",
+            "        n++;",
+            "    }",
+            "    return n;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", turns(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["turns(10)", "turns(100)", "…"],
+          "fn": "turns",
+          "hints": [
+            {
+              "en": "Each turn does two things: the height doubles, and the count goes up by 1. If the height never changes, does the loop ever stop?",
+              "zh": "每摇一圈要做两件事：高度变成两倍，圈数加 1。如果高度不变，循环会停吗？"
+            },
+            {"en": "Write: <code>height = height * 2;</code> and <code>n++;</code>", "zh": "写：<code>height = height * 2;</code> 和 <code>n++;</code>"}
+          ],
+          "params": {},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int turns(int hook)",
+            "{",
+            "    int height = 1;",
+            "    int n = 0;",
+            "    while (height < hook)",
+            "    {",
+            "        // TODO",
+            "    }",
+            "    return n;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", turns(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "how high the key hangs (cm) → hook",
+                "concept": "while · until something happens",
+                "note": "turns(10): 1 → 2 → 4 → 8 → 16, that is 4 turns",
+                "story": "The key to the top room hangs from a high hook. The lift starts 1 cm high, and every turn of the crank doubles its height.",
+                "task": "The loop is empty. Write 2 lines: double the height, and add 1 to the turn count n.",
+                "title": "The crank lift"
+              },
+              "zh": {
+                "call": "钥匙离地面的高度（厘米） → hook",
+                "concept": "while · 直到……为止",
+                "note": "turns(10)：1 → 2 → 4 → 8 → 16，摇了 4 圈",
+                "story": "通往顶楼的钥匙挂在高高的铁钩上。升降台一开始只有 1 厘米高，每摇一圈，高度变成两倍。",
+                "task": "循环里是空的。写 2 行：让高度变成两倍，并把圈数 n 加 1。",
+                "title": "摇把升降台"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "how high the key hangs (cm) → hook",
+                "concept": "while · until something happens",
+                "note": "turns(10): 1 → 2 → 4 → 8 → 16, that is 4 turns",
+                "story": "The key to the top room hangs from a high hook. The lift starts 1 cm high, and every turn of the crank doubles its height.",
+                "task": "The loop is empty. Write 2 lines: double the height, and add 1 to the turn count n.",
+                "title": "The crank lift"
+              },
+              "zh": {
+                "call": "钥匙离地面的高度（厘米） → hook",
+                "concept": "while · 直到……为止",
+                "note": "turns(10)：1 → 2 → 4 → 8 → 16，摇了 4 圈",
+                "story": "通往顶楼的钥匙挂在高高的铁钩上。升降台一开始只有 1 厘米高，每摇一圈，高度变成两倍。",
+                "task": "循环里是空的。写 2 行：让高度变成两倍，并把圈数 n 加 1。",
+                "title": "摇把升降台"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [],
+              "key": "starter",
+              "mainPrinted": null,
+              "origin": "starter",
+              "outcome": "problem",
+              "problem": {
+                "at": "main",
+                "en": "The code is still running after 2 million steps. Is there a loop that never ends?",
+                "gcc": "",
+                "kind": "error",
+                "line": 8,
+                "zh": "代码运行了两百万步还没结束。是不是有一个永远不会停的循环？"
+              },
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.fold"],
+                ["api.call", "turns", [10], 4, ""],
+                ["room.climb", 4, 4, 10],
+                ["api.line", "turns(10)", 4, true, null],
+                ["room.fold"],
+                ["api.call", "turns", [16], 4, ""],
+                ["room.climb", 4, 4, 16],
+                ["api.line", "turns(16)", 4, true, null],
+                ["room.fold"],
+                ["api.call", "turns", [100], 7, ""],
+                ["room.climb", 7, 7, 100],
+                ["api.line", "turns(100)", 7, true, null],
+                ["room.fold"],
+                ["api.call", "turns", [1], 0, ""],
+                ["room.climb", 0, 0, 1],
+                ["api.line", "turns(1)", 0, true, null],
+                ["api.sound", "win"],
+                ["room.reveal"],
+                ["api.solved", {"en": "Every height is right. The lift reaches the hook and lifts down the key to the top room.", "zh": "每次都算对了。升降台碰到铁钩，把通往顶楼的钥匙托了下来。"}]
+              ],
+              "key": "answer",
+              "mainPrinted": "4\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.fold"],
+                ["api.call", "turns", [10], 4, ""],
+                ["room.climb", 4, 4, 10],
+                ["api.line", "turns(10)", 4, true, null],
+                ["room.fold"],
+                ["api.call", "turns", [16], 5, ""],
+                ["room.climb", 5, 4, 16],
+                ["api.line", "turns(16)", 5, false, null],
+                ["room.wrong", false],
+                ["api.notYet", {"en": "5 turns is too many: after 4 turns it is already 16 cm, and it hits the ceiling.", "zh": "摇了 5 圈，摇过头了：4 圈就已经到 16 厘米，撞到了天花板。"}]
+              ],
+              "key": "nm:uses-le-one-turn-too-many-on-16",
+              "mainPrinted": "4\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses <= (one turn too many on 16)"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.fold"],
+                ["api.call", "turns", [10], 0, ""],
+                ["room.climb", 0, 4, 10],
+                ["api.line", "turns(10)", 0, false, null],
+                ["room.wrong", true],
+                ["api.notYet", {"en": "The crank never turned. A key at 10 cm takes 4 turns: 1→2→4→8→16.", "zh": "升降台一圈也没摇。10 厘米高的钥匙要摇 4 圈：1→2→4→8→16。"}]
+              ],
+              "key": "nm:the-crank-never-turns",
+              "mainPrinted": "0\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the crank never turns"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.fold"],
+                ["api.call", "turns", [10], 3, ""],
+                ["room.climb", 3, 4, 10],
+                ["api.line", "turns(10)", 3, false, null],
+                ["room.wrong", true],
+                ["api.notYet", {"en": "After 3 turns it is only 8 cm, still short of the key at 10 cm.", "zh": "摇了 3 圈只有 8 厘米，还够不着 10 厘米高的钥匙。"}]
+              ],
+              "key": "nm:one-turn-too-few",
+              "mainPrinted": "3\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "one turn too few"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function turns(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 turns()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function turns() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 12, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        }
+      },
+      "label": {"en": "ROOM 5", "short": "5", "zh": "第 5 间"},
+      "saveKey": "escape2b.code.5",
+      "stars": 3
+    },
+    {
+      "ambience": "towerBonus",
+      "bonus": true,
+      "codeVersion": null,
+      "file": "room6.js",
+      "fn": "cuckoos",
+      "id": 6,
+      "index": 5,
+      "instances": {
+        "every=3": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int cuckoos(int minutes)",
+            "{",
+            "    int m, count = 0;",
+            "    for (m = 1; m <= minutes; m++)",
+            "    {",
+            "        if (m % 3 == 0)",
+            "        {",
+            "            count++;",
+            "        }",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", cuckoos(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["cuckoos(10)", "cuckoos(2)", "…"],
+          "fn": "cuckoos",
+          "hints": [
+            {"en": "Drag the view or use the arrow keys to look around. There is an open notebook on the clockmaker’s desk: click it.", "zh": "拖动画面或按方向键，看看四周。钟表匠的书桌上有一本打开的笔记本：点它一下。"},
+            {
+              "en": "If the notebook says “every 4 minutes”, write: <code>if (m % 4 == 0) { count++; }</code> (use the number you found)",
+              "zh": "如果笔记上写着“每 4 分钟”，就写：<code>if (m % 4 == 0) { count++; }</code>（用你找到的数）"
+            }
+          ],
+          "params": {"every": 3},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int cuckoos(int minutes)",
+            "{",
+            "    int m, count = 0;",
+            "    for (m = 1; m <= minutes; m++)",
+            "    {",
+            "        // TODO",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", cuckoos(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "minutes passed on the clock → minutes",
+                "concept": "for + if · counting only some rounds",
+                "note": "m % ? == 0 · ? = how many minutes between songs (find it in the room)",
+                "story": "In the top room, the clockmaker’s ghost waits by the cuckoo clock. How often does the cuckoo sing? The answer is hidden in this room. Drag the view or use the arrow keys to look around.",
+                "task": "The loop is empty. Write an if: add 1 to count only in the minutes when the cuckoo sings. First find in the room how often it sings.",
+                "title": "The cuckoo clock"
+              },
+              "zh": {
+                "call": "钟上走过的分钟数 → minutes",
+                "concept": "for + if · 只数一部分",
+                "note": "m % ? == 0　·　? = 布谷鸟每隔几分钟叫一次（在房间里找）",
+                "story": "顶楼里，钟表匠的鬼魂守在布谷鸟钟旁边。布谷鸟每隔几分钟叫一次？答案就藏在这个房间里。拖动画面或按方向键，四处看看。",
+                "task": "循环里是空的。写一个 if：只在布谷鸟叫的那几分钟，count 才加 1。先在房间里找到它每隔几分钟叫一次。",
+                "title": "布谷鸟钟"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "minutes passed on the clock → minutes",
+                "concept": "for + if · counting only some rounds",
+                "note": "this PC: every 3 minutes (teacher only) · m % 3 == 0",
+                "story": "In the top room, the clockmaker’s ghost waits by the cuckoo clock. How often does the cuckoo sing? The answer is hidden in this room. Drag the view or use the arrow keys to look around.",
+                "task": "The loop is empty. Write an if: add 1 to count only in the minutes when the cuckoo sings. First find in the room how often it sings.",
+                "title": "The cuckoo clock"
+              },
+              "zh": {
+                "call": "钟上走过的分钟数 → minutes",
+                "concept": "for + if · 只数一部分",
+                "note": "本机：每 3 分钟叫一次（老师可见）　·　m % 3 == 0",
+                "story": "顶楼里，钟表匠的鬼魂守在布谷鸟钟旁边。布谷鸟每隔几分钟叫一次？答案就藏在这个房间里。拖动画面或按方向键，四处看看。",
+                "task": "循环里是空的。写一个 if：只在布谷鸟叫的那几分钟，count 才加 1。先在房间里找到它每隔几分钟叫一次。",
+                "title": "布谷鸟钟"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 0, ""],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 0, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Not one song was counted: the loop has no if and no count++ yet.", "zh": "布谷鸟一次也没数到：循环里还没有 if 和 count++。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 3, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 3, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 3, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 3, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [2], 0, ""],
+                ["room.spin", 2],
+                ["api.line", "cuckoos(2)", 0, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [30], 10, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.pop", 4, 12],
+                ["room.pop", 5, 15],
+                ["room.pop", 6, 18],
+                ["room.pop", 7, 21],
+                ["room.pop", 8, 24],
+                ["room.pop", 9, 27],
+                ["room.pop", 10, 30],
+                ["room.spin", 30],
+                ["api.line", "cuckoos(30)", 10, true, null],
+                ["api.sound", "win"],
+                ["room.midnight"],
+                [
+                  "api.solved",
+                  {
+                    "en": "The bell strikes twelve. 11:59 is finally over. The clockmaker stops, looks at his pocket watch, then at you, and smiles. He turns into light and is gone. A loop that never ends can trap someone, and you set him free. Floor 2 is done!",
+                    "zh": "钟声敲响了十二下，11:59 终于过去了。钟表匠停下来，看了看怀表，又看了看你，笑了。他化成光，消失了。一个永远不结束的循环会把人困住——你放他自由了。第二层通关！"
+                  }
+                ]
+              ],
+              "key": "answer",
+              "mainPrinted": "3\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 7, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.pop", 4, 10],
+                ["room.pop", 5, 10],
+                ["room.pop", 6, 10],
+                ["room.pop", 7, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 7, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "In 10 minutes the cuckoo should sing 3 times, but you returned 7.", "zh": "10 分钟里布谷鸟应该叫 3 次，可你返回了 7。"}]
+              ],
+              "key": "nm:counts-minutes-that-are-not-multiples",
+              "mainPrinted": "7\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts minutes that are not multiples"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 4 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 4 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:divides-instead-of-remainder",
+              "mainPrinted": "2\n",
+              "origin": "legacy-near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "divides instead of remainder"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 10, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.pop", 4, 10],
+                ["room.pop", 5, 10],
+                ["room.pop", 6, 10],
+                ["room.pop", 7, 10],
+                ["room.pop", 8, 10],
+                ["room.pop", 9, 10],
+                ["room.pop", 10, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 10, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Every minute was counted. In 10 minutes the cuckoo only sings at minute 3, 6, 9.", "zh": "每一分钟都数了。10 分钟里布谷鸟只在第 3、6、9 分钟叫。"}]
+              ],
+              "key": "nm:counts-every-minute",
+              "mainPrinted": "10\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts every minute"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 3, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 3, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 3, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.pop", 3, 9],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 3, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [2], 2, ""],
+                ["room.pop", 1, 2],
+                ["room.pop", 2, 2],
+                ["room.spin", 2],
+                ["api.line", "cuckoos(2)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Every minute was counted. In 2 minutes the cuckoo only sings not at all.", "zh": "每一分钟都数了。2 分钟里布谷鸟只在一次也没有叫。"}]
+              ],
+              "key": "nm:counts-every-minute-of-a-short-day",
+              "mainPrinted": "3\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts every minute of a short day"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 4 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 4 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:uses-4-minutes-instead",
+              "mainPrinted": "2\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses 4 minutes instead"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 3],
+                ["room.pop", 2, 6],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 4 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 4 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:uses-5-minutes-instead",
+              "mainPrinted": "2\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses 5 minutes instead"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:renamed-function",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {
+                "at": "function",
+                "en": "student.c must contain the function cuckoos(). Did you delete or rename it? Reset brings it back.",
+                "gcc": "",
+                "kind": "error",
+                "line": 1,
+                "zh": "student.c 里必须有函数 cuckoos()。是不是删掉或改了名字？点“重置”可以恢复。"
+              },
+              "warnings": [],
+              "what": "the required function cuckoos() was renamed"
+            },
+            {
+              "error": null,
+              "events": [],
+              "key": "pipeline:missing-semicolon",
+              "mainPrinted": null,
+              "origin": "pipeline",
+              "outcome": "problem",
+              "problem": {"at": "compile", "en": "Missing ; at the end of this line.", "gcc": "expected ';' before '}' token", "kind": "error", "line": 13, "zh": "这一行末尾缺少分号 ;"},
+              "warnings": [],
+              "what": "the first return lost its ;"
+            }
+          ]
+        },
+        "every=4": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int cuckoos(int minutes)",
+            "{",
+            "    int m, count = 0;",
+            "    for (m = 1; m <= minutes; m++)",
+            "    {",
+            "        if (m % 4 == 0)",
+            "        {",
+            "            count++;",
+            "        }",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", cuckoos(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["cuckoos(10)", "cuckoos(2)", "…"],
+          "fn": "cuckoos",
+          "hints": [
+            {"en": "Drag the view or use the arrow keys to look around. There is an open notebook on the clockmaker’s desk: click it.", "zh": "拖动画面或按方向键，看看四周。钟表匠的书桌上有一本打开的笔记本：点它一下。"},
+            {
+              "en": "If the notebook says “every 4 minutes”, write: <code>if (m % 4 == 0) { count++; }</code> (use the number you found)",
+              "zh": "如果笔记上写着“每 4 分钟”，就写：<code>if (m % 4 == 0) { count++; }</code>（用你找到的数）"
+            }
+          ],
+          "params": {"every": 4},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int cuckoos(int minutes)",
+            "{",
+            "    int m, count = 0;",
+            "    for (m = 1; m <= minutes; m++)",
+            "    {",
+            "        // TODO",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", cuckoos(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "minutes passed on the clock → minutes",
+                "concept": "for + if · counting only some rounds",
+                "note": "m % ? == 0 · ? = how many minutes between songs (find it in the room)",
+                "story": "In the top room, the clockmaker’s ghost waits by the cuckoo clock. How often does the cuckoo sing? The answer is hidden in this room. Drag the view or use the arrow keys to look around.",
+                "task": "The loop is empty. Write an if: add 1 to count only in the minutes when the cuckoo sings. First find in the room how often it sings.",
+                "title": "The cuckoo clock"
+              },
+              "zh": {
+                "call": "钟上走过的分钟数 → minutes",
+                "concept": "for + if · 只数一部分",
+                "note": "m % ? == 0　·　? = 布谷鸟每隔几分钟叫一次（在房间里找）",
+                "story": "顶楼里，钟表匠的鬼魂守在布谷鸟钟旁边。布谷鸟每隔几分钟叫一次？答案就藏在这个房间里。拖动画面或按方向键，四处看看。",
+                "task": "循环里是空的。写一个 if：只在布谷鸟叫的那几分钟，count 才加 1。先在房间里找到它每隔几分钟叫一次。",
+                "title": "布谷鸟钟"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "minutes passed on the clock → minutes",
+                "concept": "for + if · counting only some rounds",
+                "note": "this PC: every 4 minutes (teacher only) · m % 4 == 0",
+                "story": "In the top room, the clockmaker’s ghost waits by the cuckoo clock. How often does the cuckoo sing? The answer is hidden in this room. Drag the view or use the arrow keys to look around.",
+                "task": "The loop is empty. Write an if: add 1 to count only in the minutes when the cuckoo sings. First find in the room how often it sings.",
+                "title": "The cuckoo clock"
+              },
+              "zh": {
+                "call": "钟上走过的分钟数 → minutes",
+                "concept": "for + if · 只数一部分",
+                "note": "本机：每 4 分钟叫一次（老师可见）　·　m % 4 == 0",
+                "story": "顶楼里，钟表匠的鬼魂守在布谷鸟钟旁边。布谷鸟每隔几分钟叫一次？答案就藏在这个房间里。拖动画面或按方向键，四处看看。",
+                "task": "循环里是空的。写一个 if：只在布谷鸟叫的那几分钟，count 才加 1。先在房间里找到它每隔几分钟叫一次。",
+                "title": "布谷鸟钟"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 0, ""],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 0, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Not one song was counted: the loop has no if and no count++ yet.", "zh": "布谷鸟一次也没数到：循环里还没有 if 和 count++。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 2, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [2], 0, ""],
+                ["room.spin", 2],
+                ["api.line", "cuckoos(2)", 0, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [30], 7, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.pop", 3, 12],
+                ["room.pop", 4, 16],
+                ["room.pop", 5, 20],
+                ["room.pop", 6, 24],
+                ["room.pop", 7, 28],
+                ["room.spin", 30],
+                ["api.line", "cuckoos(30)", 7, true, null],
+                ["api.sound", "win"],
+                ["room.midnight"],
+                [
+                  "api.solved",
+                  {
+                    "en": "The bell strikes twelve. 11:59 is finally over. The clockmaker stops, looks at his pocket watch, then at you, and smiles. He turns into light and is gone. A loop that never ends can trap someone, and you set him free. Floor 2 is done!",
+                    "zh": "钟声敲响了十二下，11:59 终于过去了。钟表匠停下来，看了看怀表，又看了看你，笑了。他化成光，消失了。一个永远不结束的循环会把人困住——你放他自由了。第二层通关！"
+                  }
+                ]
+              ],
+              "key": "answer",
+              "mainPrinted": "2\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 8, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.pop", 3, 10],
+                ["room.pop", 4, 10],
+                ["room.pop", 5, 10],
+                ["room.pop", 6, 10],
+                ["room.pop", 7, 10],
+                ["room.pop", 8, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 8, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "In 10 minutes the cuckoo should sing 2 times, but you returned 8.", "zh": "10 分钟里布谷鸟应该叫 2 次，可你返回了 8。"}]
+              ],
+              "key": "nm:counts-minutes-that-are-not-multiples",
+              "mainPrinted": "8\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts minutes that are not multiples"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 3, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.pop", 3, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 3, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 3 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 3 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:divides-instead-of-remainder",
+              "mainPrinted": "3\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "divides instead of remainder"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 10, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.pop", 3, 10],
+                ["room.pop", 4, 10],
+                ["room.pop", 5, 10],
+                ["room.pop", 6, 10],
+                ["room.pop", 7, 10],
+                ["room.pop", 8, 10],
+                ["room.pop", 9, 10],
+                ["room.pop", 10, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 10, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Every minute was counted. In 10 minutes the cuckoo only sings at minute 4, 8.", "zh": "每一分钟都数了。10 分钟里布谷鸟只在第 4、8 分钟叫。"}]
+              ],
+              "key": "nm:counts-every-minute",
+              "mainPrinted": "10\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts every minute"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 2, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [2], 2, ""],
+                ["room.pop", 1, 2],
+                ["room.pop", 2, 2],
+                ["room.spin", 2],
+                ["api.line", "cuckoos(2)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Every minute was counted. In 2 minutes the cuckoo only sings not at all.", "zh": "每一分钟都数了。2 分钟里布谷鸟只在一次也没有叫。"}]
+              ],
+              "key": "nm:counts-every-minute-of-a-short-day",
+              "mainPrinted": "2\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts every minute of a short day"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 3, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.pop", 3, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 3, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 3 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 3 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:uses-3-minutes-instead",
+              "mainPrinted": "3\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses 3 minutes instead"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 4],
+                ["room.pop", 2, 8],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 1, ""],
+                ["room.pop", 1, 4],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 1, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 5 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 5 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:uses-5-minutes-instead",
+              "mainPrinted": "2\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses 5 minutes instead"
+            }
+          ]
+        },
+        "every=5": {
+          "answer": [
+            "#include <stdio.h>",
+            "",
+            "int cuckoos(int minutes)",
+            "{",
+            "    int m, count = 0;",
+            "    for (m = 1; m <= minutes; m++)",
+            "    {",
+            "        if (m % 5 == 0)",
+            "        {",
+            "            count++;",
+            "        }",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", cuckoos(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "calls": ["cuckoos(10)", "cuckoos(2)", "…"],
+          "fn": "cuckoos",
+          "hints": [
+            {"en": "Drag the view or use the arrow keys to look around. There is an open notebook on the clockmaker’s desk: click it.", "zh": "拖动画面或按方向键，看看四周。钟表匠的书桌上有一本打开的笔记本：点它一下。"},
+            {
+              "en": "If the notebook says “every 4 minutes”, write: <code>if (m % 4 == 0) { count++; }</code> (use the number you found)",
+              "zh": "如果笔记上写着“每 4 分钟”，就写：<code>if (m % 4 == 0) { count++; }</code>（用你找到的数）"
+            }
+          ],
+          "params": {"every": 5},
+          "starter": [
+            "#include <stdio.h>",
+            "",
+            "int cuckoos(int minutes)",
+            "{",
+            "    int m, count = 0;",
+            "    for (m = 1; m <= minutes; m++)",
+            "    {",
+            "        // TODO",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void)",
+            "{",
+            "    printf(\"%d\\n\", cuckoos(10));",
+            "    return 0;",
+            "}",
+            ""
+          ],
+          "teacherInvariant": true,
+          "text": {
+            "teacherOff": {
+              "en": {
+                "call": "minutes passed on the clock → minutes",
+                "concept": "for + if · counting only some rounds",
+                "note": "m % ? == 0 · ? = how many minutes between songs (find it in the room)",
+                "story": "In the top room, the clockmaker’s ghost waits by the cuckoo clock. How often does the cuckoo sing? The answer is hidden in this room. Drag the view or use the arrow keys to look around.",
+                "task": "The loop is empty. Write an if: add 1 to count only in the minutes when the cuckoo sings. First find in the room how often it sings.",
+                "title": "The cuckoo clock"
+              },
+              "zh": {
+                "call": "钟上走过的分钟数 → minutes",
+                "concept": "for + if · 只数一部分",
+                "note": "m % ? == 0　·　? = 布谷鸟每隔几分钟叫一次（在房间里找）",
+                "story": "顶楼里，钟表匠的鬼魂守在布谷鸟钟旁边。布谷鸟每隔几分钟叫一次？答案就藏在这个房间里。拖动画面或按方向键，四处看看。",
+                "task": "循环里是空的。写一个 if：只在布谷鸟叫的那几分钟，count 才加 1。先在房间里找到它每隔几分钟叫一次。",
+                "title": "布谷鸟钟"
+              }
+            },
+            "teacherOn": {
+              "en": {
+                "call": "minutes passed on the clock → minutes",
+                "concept": "for + if · counting only some rounds",
+                "note": "this PC: every 5 minutes (teacher only) · m % 5 == 0",
+                "story": "In the top room, the clockmaker’s ghost waits by the cuckoo clock. How often does the cuckoo sing? The answer is hidden in this room. Drag the view or use the arrow keys to look around.",
+                "task": "The loop is empty. Write an if: add 1 to count only in the minutes when the cuckoo sings. First find in the room how often it sings.",
+                "title": "The cuckoo clock"
+              },
+              "zh": {
+                "call": "钟上走过的分钟数 → minutes",
+                "concept": "for + if · 只数一部分",
+                "note": "本机：每 5 分钟叫一次（老师可见）　·　m % 5 == 0",
+                "story": "顶楼里，钟表匠的鬼魂守在布谷鸟钟旁边。布谷鸟每隔几分钟叫一次？答案就藏在这个房间里。拖动画面或按方向键，四处看看。",
+                "task": "循环里是空的。写一个 if：只在布谷鸟叫的那几分钟，count 才加 1。先在房间里找到它每隔几分钟叫一次。",
+                "title": "布谷鸟钟"
+              }
+            }
+          },
+          "verdicts": [
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 0, ""],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 0, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Not one song was counted: the loop has no if and no count++ yet.", "zh": "布谷鸟一次也没数到：循环里还没有 if 和 count++。"}]
+              ],
+              "key": "starter",
+              "mainPrinted": "0\n",
+              "origin": "starter",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "the code the student starts with"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 1, ""],
+                ["room.pop", 1, 5],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 1, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [2], 0, ""],
+                ["room.spin", 2],
+                ["api.line", "cuckoos(2)", 0, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [30], 6, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.pop", 3, 15],
+                ["room.pop", 4, 20],
+                ["room.pop", 5, 25],
+                ["room.pop", 6, 30],
+                ["room.spin", 30],
+                ["api.line", "cuckoos(30)", 6, true, null],
+                ["api.sound", "win"],
+                ["room.midnight"],
+                [
+                  "api.solved",
+                  {
+                    "en": "The bell strikes twelve. 11:59 is finally over. The clockmaker stops, looks at his pocket watch, then at you, and smiles. He turns into light and is gone. A loop that never ends can trap someone, and you set him free. Floor 2 is done!",
+                    "zh": "钟声敲响了十二下，11:59 终于过去了。钟表匠停下来，看了看怀表，又看了看你，笑了。他化成光，消失了。一个永远不结束的循环会把人困住——你放他自由了。第二层通关！"
+                  }
+                ]
+              ],
+              "key": "answer",
+              "mainPrinted": "2\n",
+              "origin": "answer",
+              "outcome": "solved",
+              "problem": null,
+              "warnings": [],
+              "what": "the teacher's answer"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 8, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.pop", 3, 10],
+                ["room.pop", 4, 10],
+                ["room.pop", 5, 10],
+                ["room.pop", 6, 10],
+                ["room.pop", 7, 10],
+                ["room.pop", 8, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 8, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "In 10 minutes the cuckoo should sing 2 times, but you returned 8.", "zh": "10 分钟里布谷鸟应该叫 2 次，可你返回了 8。"}]
+              ],
+              "key": "nm:counts-minutes-that-are-not-multiples",
+              "mainPrinted": "8\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts minutes that are not multiples"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 4, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.pop", 3, 10],
+                ["room.pop", 4, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 4, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "In 10 minutes the cuckoo should sing 2 times, but you returned 4.", "zh": "10 分钟里布谷鸟应该叫 2 次，可你返回了 4。"}]
+              ],
+              "key": "nm:divides-instead-of-remainder",
+              "mainPrinted": "4\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "divides instead of remainder"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 10, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.pop", 3, 10],
+                ["room.pop", 4, 10],
+                ["room.pop", 5, 10],
+                ["room.pop", 6, 10],
+                ["room.pop", 7, 10],
+                ["room.pop", 8, 10],
+                ["room.pop", 9, 10],
+                ["room.pop", 10, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 10, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Every minute was counted. In 10 minutes the cuckoo only sings at minute 5, 10.", "zh": "每一分钟都数了。10 分钟里布谷鸟只在第 5、10 分钟叫。"}]
+              ],
+              "key": "nm:counts-every-minute",
+              "mainPrinted": "10\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts every minute"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 1, ""],
+                ["room.pop", 1, 5],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 1, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [2], 2, ""],
+                ["room.pop", 1, 2],
+                ["room.pop", 2, 2],
+                ["room.spin", 2],
+                ["api.line", "cuckoos(2)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "Every minute was counted. In 2 minutes the cuckoo only sings not at all.", "zh": "每一分钟都数了。2 分钟里布谷鸟只在一次也没有叫。"}]
+              ],
+              "key": "nm:counts-every-minute-of-a-short-day",
+              "mainPrinted": "2\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "counts every minute of a short day"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 3, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.pop", 3, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 3, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 3 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 3 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:uses-3-minutes-instead",
+              "mainPrinted": "3\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses 3 minutes instead"
+            },
+            {
+              "error": null,
+              "events": [
+                ["room.reset"],
+                ["room.start"],
+                ["api.call", "cuckoos", [10], 2, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 10],
+                ["room.spin", 10],
+                ["api.line", "cuckoos(10)", 2, true, null],
+                ["room.start"],
+                ["api.call", "cuckoos", [9], 2, ""],
+                ["room.pop", 1, 5],
+                ["room.pop", 2, 9],
+                ["room.spin", 9],
+                ["api.line", "cuckoos(9)", 2, false, null],
+                ["room.wrong"],
+                ["api.notYet", {"en": "The cuckoo does not sing every 4 minutes. Find the clockmaker’s notebook and check how often it sings.", "zh": "布谷鸟不是每 4 分钟叫一次。去找钟表匠的笔记本，看看到底是每几分钟。"}]
+              ],
+              "key": "nm:uses-4-minutes-instead",
+              "mainPrinted": "2\n",
+              "origin": "near-miss",
+              "outcome": "notYet",
+              "problem": null,
+              "warnings": [],
+              "what": "uses 4 minutes instead"
+            }
+          ]
+        }
+      },
+      "label": {"en": "BONUS", "short": "★", "zh": "附加关"},
+      "saveKey": "escape2b.code.6",
+      "stars": 4
+    }
+  ],
+  "storage": {
+    "keptOnReset": ["seed", "sound"],
+    "keys": ["escape2b.clues", "escape2b.code.<id>[.<codeVersion>]", "escape2b.cuckooEvery", "escape2b.lastUsed", "escape2b.level", "escape2b.paidHints", "escape2b.solved", "escape2b.sound"],
+    "prefix": "escape2b."
+  }
+}

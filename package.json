@@ -6,13 +6,24 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node test/minic.test.js",
     "build:floor2": "VITE_FLOOR=2 vite build --outDir dist-floor2",
     "dev:floor2": "VITE_FLOOR=2 vite",
-    "test:floor2": "node test/floor2.test.js",
     "build:floor3": "VITE_FLOOR=3 vite build --outDir dist-floor3",
     "dev:floor3": "VITE_FLOOR=3 vite",
-    "test:floor3": "node test/floor3.test.js"
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:minic": "node test/minic.test.js",
+    "test:floor1": "node test/answers.test.js",
+    "test:floor2": "node test/floor2.test.js",
+    "test:floor3": "node test/floor3.test.js",
+    "test:editor": "node test/editor-enter.test.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "golden:record": "GOLDEN_MODE=record vitest run --project golden --reporter=verbose",
+    "golden:check": "vitest run --project golden --reporter=verbose",
+    "golden:coverage": "tsx scripts/golden/coverage.ts",
+    "golden:shots": "tsx scripts/golden/shots.ts",
+    "golden:shots:check": "tsx scripts/golden/shots.ts --check"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -28,9 +39,18 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@gltf-transform/cli": "^4.5.1",
     "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
     "pngjs": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }
