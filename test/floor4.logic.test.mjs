@@ -6,11 +6,12 @@
    Run: node test/floor4.logic.test.mjs   (Node 23.6+ strips the .ts types itself) */
 import * as M from '../src/minic.js';
 import { rooms } from '../src/floors/floor4/logic.ts';
-import { roomData, decode, PASSWORDS } from '../src/floors/floor4/data.ts';
+import { roomData, decode, PASSWORDS, TICKET_PAIRS } from '../src/floors/floor4/data.ts';
 
 const SEEDS = Array.from({ length: 80 }, (_, k) => 1 + k * 7919);
 let bad = 0;
 const fail = (msg) => { bad++; if (bad <= 30) console.log('  ✗ ' + msg); };
+const resultsSeen = Array.from({ length: 5 }, () => new Set());
 const tally = { starters: 0, answers: 0, nearMisses: 0, cross: 0, mains: 0 };
 
 const verdict = (room, src, D) => {
@@ -66,7 +67,18 @@ for (const seed of SEEDS) {
         M.jsstr(p(5).run('copy_from', [M.cstr('#'.repeat(11), 12), M.cstr(D.room5.tests[0].src)]).args[0]).length,
     ];
     if (got.join() !== r6.results.join()) fail(`seed ${seed}: results ${r6.results} but the answers give ${got}`);
+    /* rooms 3 and 4 give 2–4 (not a dull 1); room 3's last name has none of the letter */
+    if (!(r6.results[2] >= 2 && r6.results[2] <= 4)) fail(`seed ${seed}: room 3 result ${r6.results[2]} not in 2..4`);
+    if (!(r6.results[3] >= 2 && r6.results[3] <= 4)) fail(`seed ${seed}: room 4 result ${r6.results[3]} not in 2..4`);
+    if (D.room3.tests[2].includes(D.room3.code)) fail(`seed ${seed}: room 3 last name contains the letter`);
+    /* room 5: every ticket reads as a real place with K = 2 and with K = 3, so K must come from the pillar notice */
+    for (const t of D.room5.tests) {
+        if (!TICKET_PAIRS.some(([l, s]) => t.src.slice(2) === l && t.src.slice(3) === s)) fail(`seed ${seed}: room 5 ticket ${t.src} does not read both ways`);
+        if (t.want !== t.src.slice(D.room5.k)) fail(`seed ${seed}: room 5 ticket ${t.src} want ${t.want}`);
+    }
+    for (let k = 0; k < 5; k++) resultsSeen[k].add(r6.results[k]);
 }
+resultsSeen.forEach((set, k) => { if (set.size < 3) fail(`room ${k + 1} result hardly varies: ${[...set]}`); });
 
 /* another PC's hidden value: written into my answer, it must fail on my PC */
 for (const a of SEEDS.slice(0, 30)) for (const b of SEEDS.slice(30, 60)) {
@@ -89,6 +101,7 @@ const sizes = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.size
 if (sizes.price < 4 || sizes.code < 6 || sizes.fix < 7 || sizes.k < 2 || sizes.word < 10) fail(`not enough variety: ${JSON.stringify(sizes)}`);
 
 console.log(`${SEEDS.length} PCs · starters fail ${tally.starters} · answers pass ${tally.answers} (mains run ${tally.mains}) · near-misses fail ${tally.nearMisses} · other PCs' values fail ${tally.cross}`);
+console.log(`results seen: ${resultsSeen.map((st, k) => `r${k + 1} {${[...st].sort((a, b) => a - b)}}`).join(' · ')}`);
 console.log(`variety: ${JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v].sort()])))}`);
 console.log(bad ? `\n${bad} problem(s)` : '\nall good');
 process.exit(bad ? 1 : 0);

@@ -122,7 +122,9 @@ export const room6: RoomLogic<Floor4Data> = {
 }` },
         { what: "checks for the digit '0'", find: () => "if (a[i] == '\\0')", replace: () => "if (a[i] == '0')" },
         { what: 'leaves the password as ?????', find: (d) => charList(d.room6.word), replace: () => charList('?????') },
-        /* not listed: password[5] without '\\0'. minic's %s stops at the array's end, so it prints the word anyway
-           (real C would print junk after it). Flagged to the interpreter owner. */
+        /* TODO(minic %s): put this near-miss back once main has minic's error for %s on a char array with no '\\0'.
+           Today %s stops quietly at the array's end, so password[5] without '\\0' still prints the word and passes.
+        { what: "forgets password's '\\0'", find: (d) => `password[6] = ${charList(d.room6.word)}`, replace: (d) => `password[5] = ${charList(d.room6.word, false)}` },
+        */
     ],
 };
