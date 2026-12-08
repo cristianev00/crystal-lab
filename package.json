@@ -28,7 +28,8 @@
     "golden:shots": "tsx scripts/golden/shots.ts",
     "golden:shots:check": "tsx scripts/golden/shots.ts --check",
     "blender:floor4": "tsx scripts/assets/build-floor.ts 4",
-    "assets:check": "tsx scripts/assets/check.ts 4"
+    "assets:check": "tsx scripts/assets/check.ts 4",
+    "perf": "tsx scripts/perf/measure.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
