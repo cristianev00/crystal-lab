@@ -143,6 +143,7 @@ function ticketMesh(to: string): Three {
             color: new THREE.Color(1.25, 1.22, 1.15),
             transparent: true,
             opacity: 0,
+            side: THREE.DoubleSide,
         }),
     );
     m.renderOrder = 23;
@@ -205,14 +206,15 @@ export function felix(
     pivot(parts.body, rig);
     const legs = parts.legs.map((l) => pivot(l, rig));
     const arms = parts.arms.map((a) => pivot(a, rig));
-    /* the ticket, in his right hand (arms[0]: his right is −x); hidden until he holds it up */
+    /* the ticket, in his left hand (arms[1]: his left is +x), so it shows on the near side as he walks left along
+       the platform; hidden until he holds it up. Printed on both sides. */
     const ticket = ticketMesh(ticketText);
     const k = height / 1.45;
     const RAISE = -1.45; /* the arm's swing forward when he holds the ticket up */
     ticket.position.set(0, -0.66 * k, 0.04 * k);
     ticket.rotation.x = -RAISE; /* square to the way he faces while the arm is raised */
     ticket.visible = false;
-    (arms[0] as Three).add(ticket);
+    (arms[1] as Three).add(ticket);
     const shadow = floorShadow();
     group.add(shadow);
     if (marker) {
@@ -259,8 +261,9 @@ export function felix(
             (legs[0] as Three).rotation.x = s * 0.42 * a;
             (legs[1] as Three).rotation.x = -s * 0.42 * a;
             /* the arms swing against the legs; the right one stays up while it holds the ticket */
-            if (!ticket.visible) (arms[0] as Three).rotation.x = -s * 0.28 * a;
-            (arms[1] as Three).rotation.x = s * 0.28 * a;
+            /* the arms swing against the legs; the left one stays out while it holds the ticket */
+            (arms[0] as Three).rotation.x = -s * 0.28 * a;
+            if (!ticket.visible) (arms[1] as Three).rotation.x = s * 0.28 * a;
             rig.position.y = (Math.abs(Math.cos(gait.phase)) - 0.6) * 0.035 * a;
             rig.rotation.x = 0.05 * a; /* a small lean into the walk */
         },
@@ -344,6 +347,11 @@ export function felix(
             if (Math.abs(d) > 0.3) await self.turnTo(yaw, Math.min(0.7, 0.25 + Math.abs(d) * 0.2));
             gait.speed = speed;
             const seconds = dist / speed;
+            /* carrying the ticket: the arm a little lower, the card turned out to his side */
+            if (ticket.visible) {
+                gsap.to((arms[1] as Three).rotation, { x: RAISE * 0.62, z: -0.25, duration: 0.4, ease: 'sine.inOut' });
+                gsap.to(ticket.rotation, { y: -1.2, duration: 0.4 });
+            }
             gsap.killTweensOf(group.position);
             await new Promise<void>((done) => {
                 gsap.to(group.position, {
@@ -358,12 +366,15 @@ export function felix(
             gait.settle();
         },
         async holdTicket(up, seconds = 0.6) {
-            const arm = arms[0] as Three;
+            const arm = arms[1] as Three;
             gsap.killTweensOf(arm.rotation);
             gsap.killTweensOf(ticket.material);
-            if (up) ticket.visible = true;
+            if (up) {
+                ticket.visible = true;
+                ticket.rotation.y = 0;
+            }
             await Promise.all([
-                gsap.to(arm.rotation, { x: up ? RAISE : 0, z: up ? 0.4 : 0, duration: seconds, ease: 'sine.inOut' }),
+                gsap.to(arm.rotation, { x: up ? RAISE : 0, z: up ? -0.4 : 0, duration: seconds, ease: 'sine.inOut' }),
                 gsap.to(ticket.material, {
                     opacity: up ? 1 : 0,
                     duration: seconds * 0.7,

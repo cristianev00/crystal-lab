@@ -8,11 +8,13 @@
    play(): same() wrong: the flaps jam, the lights falter (not counted against the gate). same() right but the wrong
    password: the screen spells the typed word, the wrong flaps spin back to blank; three of those in a row bring the
    shutter down for LOCKOUT.seconds (kit/gate.ts, kept across a reload), the camera shows the codebook with its new
-   hint, the screen counts down. Right: the finale (story doc, about 30 s): the flaps spell the word, each letter with
-   its room's sound; the clock clicks to 00:00 and every tube comes on steady; the gate opens; down the passage to
-   the platform, the last train comes in (kit/train.ts) and opens its door; Felix turns round, holds up his ticket,
-   says thank you and gets on; the train pulls out; back at the gate the flaps read FELIX; the ending text
-   (kit/ending.ts).
+   hint, the screen counts down. Right: the finale (story doc, about 22 s from Run to the ending card): the flaps spell
+   the word, each letter with its room's sound; the clock clicks to 00:00 (the bell, a jolt) and every tube comes on
+   steady; the gate opens and the train is heard coming; through the gate onto the platform as the last train
+   (kit/train.ts) comes in out of the dark and opens its door; Felix turns round, holds up his ticket, says thank you,
+   walks to the door with it and gets on; the door shuts; at the gate the flaps read FELIX; the train pulls out into
+   the tunnel mouth at the platform's far end, fading to dark; the ending text (kit/ending.ts). A 跳过 Skip button, Esc
+   or a click on the 3D window jumps to the end at once (the gate open, FELIX on the screen, the ending text).
    Fright: in the dark the station clock ticks backwards once, 23:59 → 23:58. */
 import { gsap } from 'gsap';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
@@ -275,6 +277,12 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     const boyAt = { x: boy.group.position.x, z: boy.group.position.z, yaw: boy.group.rotation.y };
     let ending: Ending | null = null;
     let skip: SkipControl | null = null;
+    /* the room is left while the finale plays: the finale stops where it is and touches nothing more */
+    let left = false;
+    let leave: () => void = () => {};
+    const leaving = new Promise<void>((r) => {
+        leave = r;
+    });
 
     /* the fright: the lights go out, the clock ticks back a minute in the dark, the lights come back */
     st.fright.set(async () => {
@@ -298,6 +306,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         board.stop();
         ending?.remove();
         skip?.remove();
+        left = true;
+        leave();
         gsap.killTweensOf(swing);
         gsap.killTweensOf(shutter.position);
         boy.still();
@@ -374,9 +384,11 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             skip = skipControl();
             const sk = skip;
             const SKIPPED = Symbol('skipped');
+            const LEFT = Symbol('left');
             /* every beat waits through this, so a skip stops the sequence where it is */
             const at = async <T>(p: Promise<T> | T): Promise<T> => {
-                const r = await Promise.race([Promise.resolve(p), sk.asked.then(() => SKIPPED)]);
+                const r = await Promise.race([Promise.resolve(p), sk.asked.then(() => SKIPPED), leaving]);
+                if (left) throw LEFT;
                 if (sk.used) throw SKIPPED;
                 return r as T;
             };
@@ -468,6 +480,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 ending = showEnding(endingLines(d), { gap: 1.1 });
                 await at(going);
             } catch (e) {
+                if (e === LEFT) return;
                 if (e !== SKIPPED) throw e;
                 /* skipped: everything at its end at once, the view on the gate with FELIX on the screen */
                 boy.still();
