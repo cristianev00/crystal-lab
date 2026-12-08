@@ -23,7 +23,7 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Stage } from '../../../engine/render/stage.ts';
 import type { Floor4Data } from '../data.ts';
 import { padRow } from '../kit/board.ts';
-import { clue, MONO, paper, SANS, text } from '../kit/clue.ts';
+import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
 import { type Ending, endingLines, showEnding } from '../kit/ending.ts';
 import { felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
@@ -156,7 +156,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         });
         const rows = visibleRows();
         const top = h * 0.2;
-        const rh = h * 0.105;
+        const rh = h * (gate.state.locks >= 2 ? 0.095 : 0.11);
         for (let k = 0; k < 5; k++) {
             const y = top + k * rh + rh / 2;
             g.strokeStyle = 'rgba(40,36,30,0.35)';
@@ -178,28 +178,31 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             const cw = (w * 0.84) / 6;
             cb.cells.forEach((c, i) => {
                 const x = w * 0.15 + cw * i + cw / 2;
-                text(g, String(c.n), x - cw * 0.16, y, rh * 0.36, { font: MONO, weight: '400', color: '#22201c' });
-                text(g, c.letter, x + cw * 0.24, y, rh * 0.42, { font: MONO, color: '#1d3b6e' });
+                text(g, String(c.n), x - cw * 0.17, y, rh * 0.4, { font: MONO, weight: '400', color: '#22201c' });
+                text(g, c.letter, x + cw * 0.3, y, rh * 0.44, { font: MONO, color: '#1d3b6e' });
+                if (i > 0) {
+                    g.fillStyle = 'rgba(40,36,30,0.25)';
+                    g.fillRect(x - cw / 2, y - rh * 0.3, 1.5, rh * 0.6);
+                }
             });
         }
         const locks = gate.state.locks;
-        let hy = top + 5 * rh + h * 0.04;
+        let hy = top + 5 * rh + h * 0.03;
         for (const [i, hint] of GATE_HINTS.entries()) {
             if (locks < i + 1) break;
-            g.fillStyle = 'rgba(138,29,22,0.08)';
-            g.fillRect(w * 0.04, hy - h * 0.005, w * 0.92, h * 0.115);
-            text(g, `提示 ${i + 1}：${hint.zh}`, w / 2, hy + h * 0.03, h * 0.026, {
+            const y0 = hy;
+            hy = wrap(g, `提示 ${i + 1}：${hint.zh}`, w * 0.07, hy + h * 0.016, h * 0.026, w * 0.86, {
                 font: SANS,
                 color: '#8a1d16',
-                maxW: w * 0.9,
             });
-            text(g, hint.en, w / 2, hy + h * 0.08, h * 0.02, {
+            hy = wrap(g, hint.en, w * 0.07, hy - h * 0.004, h * 0.019, w * 0.86, {
                 font: SANS,
                 weight: '400',
                 color: '#5a2620',
-                maxW: w * 0.9,
             });
-            hy += h * 0.125;
+            g.fillStyle = 'rgba(138,29,22,0.07)';
+            g.fillRect(w * 0.04, y0, w * 0.92, hy - y0);
+            hy += h * 0.008;
         }
     };
     const book = clue(st.stage, st.lens, room, 'codebook', {
@@ -213,7 +216,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             jot(resultsLine(d, solvedRooms()));
         },
     });
-    const bookShot = room.shot('focus', 'codebook');
+    /* the close-up of the codebook's foot, where the hints are written */
+    const cm = book.marker;
+    const hintShot = {
+        camera: { x: cm.position.x, y: cm.position.y - 0.3, z: cm.position.z + 0.95 },
+        look: { x: cm.position.x, y: cm.position.y - 0.33, z: cm.position.z },
+        fov: 30,
+    };
     st.frames.push((dt) => book.frame(dt));
     st.pickables.push(book.pickable);
 
@@ -244,7 +253,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     const boy = felix(fm);
     room.group.add(boy.group);
     const ticket = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.09, 0.05),
+        new THREE.PlaneGeometry(0.14, 0.07),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.9, 0.78), transparent: true, opacity: 0 }),
     );
     ticket.position.set(0.17, 1.02, 0.16);
@@ -325,9 +334,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                     zh: `闸门锁了 15 秒。密码本上出现了提示 ${which}。`,
                     en: `The gate is locked for 15 s. Hint ${which} is on the codebook.`,
                 },
-                { hold: 4 },
+                { hold: 2.4 },
             );
-            await st.lens.focus({ ...bookShot }, 6);
+            await wait(1.2);
+            await st.lens.focus(hintShot, 7, 1.4);
             await wait(1.2);
         },
         async lockedRun() {
@@ -368,13 +378,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             /* 3. through the gate to the platform; the train comes in */
             s.walking = 1;
             await move({ x: 0.9, y: 1.6, z: -5.6 }, { x: 1.2, y: 1.35, z: -12 }, 48, 2.2, 'power1.inOut');
-            await move({ x: 0.6, y: 1.6, z: -9.7 }, { x: 2.6, y: 1.1, z: -13.6 }, 54, 2.4, 'power1.out');
+            await move({ x: 0.5, y: 1.6, z: -8.6 }, { x: 2.2, y: 1.05, z: -13.6 }, 50, 2.4, 'power1.out');
             s.walking = 0;
             boy.show(9999);
             const stopX = (fm?.position.x ?? p1.x) - last.doorX;
-            sfx.rumble({ volume: 1, seconds: 7 });
-            sfx.brakes({ volume: 0.8, delay: 4.2 });
-            await last.arrive(p0, { x: stopX, y: p1.y, z: p1.z }, 7);
+            sfx.rumble({ volume: 1, seconds: 6 });
+            sfx.brakes({ volume: 0.8, delay: 3.6 });
+            await last.arrive(p0, { x: stopX, y: p1.y, z: p1.z }, 6);
             sfx.hiss({ volume: 1 });
             await last.openDoor();
             /* 4. Felix turns round, holds up his ticket, thanks you, and gets on */
@@ -395,9 +405,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             await last.closeDoor();
             board.spell(padRow('FELIX', 5, chars), { volume: 0.5 });
             sfx.rumble({ volume: 0.9, seconds: 7, out: true });
-            await move({ x: 0.6, y: 1.6, z: -9.9 }, { x: -2.5, y: 1.0, z: -14 }, 54, 6.5, 'sine.inOut');
-            const going = last.leave(40, 8);
-            await wait(6.5);
+            await move({ x: 0.5, y: 1.6, z: -9.0 }, { x: -2.5, y: 1.0, z: -14 }, 54, 5, 'sine.inOut');
+            const going = last.leave(40, 7);
+            await wait(5);
             /* back at the gate: FELIX on the screen, the clock at 00:00 */
             await move({ x: 0.2, y: 1.6, z: -1.4 }, { x: 0.3, y: 1.6, z: -5.6 }, 44, 3, 'power2.inOut');
             await going;

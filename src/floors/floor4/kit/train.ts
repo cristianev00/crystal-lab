@@ -76,7 +76,7 @@ export function train({
     group.add(line);
 
     /* the windows on the platform side: warm, a little brighter than the hall (they bloom faintly) */
-    const winMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.12, 0.66) });
+    const winMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.4, 0.2) });
     const doorX = 2.2;
     for (let x = 1.2; x < length - 0.8; x += 1.55) {
         if (Math.abs(x - doorX) < 0.9) continue;
@@ -88,7 +88,7 @@ export function train({
     /* the door: a lit doorway behind a sliding leaf */
     const doorway = new THREE.Mesh(
         new THREE.PlaneGeometry(0.95, 2.0),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.0, 0.62) }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.37, 0.19) }),
     );
     doorway.position.set(doorX, 0.95, side * (width / 2 + 0.004));
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.02, 0.04), basic('#2a4434', 0.6));

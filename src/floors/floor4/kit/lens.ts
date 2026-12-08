@@ -1,10 +1,7 @@
-/* lens.ts  -  the field of view of a Floor 4 room: the rest view, the device close-up and each clue close-up have
-   their own (the markers' fov and focus_fov). The engine's Stage keeps one fixed lens (42°) and puts the house
-   exposure back after a room is shown, so the room sets both itself, every frame, as room 1 does.
-
-   lens.frame(dt) eases the camera's fov towards what the current shot wants: while the stage is in a close-up
-   (stage.home) the fov of the last shot asked for with lens.focus() (the device's when the engine itself focused,
-   on Run), else the rest view's. lens.manual() hands the camera over to a door shot or a finale. */
+/* lens.ts  -  the close-ups of a Floor 4 room with their own field of view (the markers' focus_fov). The stage does
+   the work now (engine/render/stage.ts StageRoom: the room's `fov` and `exposureAtOnce`, and a focus shot's `fov`,
+   which release() undoes); this only keeps the rooms' calls in one place. manual() / auto() remain for the door shot
+   and the finale, which move the camera by hand. */
 import type { Stage } from '../../../engine/render/stage.ts';
 
 export interface LensShot {
@@ -21,35 +18,14 @@ export interface Lens {
     auto(): void;
 }
 
-export function lens(stage: Stage, rest: LensShot, device: LensShot): Lens {
-    let mode: 'auto' | 'manual' = 'auto';
-    let want: number | null = null;
-    let first = true;
+export function lens(stage: Stage, _rest: LensShot, _device: LensShot): Lens {
     return {
-        frame(dt) {
-            if (mode !== 'auto' || !stage.camera) return;
-            if (!stage.home) want = null;
-            const target = stage.home ? (want ?? device.fov) : rest.fov;
-            const cam = stage.camera;
-            if (first) {
-                cam.fov = target;
-                /* Stage.show() puts the house exposure back after reading the room's: use the room's */
-                if (stage.renderer) stage.renderer.toneMappingExposure = stage.exposure;
-            } else cam.fov += (target - cam.fov) * (1 - Math.exp(-dt * 3.2));
-            first = false;
-            cam.updateProjectionMatrix();
-        },
+        frame() {},
         async focus(shot, hold, duration = 0.9) {
-            want = shot.fov;
-            await stage.focus({ camera: shot.camera, look: shot.look }, duration);
-            want = shot.fov; /* (a release in between cleared it) */
+            await stage.focus({ camera: shot.camera, look: shot.look, fov: shot.fov }, duration);
             if (hold !== undefined) stage.release(hold);
         },
-        manual() {
-            mode = 'manual';
-        },
-        auto() {
-            mode = 'auto';
-        },
+        manual() {},
+        auto() {},
     };
 }

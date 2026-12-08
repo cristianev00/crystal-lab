@@ -28,10 +28,10 @@ const esc = (s: string) =>
 const CSS = `
 .f4-ending { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
   background: rgba(0, 0, 0, 0); transition: background 1.6s; cursor: pointer; }
-.f4-ending.on { background: rgba(0, 0, 0, 0.62); }
-.f4-ending .card { max-width: min(620px, 88%); padding: 18px 24px; background: #0b0c0c; color: #eceae2;
+.f4-ending.on { background: rgba(0, 0, 0, 0.35); }
+.f4-ending .card { max-width: min(560px, 84%); padding: 14px 20px; background: rgba(8, 9, 9, 0.92); color: #eceae2;
   border: 1px solid #4a4a44; box-shadow: 3px 3px 0 #000; }
-.f4-ending p { margin: 0 0 10px; font: 600 17px/1.4 system-ui, sans-serif; opacity: 0; transform: translateY(4px);
+.f4-ending p { margin: 0 0 10px; font: 600 16px/1.35 system-ui, sans-serif; opacity: 0; transform: translateY(4px);
   transition: opacity 0.9s, transform 0.9s; }
 .f4-ending p.on { opacity: 1; transform: none; }
 .f4-ending p span { display: block; font: 400 12px/1.4 var(--mono, monospace); color: #a9a69b; margin-top: 2px; }

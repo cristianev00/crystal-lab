@@ -170,7 +170,6 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     const stops: (() => void)[] = [];
 
     const frames: ((dt: number, t: number) => void)[] = [
-        (dt) => lensOf.frame(dt),
         (dt) => lights.frame(dt),
         (dt) => boy.frame(dt, { away: !lookingAt(stage, boy.group.position), quiet: quiet() && boy.shown === 0 }),
         (dt) => {
@@ -246,7 +245,9 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                 group: room.group,
                 camera: rest.camera,
                 look: new THREE.Vector3(rest.look.x, rest.look.y, rest.look.z),
-                focus: { camera: device.camera, look: device.look },
+                focus: { camera: device.camera, look: device.look, fov: device.fov },
+                fov: rest.fov,
+                exposureAtOnce: true,
                 background: o.look.background,
                 exposure: o.look.exposure,
                 fog: new THREE.FogExp2(o.look.fog[0], o.look.fog[1]),

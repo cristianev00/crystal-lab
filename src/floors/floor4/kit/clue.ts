@@ -258,6 +258,35 @@ export function text(
     g.fillText(s, x, y);
 }
 
+/* text wrapped to lines of at most maxW (Chinese breaks between any two characters, English between words);
+   returns the y under the last line */
+export function wrap(
+    g: CanvasRenderingContext2D,
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    maxW: number,
+    { font = 'sans-serif', weight = '700', color = '#1d1a16', lineH = 1.3 } = {},
+): number {
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillStyle = color;
+    g.font = `${weight} ${size}px ${font}`;
+    const parts = /[\u4e00-\u9fff]/.test(s) ? [...s] : s.split(/(?<= )/);
+    let line = '';
+    let at = y;
+    for (const p of parts) {
+        if (line && g.measureText(line + p).width > maxW) {
+            g.fillText(line.trimEnd(), x, at);
+            at += size * lineH;
+            line = p.trimStart();
+        } else line += p;
+    }
+    if (line) g.fillText(line, x, at);
+    return at + size * lineH;
+}
+
 export const HAND = '"Kaiti SC","STKaiti",KaiTi,"Songti SC",serif';
 export const SANS = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
 export const MONO = '"IBM Plex Mono","Courier New",monospace';
