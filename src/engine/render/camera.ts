@@ -131,6 +131,7 @@ export async function push(stage: Stage, to: Partial<Point>, duration = 1.4): Pr
             ? { x: h.x, z: h.z }
             : { x: h.x, y: h.y, z: h.z }; /* includes tweens that start this frame */
         gsap.to(stage.look, { ...aim, duration, ease: 'power2.inOut' });
+        if (stage.home.fov !== undefined) lens(stage, stage.home.fov, duration);
         stage.home = null;
     }
     await gsap.to(stage.rest, { ...to, duration, ease: 'power2.inOut' });
@@ -227,16 +228,34 @@ export async function enter(stage: Stage, duration = 1.8): Promise<void> {
     stage.sway = 1;
 }
 
-/* Close-up on the device the student's code controls, so they see their value arrive there. */
-export async function focus(stage: Stage, shot: Shot | undefined, duration = 0.9): Promise<void> {
+/* Close-up on the device the student's code controls, so they see their value arrive there.
+   A shot with its own fov (opt-in, Floor 4) changes the lens on the way; release() puts the room's lens back. */
+export async function focus(stage: Stage, shot: (Shot & { fov?: number }) | undefined, duration = 0.9): Promise<void> {
     if (!shot) return;
     stage.pendingRelease?.kill();
     if (!stage.home) stage.home = { rest: { ...stage.rest }, look: stage.look.clone() };
     stage.sway = 0.3;
-    await Promise.all([
+    const moves: gsap.core.Tween[] = [
         gsap.to(stage.rest, { ...shot.camera, duration, ease: 'power2.inOut', overwrite: 'auto' }),
         gsap.to(stage.look, { ...shot.look, duration, ease: 'power2.inOut', overwrite: 'auto' }),
-    ]);
+    ];
+    if (typeof shot.fov === 'number') {
+        if (stage.home.fov === undefined) stage.home.fov = stage.camera.fov;
+        moves.push(lens(stage, shot.fov, duration));
+    }
+    await Promise.all(moves);
+}
+
+/* tween the camera's field of view */
+function lens(stage: Stage, fov: number, duration: number): gsap.core.Tween {
+    const cam = stage.camera;
+    return gsap.to(cam, {
+        fov,
+        duration,
+        ease: 'power2.inOut',
+        overwrite: 'auto',
+        onUpdate: () => cam.updateProjectionMatrix(),
+    });
 }
 
 /* Back to the room view, after a pause so the result can be read. */
@@ -248,6 +267,7 @@ export function release(stage: Stage, delay = 0, duration = 1.1): void {
         if (!h) return;
         stage.home = null;
         stage.sway = 1;
+        if (h.fov !== undefined) lens(stage, h.fov, duration);
         gsap.to(stage.rest, { ...h.rest, duration, ease: 'power2.inOut', overwrite: 'auto' });
         gsap.to(stage.look, {
             x: h.look.x,

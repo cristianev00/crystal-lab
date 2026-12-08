@@ -100,6 +100,15 @@ const VignetteShader = {
 /* Mood: the escape room is kept dim and a little scary. Practical lights, screens and clues keep full strength. */
 export const MOOD = { exposure: 0.8, env: 0.42, ambient: 0.36, haze: '#08070b', hazeDensity: 0.075 };
 
+/* Opt-in room fields the stage reads beyond LegacyBuiltRoom (a room that leaves them out behaves as Floors 1-3):
+     fov             the rest lens in degrees (default 42)
+     exposureAtOnce  show room.exposure from the first frame (default: the house exposure until the first flicker)
+   A focus shot may carry its own fov too (camera.ts focus/release). */
+export interface StageRoom extends LegacyBuiltRoom {
+    fov?: number;
+    exposureAtOnce?: boolean;
+}
+
 interface Gaze {
     yaw: number;
     pitch: number;
@@ -138,7 +147,7 @@ export class Stage {
     declare trauma?: number;
     declare lastHover?: number;
     declare room: LegacyBuiltRoom | null;
-    declare home: { rest: Point; look: Three } | null;
+    declare home: { rest: Point; look: Three; fov?: number } | null;
     declare pendingRelease?: { kill(): void };
 
     constructor(container: HTMLElement) {
@@ -350,6 +359,7 @@ export class Stage {
         this.room = room;
         this.scene.add(room.group);
         this.scene.background = new THREE.Color(room.background || 0x0b0b14);
+        const own = room as StageRoom;
         this.exposure = room.exposure ?? MOOD.exposure; /* a room can be brighter than the house mood (Floor 3) */
         this.renderer.toneMappingExposure = this.exposure;
         if (!this.lowQuality) this.scene.environmentIntensity = (room.envIntensity ?? 0.45) * MOOD.env;
@@ -367,11 +377,14 @@ export class Stage {
         this.look.copy(room.look);
         this.pickables = room.pickables || [];
         gsap.killTweensOf(this.camera); /* a door shot may have been cut short: normal lens again */
-        this.camera.fov = 42;
+        this.camera.fov = own.fov ?? 42; /* a room may bring its own lens (Floor 4); Floors 1-3 keep 42 */
         this.camera.updateProjectionMatrix();
         if (this.renderer) {
             gsap.killTweensOf(this.renderer);
-            this.renderer.toneMappingExposure = MOOD.exposure;
+            /* Floors 1-3: the house exposure until the first power flicker, which then settles on the room's own
+               (that is how they have always looked, and the golden shots hold it). A room that sets
+               exposureAtOnce (Floor 4) is shown at its own exposure from the first frame. */
+            this.renderer.toneMappingExposure = own.exposureAtOnce ? this.exposure : MOOD.exposure;
         }
         this.sway = 1;
         for (const fn of room.frames || []) this.updaters.add(fn);
@@ -426,7 +439,7 @@ export class Stage {
         return enter(this, duration);
     }
 
-    focus(shot: Shot | undefined, duration?: number): Promise<void> {
+    focus(shot: (Shot & { fov?: number }) | undefined, duration?: number): Promise<void> {
         return focus(this, shot, duration);
     }
 
