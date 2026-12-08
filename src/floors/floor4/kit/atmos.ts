@@ -99,7 +99,7 @@ function moteMaterial(tint: Three): Three {
                 vec4 mv = modelViewMatrix * vec4(p, 1.0);
                 /* the ones right at the lens would be big soft blobs: fade them out and keep every mote small */
                 vGlow *= smoothstep(0.7, 1.8, -mv.z);
-                gl_PointSize = min(uSize * (0.5 + fract(s * 3.7)) / max(0.5, -mv.z), 11.0);
+                gl_PointSize = min(uSize * (0.5 + fract(s * 3.7)) / max(0.5, -mv.z), 8.0);
                 gl_Position = projectionMatrix * mv;
             }`,
         fragmentShader: `uniform vec3 uColor; uniform float uBoost; varying float vGlow;
