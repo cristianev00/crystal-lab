@@ -7,7 +7,7 @@
    room 2  names + PRICE (rate card, 3–6 yuan a letter)  fee(s)             letters × PRICE
    room 3  names + CODE (the boy's counting game)        count_code(s)      how many CODE letters
    room 4  smudged labels + FIX (note under the lamp)    repair(s)          every '#' -> FIX, returns how many
-   room 5  tickets + K (train number is K chars, 2|3)    copy_from(dst,src) dst = src from src[K], ended by '\0'
+   room 5  tickets + K (train number is K chars, 2|3; the ticket reads both ways)    copy_from(dst,src) dst = src from src[K], ended by '\0'
    bonus   the codebook: five results -> five letters    same(a, b)         1 only if equal up to '\0'
 
    THE PASSWORD SCHEME. The word is picked first (one of PASSWORDS), then the codebook is built around it:
@@ -30,6 +30,15 @@ export const STATIONS = [
     'BEIJING', 'NANJING', 'XIAN', 'WUHAN', 'CHENGDU', 'TIANJIN', 'XIAMEN', 'LANZHOU', 'QINGDAO', 'SUZHOU',
     'GUILIN', 'KUNMING', 'HARBIN', 'DALIAN', 'HAIKOU', 'JINAN', 'HEFEI', 'FUZHOU', 'NANNING', 'CHANGSHA',
     'SHANGHAI', 'HANGZHOU', 'KAIFENG', 'LUOYANG', 'DATONG', 'BAOTOU', 'LHASA', 'ZHUHAI', 'TAIYUAN', 'YANAN',
+    'GUIYANG', 'DONGGUAN', 'ZHOUKOU', 'ZHAOTONG', 'NANCHANG', /* (these carry a G, O or U twice, for rooms 3 and 4) */
+];
+
+/* room 5's tickets: pairs of real places where the short name is the long one without its first letter
+   (南阳 NANYANG / 安阳 ANYANG). Every ticket is 2 random letters + a long name, so it reads as either
+   [2-letter number][NANYANG] or [3-letter number][ANYANG]: only the pillar notice (K) tells which. */
+export const TICKET_PAIRS: [string, string][] = [
+    ['NANNING', 'ANNING'], ['WANNING', 'ANNING'], ['NANPING', 'ANPING'], ['NANYANG', 'ANYANG'],
+    ['DANYANG', 'ANYANG'], ['LANXI', 'ANXI'], ['YANJI', 'ANJI'], ['LANSHAN', 'ANSHAN'], ['YANSHAN', 'ANSHAN'],
 ];
 
 /* the bonus passwords: one per PC, each a word Felix left behind; `zh`/`en` are the ending line */
@@ -106,14 +115,15 @@ export function roomData(seed: number): Floor4Data {
     };
     const room2 = { price: PRICE, tests: distinct(3) };
 
-    /* room 3: the code letter appears in the first name (but not in every place); every other letter a student might
-       count gives a different row of counts, so another PC's letter (or a guess) fails */
+    /* room 3: the code letter appears 2–4 times in the first name (never in every place) and not at all in the last;
+       every other letter a student might count gives a different row of counts, so another PC's letter fails */
     const CODE = pick(CODES);
     const room3Tests = (): string[] => {
         for (;;) {
             const a = [pick(STATIONS), pick(STATIONS), pick(STATIONS)];
             const c = countOf(a[0], CODE);
-            if (c < 1 || c === a[0].length) continue;
+            if (c < 2 || c > 4 || c === a[0].length) continue; /* the first name (the room's result): 2–4 */
+            if (countOf(a[2], CODE) !== 0) continue; /* the last name has none ("count starts at 1" shows) */
             const mine = a.map((w) => countOf(w, CODE)).join();
             if (GUESSES.some((g) => g !== CODE && a.map((w) => countOf(w, g)).join() === mine)) continue;
             /* "count = i" or "count = i + 1" inside the if (the last place, not how many) must not happen to match */
@@ -124,25 +134,26 @@ export function roomData(seed: number): Floor4Data {
     };
     const room3 = { code: CODE, tests: room3Tests() };
 
-    /* room 4: names that hold the fix letter 1–3 times (never only that letter); each one smudged to '#' */
+    /* room 4: names that hold the fix letter (never only that letter); each one smudged to '#'.
+       The first label (the room's result) has 2–4 smudges, the others 1–3. */
     const FIX = pick(FIXES);
-    const smudge = (): RepairTest => {
+    const smudge = (lo: number, hi: number): RepairTest => {
         for (;;) {
             const word = pick(STATIONS);
             const c = countOf(word, FIX);
-            if (c < 1 || c > 3 || c === word.length) continue;
+            if (c < lo || c > hi || c === word.length) continue;
             return { word, smudged: word.split(FIX).join('#') };
         }
     };
-    const room4 = { fix: FIX, tests: [smudge(), smudge(), smudge()] };
+    const room4 = { fix: FIX, tests: [smudge(2, 4), smudge(1, 3), smudge(1, 3)] };
 
-    /* room 5: a ticket = the train number (K chars: a train letter, then K-1 more) + the station */
+    /* room 5: a ticket = 2 random letters + a long name from TICKET_PAIRS. With K = 2 the station is the long name,
+       with K = 3 the short one; both are real places, so the ticket alone does not give K away. */
     const K = pick([2, 3]);
     const ticket = (): CopyTest => {
-        const want = pick(STATIONS);
-        let prefix = pick(['G', 'D', 'K', 'T', 'Z']);
-        while (prefix.length < K) prefix += pick([...'BCFJMPQRVWXY']);
-        return { src: prefix + want, want };
+        const [long, short] = pick(TICKET_PAIRS);
+        const prefix = pick(['G', 'D', 'K', 'T', 'Z']) + pick([...'BCFJMPQRVWXY']);
+        return { src: prefix + long, want: K === 2 ? long : short };
     };
     const room5 = { k: K, tests: [ticket(), ticket(), ticket()] };
 
