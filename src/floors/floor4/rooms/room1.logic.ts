@@ -1,14 +1,16 @@
 /* Floor 4 · Room 1 ★  The split-flap board. The board clacks a new station name over an old, longer one, and the old
-   flaps after it still show. Concept: a string ends at '\0'. The starter writes the digit '0' instead. Fix 1 thing. */
+   flaps after it still show. Concept: a string ends at '\0'. The starter writes the digit '0' instead. Fix 1 thing.
+   main writes the tape as a string literal ("ZHUHAING": the new name, then the old name's last flaps); the literal's
+   own '\0' sits after the old flaps, at board[tape length], so the new name still needs its own stop at s[n]. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import type { Floor4Data } from '../data.ts';
-import { charList, codes, ended, jsstr, result, shown, tryRun } from '../strings.ts';
+import { codes, ended, jsstr, result, shown, tryRun } from '../strings.ts';
 
 const main = (d: Floor4Data) => {
     const t = d.room1.tests[0];
     return `int main(void)
 {
-    char board[${t.tape.length + 1}] = ${charList(t.tape)};
+    char board[${t.tape.length + 1}] = "${t.tape}";
     end_tape(board, ${t.word.length});
     printf("%s\\n", board);
     return 0;
@@ -54,8 +56,8 @@ export const room1: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: "'0' 是数字零，它也是一个字符，会显示出来。字符串的终点要写成 '\\0'（反斜杠加 0）。",
-                en: "'0' is the digit zero: it is a character too, and it shows. The stop of a string is written '\\0' (backslash, then 0).",
+                zh: "'0' 是数字零，它也是一个字符，会显示出来。字符串的终点要写成 '\\0'（反斜杠加 0）。main 里那串字自带的 '\\0' 在整排牌子最后（旧牌子后面），新站名的终点要你放在 s[n]。",
+                en: "'0' is the digit zero: it is a character too, and it shows. The stop of a string is written '\\0' (backslash, then 0). The \"…\" in main ends with its own '\\0' after the old flaps; the new name needs its stop at s[n].",
             },
             { zh: "写：<code>s[n] = '\\0';</code>", en: "Write: <code>s[n] = '\\0';</code>" },
         ];
