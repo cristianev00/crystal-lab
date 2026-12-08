@@ -97,6 +97,14 @@ const VignetteShader = {
             gl_FragColor = c;
         }`,
 };
+/* The low tier for weak PCs (architecture.md §8): it switches on by itself when the first seconds run under
+   LOW.onBelowFps. Measured on the --disable-gpu stand-in (scripts/perf/measure.ts): the 4x MSAA of the HDR target
+   was the largest cost by far, then the size of that target (the composer kept its full-size buffers when the canvas
+   went down to 0.75), then the room itself, which scales with the pixel count. Bloom and shadows are off too; the
+   grade pass stays (about 1 ms there, and it carries the mood). While the low tier is on, the frame rate is watched
+   again: under LOW.stepBelowFps the resolution steps down once more (0.75 -> 0.6 -> 0.5), never up. */
+export const LOW = { onBelowFps: 24, stepBelowFps: 30, ratios: [0.75, 0.6, 0.5] as const, watch: 3 };
+
 /* Mood: the escape room is kept dim and a little scary. Practical lights, screens and clues keep full strength. */
 export const MOOD = { exposure: 0.8, env: 0.42, ambient: 0.36, haze: '#08070b', hazeDensity: 0.075 };
 
@@ -140,6 +148,7 @@ export class Stage {
     declare bloom: Three;
     declare vignette: Three;
     declare lowQuality: boolean;
+    declare lowStep: number;
     declare nextFlicker: number;
     declare dust: Three;
     declare stepPhase?: number;
@@ -221,10 +230,12 @@ export class Stage {
 
         /* On a slow PC, drop shadows, glow and resolution once, after watching a few seconds. */
         this.lowQuality = false;
+        this.lowStep = 0;
         this.nextFlicker = 6;
         this.dust = makeDust();
         this.scene.add(this.dust);
         const watch = { frames: 0, time: 0 };
+        const step = { frames: 0, time: 0, wait: 1.5 }; /* the low tier's own watch (the switch itself recompiles) */
         renderer.setAnimationLoop(() => {
             const raw = this.clock.getDelta();
             const dt = Math.min(raw, 0.05);
@@ -234,7 +245,22 @@ export class Stage {
             if (!this.lowQuality && t > 1.5 && watch.time < 3 && !document.hidden && raw < 0.25) {
                 watch.frames++;
                 watch.time += raw;
-                if (watch.time >= 3 && watch.frames / watch.time < 24) this.setLowQuality();
+                if (watch.time >= LOW.watch && watch.frames / watch.time < LOW.onBelowFps) this.setLowQuality();
+            } else if (this.lowQuality && this.lowStep < LOW.ratios.length - 1 && !document.hidden && raw < 0.25) {
+                if (step.wait > 0) step.wait -= raw;
+                else {
+                    step.frames++;
+                    step.time += raw;
+                    if (step.time >= LOW.watch) {
+                        if (step.frames / step.time < LOW.stepBelowFps) {
+                            this.lowStep++;
+                            this.setResolution(LOW.ratios[this.lowStep] as number);
+                            step.wait = 1;
+                        }
+                        step.frames = 0;
+                        step.time = 0;
+                    }
+                }
             }
             for (const fn of this.updaters) fn(dt, t);
             /* the camera breathes a little, so the room feels alive */
@@ -299,6 +325,7 @@ export class Stage {
                 },
                 lowQuality: this.lowQuality,
                 pixelRatio: renderer.getPixelRatio(),
+                msaa: this.composer.renderTarget1.samples,
             };
         });
     }
@@ -321,10 +348,17 @@ export class Stage {
         return this.renderer.domElement.toDataURL('image/png');
     }
 
+    /* The low tier (see LOW): no MSAA, no shadows, no glow, a smaller picture. */
     setLowQuality(): void {
         if (!this.renderer || this.lowQuality) return;
         this.lowQuality = true;
-        this.renderer.setPixelRatio(0.75);
+        this.lowStep = 0;
+        /* the HDR buffers without MSAA (they are made again at their next use) */
+        for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+            target.samples = 0;
+            target.dispose();
+        }
+        this.setResolution(LOW.ratios[0]);
         this.renderer.shadowMap.enabled = false;
         this.bloom.enabled = false;
         this.scene.environmentIntensity = 0.2; /* the vignette/grade pass stays: it is one cheap full-screen pass and carries the mood */
@@ -334,6 +368,14 @@ export class Stage {
                     m.needsUpdate = true;
                 });
         });
+        this.resize();
+    }
+
+    /* the picture's resolution: the canvas and the composer's buffers together (the composer keeps its own ratio) */
+    setResolution(ratio: number): void {
+        if (!this.renderer) return;
+        this.renderer.setPixelRatio(ratio);
+        this.composer.setPixelRatio(ratio);
         this.resize();
     }
 
