@@ -1,0 +1,98 @@
+# Golden record of Floors 1-3 (step 0 of the migration)
+
+What this is: a frozen description of how Floors 1, 2 and 3 behave today, so that every later refactor can prove it
+changed nothing. It was recorded from the code at commit `c132434` plus the tooling commits, on branch `wave1/tooling`.
+Nothing under `src/` was changed; the three builds are byte-identical to builds of `c132434`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | All of Vitest: the five old runners (wrapped), the tooling tests, and `golden:check`. About 10 s. |
+| `pnpm golden:record` | Captures the three floors **twice** (it fails if the two JSON texts differ), then writes `test/golden/floor1.json`, `floor2.json`, `floor3.json`. |
+| `pnpm golden:check` | Captures again and compares with the saved files. Exit 1 and the first 20 differences, as paths such as `$.rooms[room1.js].instances.default.verdicts[answer].events[6][1]`, on any change. |
+| `pnpm golden:shots` | Builds the three floors, serves them on `127.0.0.1`, and saves `test/golden/shots/floorN-roomM.png` (M is the room id; 1366x768, `#teacher`). About 1 minute. |
+| `pnpm golden:shots:check` | Takes the shots again and compares them with the saved ones (exit 1 if a room moved too many pixels; the new shot and a red diff image are kept in a temp folder that is printed). Options: `--floor=1,3`, `--no-build`, `--threshold=0.003`, `--tolerance=24`. |
+| `pnpm typecheck` / `pnpm lint` | `tsc --noEmit` and `biome check`. |
+| `pnpm test:minic`, `test:floor1`, `test:floor2`, `test:floor3`, `test:editor` | The old runners, directly with `node`, unchanged. |
+
+Old runners under Vitest (`test/legacy/*.test.ts`): each starts the old script in a child process and checks the real
+exit code and what it prints. `minic.test.js` and `editor-enter.test.js` exit 0 even when a check fails (they only print
+`FAIL ...` / `BAD ...`), so the wrappers also fail on those lines. Expected counts: minic at least 61 checks and 0 failed
+(a floor, because the string work adds checks), Floor 1 seven levels, Floor 2 20 good lines, Floor 3
+`80 PCs - starters fail 480 - answers pass 480 - near-misses fail 1280 - other PCs' numbers fail 3226`, editor 45/45.
+
+## What `floorN.json` holds
+
+Per floor: `floor` (number, store prefix, title, order of room ids), `storage` (every localStorage key the floor's code
+reads or writes, found by scanning `src/`, plus the keys kept when a PC starts fresh), `pcs` (Floor 3: `roomData(seed)`
+for each recorded seed), and `rooms` in play order. Each room has `file, id, codeVersion, saveKey, stars, bonus, label,
+ambience, fn` and `instances`:
+
+- Floor 1 and Floor 2 rooms 1-5: one instance `default`. Floor 2 room 6 has three instead: `every=3`, `every=4`,
+  `every=5` (the cuckoo number). Floor 3: one instance per seed, 80 seeds (`1 + k*7919`, k = 0..79) for each of rooms
+  1-6, so 480 instances.
+- An instance has `params`, `text` (`teacherOff` and `teacherOn`, each `zh` and `en`: title, concept, story, note, task,
+  call), `teacherInvariant` (calls, fn, hints, starter and answer are the same in both modes), `calls`, `fn`, `hints`,
+  `starter`, `answer` (as arrays of lines) and `verdicts`.
+- A verdict is one program run through the room's **real** `run(api, room)`: `outcome` (`solved`, `notYet`, `problem`,
+  `error`), `problem` (where, line, zh, en, gcc text), `warnings`, `mainPrinted`, and `events`: every `api.*` call
+  (`call`, `capture`, `callMain`, `printed`, `line`, `sound`, `solved`, `notYet`, with arguments, in order), every
+  `room.*` call on the stub room, and every `audio.*` cue of the mocked music module.
+- Programs run: the starter, the answer, the near-misses of `test/floor2.test.js` and `test/floor3.test.js`
+  (`origin: legacy-near-miss`), more near-misses added here so every "not yet" message of every room is reached
+  (`origin: near-miss`; Floor 1 had none), and two pipeline cases per floor on the first instance (required function
+  renamed, missing semicolon).
+
+Counts: Floor 1 48 verdicts, Floor 2 61, Floor 3 2892 (480 starters not solved, 480 answers solved, 1280 legacy
+near-misses fail, same as the old runner). Teacher mode changes only `note`: Floor 2 room 6 and Floor 3 rooms 2-6.
+Sizes: `floor1.json` 74,446 bytes, `floor2.json` 96,953, `floor3.json` 6,063,843; `shots/` 19 PNGs, 8.2 MB. The files are
+canonical JSON (sorted keys, short arrays inline), so a change shows as a few lines in `git diff`.
+
+## How it works, and how to point it at the new code
+
+- `scripts/golden/plans.ts` is the **adapter to today's code**: where each floor's room modules are, in play order, the
+  per-instance hash and localStorage, and the near-miss lists. After a port this is the file to retarget.
+- `scripts/golden/harness.ts` replicates `src/main.js` `run()` (compile, warnings, "the function must exist", the
+  student's own `main`, then `room.run`) with the recording api and the stub room. When the engine core moves out of
+  `main.js` (step 1), point it at the engine's real runner so the record keeps testing the code that ships.
+- `scripts/golden/capture.ts` imports each room module in jsdom. Today's rooms read `location.hash` and `localStorage`
+  when they are imported and keep the result in module constants, so every instance is a fresh import
+  (`?golden=<tag>` makes Vite evaluate the module again while its imports stay shared). Only `src/three/kit.js`'s `wait`
+  (instant), `src/sound.js` (recorder) and `src/levels/floor3/music.js` (recorder) are mocked, and a canvas 2D stub
+  stands in for jsdom (`scripts/golden/setup.ts`). `import.meta.glob`, `?url` and `?raw` need no stubs under Vitest.
+- `scripts/golden/storage-scan.ts` finds the keys by reading the source (key names only, no file or line numbers, so a
+  moved file does not change the record).
+- `scripts/golden/serialize.ts` writes the canonical JSON and does the keyed diff (arrays of objects are matched by
+  `file` or `key`, so a missing room is reported as missing, not as 100 shifted lines).
+
+## What had to be pinned (non-determinism in today's code)
+
+- `floorSeed()` in `src/levels/floor3/data.js` falls back to `Math.random()` when there is no `#seed=N` and no saved
+  seed. The recorder always uses `#seed=N`.
+- Floor 2 room 6 picks its cuckoo number with `Math.random()` when `escape2b.cuckooEvery` is not saved. The recorder
+  saves 3, 4 or 5 before importing the room.
+- `Math.random`, `performance.now`, `Date.now` are also used by the build and animation code (`hall.js`, `workshop.js`,
+  rooms 3, 5 and 6, `light.js`, `stage.js`, `sound.js`), but never on a path that `run()` takes, so the JSON does not
+  depend on them. Recording twice gives byte-identical files (checked, and `golden:record` checks it every time).
+- Screenshots: the page itself has two clock-driven things that would land on some rooms and not on others: the power
+  flicker (`stage.nextFlicker = 6`, a quick dip of the whole room) and the "drag to look around" hint (gone after 6 s).
+  `shots.ts` switches the flicker off through the QA hook `__THREE_GAME_TEST_HOOKS__.stage()`, waits for the hint to be
+  gone, pins `Math.random` with a fixed generator, pins Floor 3 with `#seed=1`, and pins the Floor 2 cuckoo number to 4.
+  Without that, Floor 3 rooms 2 and 3 differed by 2-4% of the pixels between runs; with it, repeated runs differ by at
+  most 0.07% (pixels that moved by more than 24/255).
+
+## Limits of this record
+
+- It does not cover `build(stage)`: the 3D room, the clue spots and what they say when clicked, the number rows, the
+  camera moves. The stub room records which of those the room's `run()` asks for (`room.press`, `room.open`, ...), and
+  the screenshots show the room at rest. Clue-spot text is not in the JSON.
+- The pipeline in `harness.ts` is a copy of `main.js` `run()`, not `main.js` itself. If `main.js` changes, update both.
+- The screenshots depend on the machine: they were taken with Google Chrome 158 (headless, `channel: 'chrome'`) on an
+  Apple M1 Pro (ANGLE Metal). Another GPU or driver moves edge pixels; raise `--tolerance` if so. The game also drops to
+  low quality by itself on a slow PC (`stage.lowQuality` after a few seconds of slow frames), which changes how a room
+  looks; run the shots on a PC that keeps full quality.
+- Floor 2's ghost shows itself 3-6 s after you enter a room, and the shots are taken 2.5 s after entering, so no ghost
+  is in them. If the wait is made longer, a ghost may be.
+- Near-misses are a fixed list. A port that handles a wrong answer in a new way is caught only if one of the listed
+  wrong answers reaches it.
