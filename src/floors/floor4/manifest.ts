@@ -18,6 +18,8 @@ import { room4 } from './rooms/room4.logic.ts';
 import { room4Scene } from './rooms/room4.scene.ts';
 import { room5 } from './rooms/room5.logic.ts';
 import { room5Scene } from './rooms/room5.scene.ts';
+import { room6 } from './rooms/room6.logic.ts';
+import { room6Scene } from './rooms/room6.scene.ts';
 
 /* every room GLB of the floor, inlined into the single HTML file by the build */
 const models = import.meta.glob<string>('./models/*.glb', { eager: true, query: '?url', import: 'default' });
@@ -28,6 +30,7 @@ const rooms: ContractRoom<Floor4Data>[] = [
     { kind: 'contract', logic: room3, scene: withResult(3, room3Scene), ambience: 'station' },
     { kind: 'contract', logic: room4, scene: withResult(4, room4Scene), ambience: 'station' },
     { kind: 'contract', logic: room5, scene: withResult(5, room5Scene), ambience: 'station' },
+    { kind: 'contract', logic: room6, scene: withResult(6, room6Scene), ambience: 'station' },
 ];
 
 export const floor4: FloorManifest<Floor4Data> = {
