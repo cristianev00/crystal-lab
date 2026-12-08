@@ -1,0 +1,23 @@
+{
+    "compilerOptions": {
+        "target": "ES2023",
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "types": ["node"],
+
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "resolveJsonModule": true,
+        "allowImportingTsExtensions": true,
+
+        /* The game code is still plain JavaScript. It is part of the program so TypeScript files can import it and
+           get its shapes, but it is not checked until each file is ported (the architecture's step 2 and 3). */
+        "allowJs": true,
+        "checkJs": false
+    },
+    "include": ["src", "test", "scripts", "vitest.config.ts", "playwright.config.ts"]
+}

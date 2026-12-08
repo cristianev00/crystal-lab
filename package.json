@@ -6,13 +6,22 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node test/minic.test.js",
     "build:floor2": "VITE_FLOOR=2 vite build --outDir dist-floor2",
     "dev:floor2": "VITE_FLOOR=2 vite",
-    "test:floor2": "node test/floor2.test.js",
     "build:floor3": "VITE_FLOOR=3 vite build --outDir dist-floor3",
     "dev:floor3": "VITE_FLOOR=3 vite",
-    "test:floor3": "node test/floor3.test.js"
+    "test": "vitest run",
+    "test:legacy": "vitest run --project unit",
+    "test:minic": "node test/minic.test.js",
+    "test:floor1": "node test/answers.test.js",
+    "test:floor2": "node test/floor2.test.js",
+    "test:floor3": "node test/floor3.test.js",
+    "test:editor": "node test/editor-enter.test.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "golden:record": "GOLDEN_MODE=record vitest run --project golden",
+    "golden:check": "vitest run --project golden",
+    "golden:shots": "tsx scripts/golden/shots.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
