@@ -110,9 +110,9 @@ const marks = StateField.define<DecorationSet>({
     provide: (f) => EditorView.decorations.from(f),
 });
 
-/* Screens shorter than the 1366x768 lab screens (the 1280x720 projector) get a narrower editor, so long lines wrap
+/* Screens up to 800 px tall (the 1366x768 lab screens, the 1280x720 projector) get a narrower editor, so long lines wrap
    there instead of being cut at the right edge. The same query as the short-screen block in src/style.css. */
-export const SHORT_SCREEN = '(max-height: 760px) and (min-height: 641px) and (min-width: 1101px)';
+export const SHORT_SCREEN = '(max-height: 800px) and (min-height: 641px) and (min-width: 1101px)';
 const wrapping = new Compartment();
 const shortScreen = (): MediaQueryList | null =>
     typeof matchMedia === 'function' ? matchMedia(SHORT_SCREEN) : null; /* (no matchMedia in the Node tests) */

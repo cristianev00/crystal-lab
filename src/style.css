@@ -264,15 +264,15 @@ small, .en { font-family: var(--mono); color: var(--mid); }
 .look-hint span { display: block; font-size: 10px; opacity: 0.7; }
 .look-hint.gone { opacity: 0; }
 
-/* ---------------------------------------------------------------- short screens: the 1280x720 projector
+/* ---------------------------------------------------------------- short screens: 1366x768 lab, 1280x720 projector
 
-   Everything for a room still fits on one screen. Only screens shorter than the 1366x768 lab screens get this
-   (the lab screens and their golden screenshots are untouched): the room window gives width to the editor and is
+   Everything for a room still fits on one screen. Screens up to 800 px tall get this (the 1366x768 lab screens
+   included: with the full-size layout their TASK box was cut off): the room window gives width to the editor and is
    2:1, so it is shorter and the TASK box gets the height back; spacing and type are a step tighter (Chinese stays
    first and larger, English quieter); long code lines wrap
    (src/ui/editor.ts switches CodeMirror's line wrapping on with the same query). Keep the query in step with
    SHORT_SCREEN in src/ui/editor.ts. */
-@media (max-height: 760px) and (min-height: 641px) and (min-width: 1101px) {
+@media (max-height: 800px) and (min-height: 641px) and (min-width: 1101px) {
     body { font-size: 13px; line-height: 1.35; }
     .top { padding: 4px 18px; gap: 18px; }
     .brand .zh { font-size: 15px; }
