@@ -102,6 +102,7 @@ const FLOOR1_ROWS: Row[] = [
         'year % 4 == 0 && year % 100 != 0',
     ],
     ['level5.js', 'tests multiples of 3', 'year % 4 == 0', 'year % 3 == 0'],
+    ['level5.js', 'says every year is a leap year', '(year % 4 == 0 && year % 100 != 0) || year % 400 == 0', '1'],
     ['level6.js', 'lower case b', "return 'B';", "return 'b';"],
     ['level6.js', 'forgets button 2', "    case 2:\n        return '2';\n", ''],
     ['level6.js', 'no default', "    default:\n        return '?';\n", ''],
@@ -139,6 +140,8 @@ const FLOOR2_EXTRA: Row[] = [
     ['room3.js', 'replaces the total instead of adding', 'total = total + i', 'total = i'],
     ['room4.js', 'one lantern too many', 'i <= n', 'i <= n + 1'],
     ['room4.js', 'counts backwards', 'for (i = 1; i <= n; i++)', 'for (i = n; i >= 1; i--)'],
+    ['room4.js', 'lights far too many lamps', 'i <= n', 'i <= n + 20'],
+    ['room4.js', 'prints nothing', raw`printf("%d\n", i);`, ''],
     ['room5.js', 'the crank never turns', 'while (height < hook)', 'while (height > hook)'],
     ['room5.js', 'one turn too few', 'height < hook', 'height < hook / 2'],
 ];
@@ -180,6 +183,7 @@ const floor2: FloorPlan = {
                 mk('counts minutes that are not multiples', `m % ${every} != 0`),
                 mk('divides instead of remainder', `m / ${every} == 0`),
                 mk('counts every minute', 'm % 1 == 0', 'near-miss'),
+                mk('counts every minute of a short day', `m % ${every} == 0 || minutes < 3`, 'near-miss'),
             );
             for (const other of EVERY.filter((j) => j !== every))
                 out.push(mk(`uses ${other} minutes instead`, `m % ${other} == 0`, 'near-miss'));
@@ -219,6 +223,16 @@ const FLOOR3_EXTRA: Row[] = [
     ['room4.js', 'replaces on every pipe', 'i != $ && pipes[i] > tallest', 'i != $'],
     ['room5.js', 'counts one too many', 'int i, count = 0;', 'int i, count = 1;'],
 ];
+
+/* Added only to reach parts of run() that no other near-miss reaches (found with `pnpm golden:coverage`). One seed in five
+   is enough, so they do not make floor3.json much bigger. */
+const FLOOR3_COVERAGE: Row[] = [
+    ['room2.js', 'starts one pin early', 'i = $;', 'i = $ - 1;'],
+    ['room5.js', 'counts every sour bell twice', 'count++;', 'count += 2;'],
+    ['room6.js', 'main sings nothing', 'sing(programme, 5);', ''],
+    ['room6.js', 'main sings only four acts', 'sing(programme, 5);', 'sing(programme, 4);'],
+];
+const sampled = (seed: number): boolean => ((seed - 1) / 7919) % 5 === 0;
 
 const hiddenOf = (file: string, seed: number): string | null => {
     const D = roomData(seed);
@@ -267,7 +281,11 @@ const floor3: FloorPlan = {
                     replace: fillAll(replace),
                     all: true,
                 }));
-        const out = [...make(FLOOR3_LEGACY, 'legacy-near-miss'), ...make(FLOOR3_EXTRA, 'near-miss')];
+        const out = [
+            ...make(FLOOR3_LEGACY, 'legacy-near-miss'),
+            ...make(FLOOR3_EXTRA, 'near-miss'),
+            ...(sampled(seed) ? make(FLOOR3_COVERAGE, 'near-miss') : []),
+        ];
         if (file === 'room6.js') {
             const programme = roomData(seed).room6.programme;
             const braces = (items: number[]): string => `{${items.join(', ')}}`;
