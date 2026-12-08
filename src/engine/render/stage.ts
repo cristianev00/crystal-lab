@@ -103,12 +103,13 @@ const VignetteShader = {
    went down to 0.75), then the room itself, which scales with the pixel count. Bloom and shadows are off too; the
    grade pass stays (about 1 ms there, and it carries the mood). While the low tier is on, the frames are watched
    again (the budget is p95 <= 33 ms): when more than LOW.slowShare of them miss 30 fps, the resolution steps down
-   once more (0.75 -> 0.6 -> 0.5), never up. */
+   once more (0.75 -> 0.6), never up. Not below 0.6: at 0.5 small clue text in the rooms (Floor 2 room 5's sign)
+   can no longer be read. */
 export const LOW = {
     onBelowFps: 24,
     slowFrame: 1 / 30 + 0.003,
     slowShare: 0.05,
-    ratios: [0.75, 0.6, 0.5] as const,
+    ratios: [0.75, 0.6] as const,
     watch: 3,
 };
 
