@@ -107,6 +107,7 @@ export function fx(stage: Stage): Fx {
     const lean = { k: 0 };
     const spring = { x: 0, v: 0 };
     let last = performance.now();
+    let slow = 0;
     let t = Math.random() * 100;
     const prev = s.scene.onBeforeRender;
     s.scene.onBeforeRender = (...args: unknown[]) => {
@@ -114,8 +115,17 @@ export function fx(stage: Stage): Fx {
         const cam = stage.camera;
         if (!cam) return;
         const now = performance.now();
-        const dt = Math.min(0.05, (now - last) / 1000);
+        const gap = (now - last) / 1000;
+        const dt = Math.min(0.05, gap);
         last = now;
+        /* a very slow PC: the engine's low-tier watch skips frames over 0.25 s (it takes them for a paused tab), so a
+           machine that slow never gets the low tier. Floor 4's atmosphere costs a little more; here, six frames in a
+           row under 15 fps while the page is visible switch the low tier on too (the same switch the engine uses, whose
+           own threshold is 24 fps). */
+        if (!stage.lowQuality && !document.hidden) {
+            slow = gap > 0.066 && gap < 2 ? slow + 1 : 0;
+            if (slow >= 6) (stage as unknown as { setLowQuality?: () => void }).setLowQuality?.();
+        }
         t += dt;
         /* the spring of the flinch (stiff, underdamped: a jolt that settles) */
         spring.v += (-spring.x * 260 - spring.v * 16) * dt;
