@@ -2,14 +2,22 @@
 # The real device: steel shelves of luggage behind a counter; three pieces carry manila luggage labels whose letters
 # are handwritten cells (display.lab0 .. lab2, 8 cells, '#' is an ink blot). When the repair is right the blots fade
 # and the labels read clearly. The clue: the clerk's note on the counter, half under the base of the lit desk lamp
-# (clue.note; pickable.desklamp moves the lamp aside). Moving parts: the school bag on the top shelf (part.schoolbag,
-# slides down when solved) and the suitcase that falls in the fright (part.suitcase).
+# (clue.note; pickable.desklamp moves the lamp aside). Moving parts: the desk lamp (slides aside), the school bag on
+# the top shelf (part.schoolbag, slides down when solved) and the suitcase that falls in the fright (part.suitcase).
+#
+# Nothing a part leaves behind: the Cycles bake treats every object as a fixed occluder, so a part the game moves would
+# print its shadow (and a black footprint where it stands) into the lightmap of whatever it stands on, and the print stays
+# when the part leaves. These three parts therefore cast no shadow and block no bounced light (no_baked_shadow); they are
+# still baked themselves. The lamp's warm pool on the counter stays: it is the lamp's own light, a spot that does what
+# the shade did (shade_as_spot). Its bulb hangs from the lamp node so it travels with the lamp (hang_from).
 import math
+
+import bpy
 
 import kit
 import props
 from kit import FONT_EN, FONT_ZH, Parts
-from lib.geo import bbox, cylinder, lathe
+from lib.geo import T, bbox, cylinder, lathe
 from lib.lettering import Line, quad
 from lib.markers import marker
 
@@ -19,10 +27,44 @@ SH_X0, SH_X1, SH_D = -4.3, 2.3, 0.55
 LEVELS = (0.12, 0.6, 1.08, 1.56, 2.04)
 COUNTER_Z = -2.6                              # the counter's front face
 LAMP = (0.85, -2.92)                          # the desk lamp on the counter (x, z)
+LAMP_TURN = 0.5                               # turned about the vertical by this much (rad)
+SHADE_TILT = 0.45                             # props.desk_lamp tilts the shade forward by this much (rad)
+SHADE_CUT = math.radians(150.0)               # the shade's opening seen from the bulb: a cone this wide (full angle)
 
 
 def shelf_top(i):
     return LEVELS[i] + 0.0125
+
+
+def no_baked_shadow(*objs):
+    """Parts the game moves must leave nothing in the lightmaps: no shadow, no blocked bounce light (they are still
+    baked themselves, so they are lit like everything else)."""
+    for o in objs:
+        o.visible_shadow = False
+        o.visible_diffuse = False
+
+
+def hang_from(child, parent):
+    """Parent child to parent without moving it: in the GLB it becomes the parent's child node, so the game moving
+    the parent (the lamp slides aside) takes it along."""
+    bpy.context.view_layer.update()
+    child.parent = parent
+    child.matrix_parent_inverse = parent.matrix_world.inverted()
+
+
+def shade_as_spot(light_name, turn=LAMP_TURN, tilt=SHADE_TILT, cut=SHADE_CUT, blend=0.3):
+    """props.desk_lamp bakes its warm light as a point light inside the shade, and the shade used to block what went up
+    and sideways. The lamp now casts no shadow (no_baked_shadow), so the shade's cut-off is a spot instead: same power,
+    same place, a cone that opens down and forward like the shade (tilted forward by `tilt`, turned by `turn`)."""
+    ob = bpy.data.objects[light_name]
+    ob.data.type = "SPOT"
+    ld = bpy.data.lights[ob.data.name]
+    ld.spot_size = cut
+    ld.spot_blend = blend
+    aim = T(math.sin(turn) * math.sin(tilt), -math.cos(tilt), math.cos(turn) * math.sin(tilt))   # game axes: forward is +z
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = aim.to_track_quat("-Z", "Y")
+    return ob
 
 
 def luggage(K):
@@ -83,11 +125,14 @@ def luggage(K):
     bag = [bbox("schoolbag_body", (0.3, 0.34, 0.13), (-1.2, shelf_top(4) + 0.17, zf - 0.12), K.leather_red, 0.04, 3),
            bbox("schoolbag_flap", (0.28, 0.16, 0.02), (-1.2, shelf_top(4) + 0.25, zf - 0.05), K.leather_red, 0.015, 2),
            bbox("schoolbag_buckle", (0.04, 0.03, 0.01), (-1.2, shelf_top(4) + 0.18, zf - 0.039), K.brass, 0.004, 1)]
-    P.dynamic.append(props.merged(bag, "schoolbag"))
+    schoolbag = props.merged(bag, "schoolbag")
+    P.dynamic.append(schoolbag)
     props.part("schoolbag", "schoolbag", (-1.2, shelf_top(4), zf - 0.12), slide_to=[-1.2, 1.02, COUNTER_Z - 0.3])
     fall = props.suitcase(K, "suitcase_fall", 0.25, shelf_top(4), zf - 0.2, 0.6, 0.4, 0.2, K.leather, standing=False)
-    P.dynamic.append(props.merged(fall, "suitcase_fall"))
+    suitcase_fall = props.merged(fall, "suitcase_fall")
+    P.dynamic.append(suitcase_fall)
     props.part("suitcase", "suitcase_fall", (0.25, shelf_top(4), zf - 0.2), fall_to=[0.25, 0.0, Z0 + 1.2])
+    no_baked_shadow(schoolbag, suitcase_fall)       # both leave the top shelf: no footprint on it, no shadow on the wall
     return P
 
 
@@ -109,7 +154,12 @@ def counter_top_things(K):
     ]
     # the desk lamp (lit, warm; moves aside when clicked) and the clerk's note half under its base
     lx, lz = LAMP
-    P += props.desk_lamp(K, "desklamp", lx, y, lz, rot_y=0.5, watts=45.0, dynamic=True)
+    lamp = props.desk_lamp(K, "desklamp", lx, y, lz, rot_y=LAMP_TURN, watts=45.0, dynamic=True)
+    body, bulb = lamp.dynamic[0], lamp.unbaked[0]
+    no_baked_shadow(body)                           # the lamp slides aside: no footprint, no shadow stays on the counter
+    shade_as_spot("bake_desklamp")                  # its warm pool on the counter stays
+    hang_from(bulb, body)                           # the glowing bulb goes with the lamp
+    P += lamp
     marker("pickable", "desklamp", (lx, y + 0.2, lz), node="desklamp", w=0.25, h=0.45, move_to=[lx + 0.35, y, lz - 0.05])
     marker("lamp", "desk", (lx, y + 0.34, lz + 0.2), mesh="desklamp_bulb", flicker=0, state="on", kind="bulb", w=0.1)
     note = (lx - 0.02, y + 0.0015, lz + 0.07)           # a corner sticks out in front of the base
