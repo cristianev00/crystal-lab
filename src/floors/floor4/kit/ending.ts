@@ -29,13 +29,19 @@ const CSS = `
 .f4-ending { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
   background: rgba(0, 0, 0, 0); transition: background 1.6s; cursor: pointer; }
 .f4-ending.on { background: rgba(0, 0, 0, 0.35); }
-.f4-ending .card { max-width: min(560px, 84%); padding: 14px 20px; background: rgba(8, 9, 9, 0.92); color: #eceae2;
-  border: 1px solid #4a4a44; box-shadow: 3px 3px 0 #000; }
-.f4-ending p { margin: 0 0 10px; font: 600 16px/1.35 system-ui, sans-serif; opacity: 0; transform: translateY(4px);
+.f4-ending .card { max-width: min(560px, 90%); max-height: calc(100% - 16px); overflow: auto; padding: 10px 16px;
+  background: rgba(8, 9, 9, 0.92); color: #eceae2; border: 1px solid #4a4a44; box-shadow: 3px 3px 0 #000; }
+.f4-ending p { margin: 0 0 6px; font: 600 14px/1.3 system-ui, sans-serif; opacity: 0; transform: translateY(4px);
   transition: opacity 0.9s, transform 0.9s; }
 .f4-ending p.on { opacity: 1; transform: none; }
-.f4-ending p span { display: block; font: 400 12px/1.4 var(--mono, monospace); color: #a9a69b; margin-top: 2px; }
-.f4-ending p.last { margin: 14px 0 0; font-size: 20px; letter-spacing: 1px; }
+.f4-ending p span { display: block; font: 400 11px/1.3 var(--mono, monospace); color: #a9a69b; margin-top: 1px; }
+.f4-ending p.last { margin: 8px 0 0; font-size: 17px; letter-spacing: 1px; }
+@media (min-height: 801px) {
+  .f4-ending .card { padding: 16px 22px; }
+  .f4-ending p { margin-bottom: 10px; font-size: 16px; }
+  .f4-ending p span { font-size: 12px; }
+  .f4-ending p.last { font-size: 20px; }
+}
 `;
 
 export interface Ending {
