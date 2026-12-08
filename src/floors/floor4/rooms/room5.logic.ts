@@ -17,8 +17,7 @@ void copy_from(char dst[], char src[])
     while (src[i] != '\\0')
     {
         dst[j] = src[i];
-        i++;
-        j++;
+        i++; j++;
     }
 ${end}
 }
@@ -30,8 +29,7 @@ int main(void)
     copy_from(sign, ticket);
     printf("%s\\n", sign);
     return 0;
-}
-`;
+}`;
 
 export const room5: RoomLogic<Floor4Data> = {
     id: 5,

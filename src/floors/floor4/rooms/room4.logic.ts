@@ -23,8 +23,7 @@ int main(void)
     int n = repair(label);
     printf("%s %d\\n", label, n);
     return 0;
-}
-`;
+}`;
 
 export const room4: RoomLogic<Floor4Data> = {
     id: 4,
