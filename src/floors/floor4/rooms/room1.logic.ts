@@ -56,8 +56,8 @@ export const room1: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: "'0' 是数字零，它也是一个字符，会显示出来。字符串的终点要写成 '\\0'（反斜杠加 0）。main 里那串字自带的 '\\0' 在整排牌子最后（旧牌子后面），新站名的终点要你放在 s[n]。",
-                en: "'0' is the digit zero: it is a character too, and it shows. The stop of a string is written '\\0' (backslash, then 0). The \"…\" in main ends with its own '\\0' after the old flaps; the new name needs its stop at s[n].",
+                zh: "'0' 是数字零，它也是一个字符，会显示出来。字符串的终点要写成 '\\0'（反斜杠加 0）。main 里那串字自带的 '\\0' 在旧牌子后面，新站名的终点要你放在 s[n]。",
+                en: "'0' is the digit zero: it is a character too, and it shows. The stop of a string is written '\\0' (backslash, then 0). The \"…\" in main has its own '\\0' after the old flaps; the new name's stop goes at s[n].",
             },
             { zh: "写：<code>s[n] = '\\0';</code>", en: "Write: <code>s[n] = '\\0';</code>" },
         ];
