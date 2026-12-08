@@ -11,7 +11,7 @@
     "build:floor3": "VITE_FLOOR=3 vite build --outDir dist-floor3",
     "dev:floor3": "VITE_FLOOR=3 vite",
     "test": "vitest run",
-    "test:legacy": "vitest run --project unit",
+    "test:unit": "vitest run --project unit",
     "test:minic": "node test/minic.test.js",
     "test:floor1": "node test/answers.test.js",
     "test:floor2": "node test/floor2.test.js",
@@ -19,9 +19,10 @@
     "test:editor": "node test/editor-enter.test.js",
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
-    "golden:record": "GOLDEN_MODE=record vitest run --project golden",
-    "golden:check": "vitest run --project golden",
-    "golden:shots": "tsx scripts/golden/shots.ts"
+    "golden:record": "GOLDEN_MODE=record vitest run --project golden --reporter=verbose",
+    "golden:check": "vitest run --project golden --reporter=verbose",
+    "golden:shots": "tsx scripts/golden/shots.ts",
+    "golden:shots:check": "tsx scripts/golden/shots.ts --check"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -41,6 +42,7 @@
     "@gltf-transform/cli": "^4.5.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
     "jsdom": "^31.0.1",
     "pngjs": "^7.0.0",
     "tsx": "^4.23.15",

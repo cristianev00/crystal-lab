@@ -18,7 +18,7 @@ export default defineConfig({
                     name: 'unit',
                     environment: 'node',
                     include: ['test/**/*.test.{ts,js}'],
-                    exclude: [...configDefaults.exclude, ...LEGACY_RUNNERS],
+                    exclude: [...configDefaults.exclude, ...LEGACY_RUNNERS, 'test/e2e/**'],
                     testTimeout: 60_000,
                 },
             },
