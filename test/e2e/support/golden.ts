@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CUCKOO_EVERY, FLOOR3_SEED, FLOORS, type FloorNumber, ROOT } from './floors';
+import { CUCKOO_EVERY, FLOOR3_SEED, type FloorNumber, ROOT } from './floors';
 
 /* The answers, starters and titles the tests type and expect come from the golden record (test/golden/floorN.json), not
    from the game's source: the record is what every refactor must keep identical (`pnpm golden:check`), so it stays
@@ -43,7 +43,7 @@ export interface Floor3Data {
 }
 
 interface GoldenFloor {
-    floor: { done: { zh: string; en: string } };
+    floor: { done: { zh: string; en: string }; title: { zh: string; en: string } };
     pcs?: Record<string, Floor3Data>;
     rooms: GoldenRoom[];
 }
@@ -77,6 +77,8 @@ export interface RoomPlan {
 
 export interface FloorPlan {
     number: FloorNumber;
+    /** the floor's name, in the header and in the browser tab */
+    title: { zh: string; en: string };
     rooms: RoomPlan[];
     /** the text of the last room's disabled button, once the floor is done */
     done: { zh: string; en: string };
@@ -131,8 +133,15 @@ export function planFor(floor: FloorNumber): FloorPlan {
     });
     const pc = floor === 3 ? (golden.pcs?.[String(FLOOR3_SEED)] ?? null) : null;
     if (floor === 3 && !pc) throw new Error(`floor3.json has no PC for seed ${FLOOR3_SEED}`);
-    return { number: floor, rooms, done: golden.floor.done, pc };
+    return { number: floor, title: golden.floor.title, rooms, done: golden.floor.done, pc };
 }
 
-/** The constant the building scripts use to find the floors, re-exported so a spec needs one import. */
-export { FLOORS };
+/** The text of a hint as the page shows it: the game writes hints as HTML (<code>, &lt;), the page shows the text. */
+export function htmlText(html: string): string {
+    return html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&');
+}

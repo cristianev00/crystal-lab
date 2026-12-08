@@ -98,6 +98,11 @@ export class Game {
 
     /* ------------------------------------------------------------------ opening */
 
+    /** From Floor 3 on, the second hint costs a star and a room earns the stars it has left. */
+    get chargesStars(): boolean {
+        return this.floor.number >= 3;
+    }
+
     /** The URL a student types for this floor. */
     get url(): string {
         return `${this.origin}/${this.floor.hash}`;
@@ -155,6 +160,9 @@ export class Game {
     async expectRoomShown(index: number, code?: string): Promise<void> {
         const room = this.plan.rooms[index];
         await expect(this.page.locator('#task h1'), `the title of room ${room.id}`).toHaveText(room.title.zh);
+        await expect(this.page.locator('#task .stars'), `the difficulty stars of room ${room.id}`).toHaveText(
+            '★'.repeat(room.stars) + '☆'.repeat(4 - room.stars),
+        );
         await expect(this.lock(index), `room ${room.id}'s lock is the current one`).toHaveClass(/\bactive\b/);
         await expect
             .poll(() => this.editorText(), { message: `the editor of room ${room.id}` })
@@ -351,6 +359,21 @@ export class Game {
     }
 
     /* ------------------------------------------------------------------ the checks every test ends with */
+
+    /**
+     * A floor is one self-contained index.html (it opens by double-click, offline, from a USB stick): the page asks for
+     * itself and nothing else, not even a second file from the same server. (Chrome's own request for /favicon.ico is
+     * the one exception; data: and blob: URLs are inside the page.)
+     */
+    expectSelfContained(): void {
+        const outside: string[] = [];
+        for (const url of this.requests) {
+            if (url.startsWith('data:') || url.startsWith('blob:')) continue;
+            if (!url.startsWith(`${this.origin}/`)) outside.push(url);
+            else if (!['/', '/favicon.ico'].includes(new URL(url).pathname)) outside.push(url);
+        }
+        expect(outside, 'requests other than the page itself').toEqual([]);
+    }
 
     get problems(): string[] {
         return [...this.consoleErrors, ...this.pageErrors, ...this.badResponses, ...this.unexpectedDialogs];
