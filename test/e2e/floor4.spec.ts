@@ -1,8 +1,9 @@
 import { PASSWORDS } from '../../src/floors/floor4/data.ts';
-import { clueText } from '../../src/floors/floor4/kit/notebook.ts';
+import { clueText, resultsLine } from '../../src/floors/floor4/kit/notebook.ts';
 import { charList } from '../../src/floors/floor4/strings.ts';
 import { DATA, expect, LOGIC, test } from './support/floor4';
 import { playFloor } from './support/flows';
+import type { Game } from './support/game';
 import { htmlText } from './support/golden';
 
 /* Floor 4 (末班车 The last train, strings) in student mode (no #teacher), played in a real Chrome against the single
@@ -78,29 +79,29 @@ test('the second hint costs a star: "no" keeps it free, "yes" spends it', async 
 
 test('a clue found in a room is written into the notebook, room by room, and kept', async ({ game }) => {
     /* the lines the rooms' own clue spots send (kit/notebook.ts), with this PC's numbers; sent as the same event, so this
-       does not test 3D picking */
-    const rateCard = clueText(2, DATA) as { zh: string; en: string };
-    const scratch = clueText(3, DATA) as { zh: string; en: string };
-    expect(rateCard.zh).toContain(`¥${DATA.room2.price}`);
+       does not test 3D picking. Only room 5 (the pillar notice) and the bonus room (the codebook) still hide a value. */
+    const notice = clueText(5, DATA) as { zh: string; en: string };
+    const codebook = resultsLine(DATA, []);
+    expect(notice.zh).toContain(`前 ${DATA.room5.k} 个字符`);
 
     await game.open();
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await expect(game.cluebook).toHaveText('');
-    await game.clueFound(rateCard);
+    await game.clueFound(notice);
     await expect(game.cluebook).toHaveClass(/\bon\b/);
-    await expect(game.cluebook).toContainText(rateCard.zh);
-    await expect(game.cluebook).toContainText(rateCard.en);
+    await expect(game.cluebook).toContainText(notice.zh);
+    await expect(game.cluebook).toContainText(notice.en);
 
-    await game.jumpTo(2);
+    await game.jumpTo(5);
     await expect(game.cluebook).toHaveText('');
-    await game.clueFound(scratch);
-    await expect(game.cluebook).toContainText(scratch.zh);
+    await game.clueFound(codebook);
+    await expect(game.cluebook).toContainText(codebook.zh);
 
     await game.reload();
-    await game.jumpTo(1);
-    await expect(game.cluebook).toContainText(rateCard.en);
-    await game.jumpTo(2);
-    await expect(game.cluebook).toContainText(scratch.en);
+    await game.jumpTo(4);
+    await expect(game.cluebook).toContainText(notice.en);
+    await game.jumpTo(5);
+    await expect(game.cluebook).toContainText(codebook.en);
     game.expectNoProblems();
 });
 
@@ -191,4 +192,81 @@ test('Esc skips the finale straight to the ending card, with FELIX on the gate',
         });
     await expect.poll(async () => (await gate())?.pw, { message: 'FELIX on the gate' }).toBe('FELIX');
     expect((await gate())?.gateOpen, 'the gate is open').toBe(1);
+});
+
+test('rooms 2-4 are solvable from the task box alone: no clue opened, the notebook stays empty', async ({
+    game,
+    plan,
+}) => {
+    await game.open();
+    for (const index of [1, 2, 3]) {
+        const room = plan.rooms[index];
+        await game.jumpTo(index);
+        /* the value this PC needs is in the task box itself (rooms 2-4 hide nothing) */
+        const value = [String(DATA.room2.price), `'${DATA.room3.code}'`, `'${DATA.room4.fix}'`][index - 1] as string;
+        await expect(game.page.locator('#task'), `room ${room.id}'s task box names the value`).toContainText(value);
+        await game.setCode(room.answer);
+        const verdict = await game.run();
+        expect(verdict.kind, `${room.title.en}: ${verdict.text}`).toBe('solved');
+    }
+    expect(await game.stored('found'), 'no clue was found on the way').toBeNull();
+    game.expectNoProblems();
+});
+
+/* The 惊吓 switch. The scares' director (kit/dread.ts) is driven fast (its QA warp) and the pointer rests on the scene,
+   so with the switch on frights come within seconds; with it off, none may come and Felix never shows. */
+async function scareRun(game: Game, seconds: number, off: boolean) {
+    const page = game.page;
+    const seen: { room: number; log: { id: string }[]; felix: number }[] = [];
+    await game.open();
+    if (off) {
+        /* the header's switch, as a teacher turns it off */
+        await page.locator('#scares').click();
+        await expect(page.locator('#scares')).toContainText('关');
+        expect(await page.evaluate(() => localStorage.getItem('escape4.scares'))).toBe('off');
+    }
+    for (const index of [0, 1, 2, 3, 4, 5]) {
+        await game.jumpTo(index);
+        await page.evaluate(() => {
+            const q = (window as unknown as { __F4_DREAD__?: { warp: number } }).__F4_DREAD__;
+            if (q) q.warp = 60;
+        });
+        const box = await page.locator('#scene').boundingBox();
+        if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        let felix = 0;
+        for (let k = 0; k < seconds * 4; k++) {
+            await page.mouse.move((box?.x ?? 0) + 40 + (k % 7) * 20, (box?.y ?? 0) + 60);
+            await page.waitForTimeout(250);
+            felix = Math.max(
+                felix,
+                await page.evaluate(() => {
+                    const room = window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as unknown as
+                        | { station?: { felix: { shown: number } } }
+                        | undefined;
+                    return room?.station?.felix.shown ?? 0;
+                }),
+            );
+        }
+        const log = await page.evaluate(
+            () => (window as unknown as { __F4_DREAD__?: { log: { id: string }[] } }).__F4_DREAD__?.log.slice() ?? [],
+        );
+        seen.push({ room: index + 1, log, felix });
+    }
+    return seen;
+}
+
+test('with the 惊吓 switch off, no scare ever fires and Felix never shows', async ({ game }) => {
+    const seen = await scareRun(game, 4, true);
+    for (const r of seen) {
+        expect(r.log, `room ${r.room}: frights with the switch off`).toEqual([]);
+        expect(r.felix, `room ${r.room}: Felix with the switch off`).toBe(0);
+    }
+    game.expectNoProblems();
+});
+
+test('with the 惊吓 switch on, the same visit does bring frights (the check above is not empty)', async ({ game }) => {
+    const seen = await scareRun(game, 4, false);
+    const all = seen.flatMap((r) => r.log);
+    expect(all.length, JSON.stringify(seen)).toBeGreaterThan(2);
+    game.expectNoProblems();
 });

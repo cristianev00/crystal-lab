@@ -4,7 +4,9 @@
    that depth, so where the pieces overlap the figure does not get darker (one even silhouette).
 
    felix(marker) gives { group, frame, show, hide, shown }: frame(dt) drives his visits. He comes now and then for a
-   few seconds and fades; if you turn to look straight at him, he is gone. Never during a close-up.
+   few seconds and fades; if you turn to look straight at him, he is gone. Never during a close-up. With
+   { visits: false } he only comes when asked (show()): the rooms' fright director (kit/dread.ts, kit/apparition.ts)
+   decides, so he never comes with the 惊吓 switch off.
    For the bonus room's finale he can also move: turnTo() turns him on the spot with small steps, walkTo() walks him
    (legs swing from the hip, arms against them, the body bobs once a step; the step rate follows the speed, a step
    being about 0.45 m), and holdTicket() raises his right hand with the ticket (felix(marker, { ticket }) prints it). */
@@ -22,6 +24,10 @@ export interface Felix {
     readonly shown: number;
     show(hold?: number): Promise<void>;
     hide(fast?: boolean): void;
+    /* there at once at `v` (0 … 1), and he stays even when looked at, until pop(0) or hide(): the scares' cuts */
+    pop(v: number): void;
+    /* 0: the dark shape he always is … 1: pale, for where the dark is too deep for a shadow to show */
+    pale(k: number): void;
     /* drive his visits: `away` is false while the student looks his way, `quiet` while he must not come */
     frame(dt: number, look: { away: boolean; quiet: boolean }): void;
     /* turn on the spot to face `yaw` (radians, 0 = +z) */
@@ -175,7 +181,11 @@ function floorShadow(): Three {
 
 export function felix(
     marker: Marker | null,
-    { opacity = 0.84, ticket: ticketText = '' }: { opacity?: number; ticket?: string } = {},
+    {
+        opacity = 0.84,
+        ticket: ticketText = '',
+        visits = true,
+    }: { opacity?: number; ticket?: string; visits?: boolean } = {},
 ): Felix {
     const group = new THREE.Group();
     group.name = 'felix';
@@ -223,6 +233,7 @@ export function felix(
         if (look) group.rotation.y = Math.atan2(look[0] - marker.position.x, look[2] - marker.position.z);
         else group.quaternion.set(marker.quaternion.x, marker.quaternion.y, marker.quaternion.z, marker.quaternion.w);
     }
+    const PALE = new THREE.Color('#5d676d');
     let vis = 0;
     const apply = () => {
         tint.opacity = vis * opacity;
@@ -325,6 +336,16 @@ export function felix(
             holdUntil = -1;
             to(0, fast ? 0.35 : 1.8);
         },
+        pop(v) {
+            holdUntil = -1;
+            gsap.killTweensOf(state);
+            state.v = v;
+            vis = v;
+            apply();
+        },
+        pale(k) {
+            tint.color.set('#050607').lerp(PALE, Math.max(0, Math.min(1, k)));
+        },
         turnTo(yaw, seconds = 0.6) {
             /* the short way round, with two small steps */
             let d = yaw - group.rotation.y;
@@ -405,7 +426,7 @@ export function felix(
                 self.hide();
                 next = t + 35 + Math.random() * 30;
             }
-            if (holdUntil < 0 && vis === 0 && t > next) {
+            if (visits && holdUntil < 0 && vis === 0 && t > next) {
                 if (look.quiet) next = t + 4;
                 else self.show(3.5 + Math.random() * 3);
             }

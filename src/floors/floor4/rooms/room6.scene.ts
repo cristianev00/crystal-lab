@@ -15,7 +15,7 @@
    walks to the door with it and gets on; the door shuts; at the gate the flaps read FELIX; the train pulls out into
    the tunnel mouth at the platform's far end, fading to dark; the ending text (kit/ending.ts). A 跳过 Skip button, Esc
    or a click on the 3D window jumps to the end at once (the gate open, FELIX on the screen, the ending text).
-   Fright: in the dark the station clock ticks backwards once, 23:59 → 23:58.
+   Fright: in the dark the station clock ticks backwards, minute after minute, to 23:54; the lights come back at 23:59.
    Sound (kit/samples.ts; each falls back to the sound made in code until it is decoded, and none plays in #calm): the
    platform ambience under the room, no music until the finale; the finale has the far horn and the recorded train
    coming in (started as the camera turns to the clock, so its stop and hiss of air come as the carriage door opens),
@@ -41,6 +41,7 @@ import { isFound, jot, markFound, resultsLine, solvedRooms } from '../kit/notebo
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
 import * as sfx from '../kit/sound.ts';
+import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { train, tunnelMouth } from '../kit/train.ts';
 
@@ -141,6 +142,14 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         clock: 'gate',
         felix: 'felix',
         frightAfter: LOOK.frightAfter,
+        tier: 4,
+        spots: [
+            [-4.5, 0.2],
+            [4.2, -0.4],
+            [1.1, -12.05, Math.PI],
+            [3.6, -10.8],
+        ],
+        air: { mist: { x: [-9, 12], z: [-16, -9.2], drift: [0.016, 0.003] } },
         platform: true,
         music: false,
         prefetch: [
@@ -307,30 +316,42 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     let skip: SkipControl | null = null;
     /* the room is left while the finale plays: the finale stops where it is and touches nothing more */
     let left = false;
+    let headlamp: () => void = () => {};
     let leave: () => void = () => {};
     const leaving = new Promise<void>((r) => {
         leave = r;
     });
 
-    /* the fright: the lights go out, the clock ticks back a minute in the dark, the lights come back */
-    st.fright.set(async () => {
-        for (const lamp of st.tubes) st.lights.set(lamp, 0);
-        room.dim(0.2);
+    /* the fright: the lights go out; in the dark the clock ticks backwards, minute after minute, slower and slower, as
+       if the night were trying to go back to before; the lights come back and it is 23:59 again */
+    st.fright.set(async (ctl) => {
+        const { lights } = st;
+        ctl.undo(() => {
+            for (const lamp of st.tubes) lights.set(lamp, 1);
+            lights.shade(1);
+            clock.set(23, 59);
+        });
+        for (const lamp of st.tubes) lights.set(lamp, 0);
+        lights.shade(0.2);
         sfx.buzz({ volume: 0.5 });
-        await wait(1.4);
-        if (st.fright.live()) {
-            sound('tickReal', { volume: 0.7, rate: 0.8 });
-            clock.set(23, 58);
-            await wait(2.4);
+        if (!(await ctl.wait(1.4))) return;
+        for (let m = 58, gap = 0.55; m >= 54; m--, gap += 0.18) {
+            sound('tickReal', { volume: 0.6, rate: 0.75 });
+            clock.set(23, m);
+            if (!(await ctl.wait(gap))) return;
         }
-        for (const lamp of st.tubes) st.lights.set(lamp, 1);
-        room.dim(1);
-        await wait(st.fright.live() ? 1.5 : 0);
+        spook.thump({ volume: 0.5 });
+        if (!(await ctl.wait(1.2))) return;
+        for (const lamp of st.tubes) lights.set(lamp, 1);
+        lights.shade(1);
+        lights.stutter('strike');
+        if (!(await ctl.wait(1.5))) return;
         sound('tockReal', { volume: 0.5 });
         clock.set(23, 59);
     });
 
     st.onStop(() => {
+        gsap.ticker.remove(headlamp);
         samples.stopTag(FINALE, 0.3);
         board.stop();
         ending?.remove();
@@ -483,6 +504,20 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 }
                 const stopX = boyAt.x - DOOR_ASIDE - last.doorX;
                 const arriving = last.arrive({ x: p0.x + 8, z: p1.z }, { x: stopX, z: p1.z }, 5.0);
+                /* its headlamp's light sweeps along the platform and the walls with it (field light 0), and settles to
+                   the glow of its windows once it stands */
+                const beam = { k: 0 };
+                headlamp = () => {
+                    const g = last.group.position;
+                    st.field.lights[0]
+                        .at(g.x - 1.5, 1.3, p1.z + 2.2)
+                        .radius(7)
+                        .color(0.62, 0.58, 0.46)
+                        .power(beam.k);
+                };
+                gsap.ticker.add(headlamp);
+                gsap.to(beam, { k: 1, duration: 1.4, ease: 'sine.in' });
+                gsap.to(beam, { k: 0.35, duration: 1.5, delay: 4.6, ease: 'sine.inOut' });
                 await pause(0.2);
                 /* 3. through the gate, out onto the platform: the headlamp in the dark on the right */
                 s.walking = 1;
@@ -525,6 +560,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 cut(SHOTS.leave.camera, SHOTS.leave.look, SHOTS.leave.fov);
                 if (!rec(SAMPLE.trainLeave)) sfx.rumble({ volume: 0.9, seconds: 5, out: true });
                 const going = last.leave(30, 4.2);
+                gsap.to(beam, { k: 0, duration: 3.2, ease: 'sine.in' });
                 gsap.to(s.look, { x: SHOTS.leave.look.x - 2.5, duration: 4.2, ease: 'sine.inOut' });
                 await pause(1.8);
                 sk.remove();
@@ -550,6 +586,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 if (!ending) ending = showEnding(endingLines(d), { gap: 0.5 });
             } finally {
                 sk.remove();
+                gsap.ticker.remove(headlamp);
+                if (sk.used || left) st.field.lights[0].power(0);
             }
         },
     };

@@ -7,29 +7,25 @@
    Right: the old flaps blank one by one, a chime, a soft voice says the name (the recorded station-<PINYIN>, else the
    PC's own voice), the door opens (door shot). Under it all: the recorded hall ambience and the rooms' music
    (kit/samples.ts); the board's recorded clatter under its clacks when it turns in play().
-   Fright (惊吓 on, not #calm): once, about 25 s in and never while code runs, the board clacks round to FEL by
-   itself, holds, and clacks back. */
+   Frights (惊吓 on, not #calm; kit/dread.ts picks them, never while code runs): the board clacks round to FEL by
+   itself, holds, and clacks back; the row under it clacks to DON'T GO while you look away; and the station's own
+   (kit/station.ts: Felix out of the corner of your eye, the clock's hand twitching). */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import {
-    type BakedDoor,
-    type BakedRoom,
-    bakedRoom,
-    hasBakedRoom,
-    type Shot,
-} from '../../../engine/assets/bakedRoom.ts';
+import { type BakedDoor, type BakedRoom, hasBakedRoom, type Shot } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
-import { clearSubtitle, subtitle } from '../../../engine/audio/subtitles.ts';
+import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage, StageRoom } from '../../../engine/render/stage.ts';
 import type { Floor4Data } from '../data.ts';
-import { type Felix, felix } from '../kit/felix.ts';
+import { angleTo } from '../kit/dread.ts';
+import type { Felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
-import { type StationLights, stationLights } from '../kit/lights.ts';
+import type { StationLights } from '../kit/lights.ts';
 import { SAMPLE, stationSample } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
-import { codeRunning, scaresOn } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
+import { type Station, station } from '../kit/station.ts';
 import { stationName } from '../kit/stations.ts';
 import { boardBeats, restRow } from './room1.board.ts';
 
@@ -72,6 +68,7 @@ export interface Room1Built extends StageRoom {
     board: FlapBoard | null;
     lights: StationLights | null;
     felix: Felix | null;
+    station?: Station | null;
     data: Floor4Data;
     /* stop the fright if it is playing and wait until the board stands still */
     settle(): Promise<void>;
@@ -129,9 +126,27 @@ function boardHitBox(room: BakedRoom): Three {
 function build(ctx: SceneContext, d: Floor4Data): Room1Built {
     if (!hasBakedRoom('room1')) return emptyRoom(d);
     const stage = ctx.stage as Stage;
-    const room = bakedRoom('room1', ROOM1_MARKERS);
-    const rest: Shot = room.shot('camera', 'rest');
-    const focus: Shot = room.shot('focus', 'board');
+    const st = station(ctx, {
+        name: 'room1',
+        markers: ROOM1_MARKERS,
+        look: LOOK,
+        device: 'board',
+        door: 'room2',
+        clock: 'hall',
+        /* the marker stands him behind the left pillar, out of sight from the rest view: on the green tiles beside it,
+           under the dead tube, facing the board's end of the hall */
+        felix: [LOOK.felixAt[0], LOOK.felixAt[1], 1.83],
+        frightAfter: LOOK.frightAfter,
+        tier: 1,
+        spots: [
+            [-4.8, -0.8],
+            [4.7, -1.4],
+            [-3.0, -6.45, 1.83],
+            [-5.3, -4.6],
+        ],
+        prefetch: [SAMPLE.flapboard],
+    });
+    const { room } = st;
     const tests = d.room1.tests;
 
     /* the board: the old long name on top, Felix's half name below, both rows at 23:59 */
@@ -139,137 +154,86 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
     const count = r0row.cells.length;
     const board = flapBoard(r0row, { onClack: (v) => sfx.clack({ volume: v }) });
     board.set(restRow(tests, count));
-    room.clock('hall').set(23, 59);
+    const r1 = flapBoard(room.flapRow('r1'), { onClack: (v) => sfx.clack({ volume: v * 0.8 }) });
+    const r1Rest = r1.text;
 
-    /* the door to room 2 is shut until the board is right (the bake has it ajar) */
-    const door = room.door('room2');
-    door.set(0);
-
-    /* the warm bulb in the corridor behind the door: bright, but no flare */
-    room.group.traverse((o: Three) => {
-        const m = o.isMesh ? o.material : null;
-        if (m?.userData.selfLit && o.name === 'cor_bulb')
-            m.color.multiplyScalar(LOOK.bulb / Math.max(0.001, ...m.color.toArray()));
-    });
-
-    /* the hall's recorded room tone and the quiet music (from the first click on), and the board's clatter */
-    samples.setBed(SAMPLE.ambHall);
-    samples.setMusic(SAMPLE.musicRooms);
-    samples.prefetch(SAMPLE.flapboard);
-    const humming = sfx.hum(1);
-    sfx.primeVoices();
-    const lights = stationLights(room, room.lamps(), {
-        glow: LOOK.glow,
-        onFalter: (k) => {
-            humming.level(1 - k * 0.8);
-            setTimeout(() => humming.level(1), 260);
-            if (k >= 1) sfx.buzz({ volume: 0.9 });
-        },
-    });
-
-    const boy = felix(room.markers.get('character', 'felix') ?? null);
-    /* the marker stands him behind the left pillar, out of sight from the rest view: move him to the green
-       tiles beside it, still under the dead tube (asked of the Blender side: move M.character.felix here) */
-    boy.group.position.set(LOOK.felixAt[0], 0, LOOK.felixAt[1]);
-    room.group.add(boy.group);
-
-    const quiet = () => !!stage.home || stage.sway < 0.9 || codeRunning();
-
-    /* the fright: the board turns to FEL by itself, holds, and turns back */
-    let frightState: 'waiting' | 'playing' | 'done' | 'cancelled' = 'waiting';
-    let frightT = 0;
-    const fright = async () => {
-        frightState = 'playing';
+    /* the room's own fright: the board turns to FEL by itself, holds, and turns back */
+    st.fright.set(async (ctl) => {
         const before = board.text;
-        lights.stutter();
-        await wait(0.5);
+        ctl.undo(() => {
+            if (board.text !== before && !board.busy) board.set(before);
+        });
+        st.lights.stutter('strike');
+        if (!(await ctl.wait(0.5))) return;
+        const c = sfx.clatter({ volume: 0.7 });
         await board.spell('FEL', { stagger: 0.08, volume: 0.8 });
-        for (let k = 0; k < 26 && frightState === 'playing'; k++) await wait(0.1);
-        if (frightState === 'playing') await board.spell(before, { stagger: 0.07, volume: 0.8 });
-        if (frightState === 'playing') frightState = 'done';
-    };
-
-    /* the far chime of an announcement for a train that never comes */
-    let nextChime = 38 + Math.random() * 20;
-    let t = 0;
-
-    const frames = [
-        (dt: number) => lights.frame(dt),
-        (dt: number) => boy.frame(dt, { away: (stage.gaze?.yaw ?? 0) < 0.3, quiet: quiet() && boy.shown === 0 }),
-        (dt: number) => {
-            t += dt;
-            if (frightState === 'waiting') {
-                frightT += dt;
-                if (frightT > LOOK.frightAfter && !quiet() && !board.busy) {
-                    if (scaresOn()) fright();
-                    else frightState = 'done';
-                }
+        c.stop();
+        if (!(await ctl.wait(2.6))) return;
+        await board.spell(before, { stagger: 0.07, volume: 0.8 });
+    });
+    /* a small wrong thing: the row under it clacks to DON'T GO while you look away from the board, and back */
+    st.frights.push({
+        id: 'dontgo',
+        tier: 1,
+        after: 45,
+        weight: 1.4,
+        async run(ctl) {
+            ctl.undo(() => {
+                if (!r1.busy) r1.set(r1Rest);
+            });
+            const c = sfx.clatter({ volume: 0.55 });
+            await r1.spell("DON'T GO", { stagger: 0.06, volume: 0.7, maxFlips: 4 });
+            c.stop();
+            /* it stays until you have looked at it for a moment (or a while has passed) */
+            let seen = 0;
+            for (let k = 0; k < 90 && seen < 14; k++) {
+                if (!(await ctl.wait(0.1))) return;
+                if (angleTo(stage, { x: -0.9, y: 2.9, z: -6.74 }) < 0.35) seen++;
             }
-            if (t > nextChime) {
-                nextChime = t + 70 + Math.random() * 40;
-                if (!codeRunning()) sfx.chime({ volume: 0.45 });
-            }
+            if (!(await ctl.wait(0.6))) return;
+            await r1.spell(r1Rest, { stagger: 0.05, volume: 0.6, maxFlips: 4 });
         },
-    ];
+    });
 
     const hit = boardHitBox(room);
     room.group.add(hit);
+    st.pickables.unshift({
+        object: hit,
+        react: async () => {
+            await stage.focus(st.device);
+            stage.release(2.6);
+        },
+    });
+    st.onStop(() => {
+        board.stop();
+        r1.stop();
+    });
 
-    const built: Room1Built = {
-        group: room.group,
-        camera: rest.camera,
-        look: new THREE.Vector3(rest.look.x, rest.look.y, rest.look.z),
-        /* the rest view and the close-up each have their own lens (the markers' fov and focus_fov); the stage
-           sets the rest lens and the room's exposure from the first frame, and changes the lens for the close-up */
-        fov: rest.fov,
-        focus: { camera: focus.camera, look: focus.look, fov: focus.fov },
-        background: LOOK.background,
-        exposure: LOOK.exposure,
-        exposureAtOnce: true,
-        fog: new THREE.FogExp2(LOOK.fog[0], LOOK.fog[1]),
-        dust: true,
-        frames,
-        pickables: [
-            {
-                object: hit,
-                react: async () => {
-                    await stage.focus(built.focus);
-                    stage.release(2.6);
-                },
-            },
-            {
-                object: door.leaf,
-                react: async () => {
-                    sound('latch', { volume: 0.5 });
-                    await door.rattle();
-                },
-            },
-        ],
+    const built = st.built({
         baked: room,
         board,
-        lights,
-        felix: boy,
+        lights: st.lights,
+        felix: st.felix,
+        station: st,
         data: d,
         async settle() {
-            if (frightState === 'playing') frightState = 'cancelled';
-            else if (frightState === 'waiting') frightT = 0; /* not right after a run */
+            await st.settle();
             await board.idle();
         },
         async openDoor(s: Stage) {
-            await doorShot(s, door);
-        },
-        stop() {
-            board.stop();
-            humming.stop();
-            clearSubtitle();
-            frightState = 'cancelled';
+            if (st.door) await doorShot(s, st.door);
         },
         qa: {
-            state: () => ({ board: board.text, door: door.angle, felix: boy.shown, fright: frightState }),
-            felix: (hold = 30) => boy.show(hold),
-            fright: () => fright(),
+            state: () => ({
+                board: board.text,
+                door: st.door?.angle ?? 0,
+                felix: st.felix.shown,
+                fright: st.fright.state,
+            }),
+            felix: (hold = 30) => st.felix.show(hold),
+            fright: () => st.fright.run(),
         },
-    };
+    }) as unknown as Room1Built;
     return built;
 }
 

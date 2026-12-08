@@ -2,13 +2,14 @@
 
    At rest: the ticket hall at 23:59, three windows, the middle one with its brass grille and a desk lamp on behind
    it, nobody there. The rate card taped behind the grille (clue.ratecard) shows this PC's price per letter; click it
-   to read it close up (it glows now and then until found). The door to room 3 is shut.
+   to read it close up. It is decoration now (the task box says the price): it never glows. The door to room 3 is shut.
    play(): the printer prints a ticket per test, the station name letter by letter, then the fare (ticket.beats).
    Good tickets slide out and back. Wrong: a close look at the fare it charged, then the printer jams (or the name
    runs off the ticket when the loop never stops), the lights falter. Right: the first ticket clicks out and slides
    towards you, the camera leans over it (ticketShot: the ticket fills most of the 3D window, so the name and the fare read at 1280x720), then
    the door shot. The printed letters are drawn darker than the atlas (inkier(): thin dot-matrix strokes would go grey
-   at this size). Fright: the window's shutter drops by itself; behind it the printer runs; it rises on a blank ticket. */
+   at this size). Frights: the window's shutter drops by itself, the printer runs behind it, and it rises on a ticket for FELIX;
+   knocks from inside the dark window; lean in to the rate card and a small hand fogs onto its glass. */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
@@ -18,8 +19,10 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Floor4Data } from '../data.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
-import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import type { Ctl } from '../kit/dread.ts';
+import { handprint } from '../kit/handprint.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
+import { codeRunning, scaresOn } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { ticketBeats } from './room2.ticket.ts';
@@ -48,6 +51,8 @@ const LOOK = {
     glow: 1.9,
     bulb: 2.4,
     frightAfter: 30,
+    /* the hand print on the rate card's glass, just in front of the card (seen from its close-up) */
+    handAt: { x: 0.31, y: 1.175, z: -5.535 },
     /* Felix: by the bench on the left, under the dark end of the hall */
     felix: [-3.7, -4.3, 0.5] as const,
 };
@@ -77,6 +82,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
         clock: 'tickets',
         felix: LOOK.felix,
         frightAfter: LOOK.frightAfter,
+        tier: 2,
+        spots: [
+            [-3.9, -0.4],
+            [3.8, -0.9],
+            [-3.7, -4.3, 0.5],
+            [-4.4, -2.2],
+        ],
     });
     const { room } = st;
 
@@ -104,7 +116,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
     const P = d.room2.price;
     const card = clue(st.stage, st.lens, room, 'ratecard', {
         px: 600,
-        found: isFound(2),
+        /* decoration now: the task box says the value, so it never glows and writes nothing */
+        found: true,
+        nudgeAfter: 0,
+        onRead: () => void closeHand(),
         /* lean in behind the brass bars (from in front of them, a bar crosses the price) */
         focus: { camera: { x: 0.33, y: 1.17, z: -5.445 }, look: { x: 0.33, y: 1.17, z: -5.558 }, fov: 58 },
         draw: (g, w, h) => {
@@ -125,10 +140,6 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
                 color: '#3d3528',
                 maxW: w * 0.86,
             });
-        },
-        onFound: () => {
-            markFound(2);
-            jotRoom(2, d);
         },
     });
     st.frames.push((dt) => card.frame(dt));
@@ -166,24 +177,76 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
         }
     };
 
-    const fright = async () => {
+    /* the room's fright: the shutter drops by itself; behind it the printer runs; it rises, and a ticket slides out
+       to you with his name on it, no fare; it lies there a moment, and slides back in */
+    const fright = async (ctl: Ctl) => {
+        ctl.undo(() => {
+            gsap.killTweensOf(shutter.position);
+            gsap.killTweensOf(ticket.position);
+            gsap.killTweensOf(ticket.scale);
+            shutter.position.y = shutterUp;
+            ticket.visible = false;
+            name.set('');
+            fare.set('');
+        });
         sound('clank', { volume: 0.6 });
         await gsap.to(shutter.position, { y: shutterDown, duration: 0.35, ease: 'bounce.out' });
         sound('thud', { volume: 0.4 });
-        if (!st.fright.live()) return;
-        await wait(1.6);
-        sfx.printer({ volume: 0.45, seconds: 0.9 });
-        ticket.position.set(inside.x, inside.y, inside.z);
-        name.set('');
-        fare.set('');
-        ticket.visible = true;
-        await wait(1.4);
+        if (!(await ctl.wait(1.6))) return;
+        await print('FELIX', '', true);
+        if (!(await ctl.wait(1.2))) return;
         await gsap.to(shutter.position, { y: shutterUp, duration: 2.6, ease: 'power1.inOut' });
-        if (!st.fright.live()) return;
+        if (!ctl.alive()) return;
         await slide(out, 1.1, 'power1.out');
+        if (!(await ctl.wait(4.5))) return;
+        sound('squeak', { volume: 0.25, rate: 0.7 });
+        await slide(inside, 0.9, 'power2.in');
+        ticket.visible = false;
     };
     st.fright.set(fright);
+
+    /* knocking from inside the dark window, three soft knocks, and a finger drawn slowly down its glass */
+    st.frights.push({
+        id: 'knock',
+        tier: 2,
+        after: 24,
+        weight: 1.4,
+        async run(ctl) {
+            for (const [dt, v] of [
+                [0, 0.32],
+                [0.42, 0.28],
+                [0.36, 0.36],
+            ] as const) {
+                if (!(await ctl.wait(dt))) return;
+                sound('thud', { volume: v, rate: 1.7 });
+            }
+            if (!(await ctl.wait(1.6))) return;
+            sound('squeak', { volume: 0.22, rate: 0.55 });
+            await ctl.wait(2);
+        },
+    });
+
+    /* lean in to read the rate card, and a small hand fogs onto the glass in front of it, and a breath: once a visit,
+       惊吓 on only, never while code runs, not in the first seconds in the room */
+    const hand = handprint(room.group, LOOK.handAt, { size: 0.075 });
+    let inRoom = 0;
+    let handDone = false;
+    st.frames.push((dt) => {
+        inRoom += dt;
+    });
+    const closeHand = async () => {
+        if (handDone || !scaresOn() || codeRunning() || inRoom < 20) return;
+        handDone = true;
+        await wait(1.1);
+        if (!st.stage.home || codeRunning()) return;
+        sound('whisper', { volume: 0.22, rate: 0.6 });
+        await hand.appear(1.3);
+        sound('squeak', { volume: 0.16, rate: 1.5 });
+        await wait(2.2);
+        await hand.fade(2.5);
+    };
     st.onStop(() => {
+        hand.clear();
         gsap.killTweensOf(shutter.position);
         gsap.killTweensOf(ticket.position);
         gsap.killTweensOf(ticket.scale);

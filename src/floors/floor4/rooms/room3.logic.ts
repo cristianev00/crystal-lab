@@ -1,5 +1,6 @@
 /* Floor 4 · Room 3 ★★  The waiting room. While he waited, Felix played a game: on every station name, count one letter.
-   Which letter is scratched into the back of a bench (per PC). Concept: count one character. Write the if. */
+   Which letter is per PC; the task box says it (he also scratched it into the back of a bench, as decoration: nothing
+   has to be found here). Concept: count one character. Write the if. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import { CODES, countOf, type Floor4Data } from '../data.ts';
 import { cstr, result, tryRun } from '../strings.ts';
@@ -29,41 +30,38 @@ export const room3: RoomLogic<Floor4Data> = {
     codeVersion: 1,
     stars: 2,
     label: { zh: '第 3 间', en: 'ROOM 3', short: '3' },
-    text(d, teacher) {
+    text(d) {
         const C = d.room3.code;
         return {
             zh: {
                 title: '候车室',
                 concept: '字符串 · 数一个字母',
                 story: '候车室里一排木长椅，墙上挂着时刻表。有个男孩等车时玩过一个游戏：每个站名只数同一个字母。他把那个字母刻在了一张长椅上。',
-                note: teacher
-                    ? `本机：数 '${C}'（老师可见）　·　字符用单引号：'${C}'`
-                    : "只数 '?'　·　? 刻在一张长椅上（在房间里找）　·　字符用单引号",
-                task: '先找到长椅上刻的字母。再写一个 if：s[i] 是那个字母，才让 count 加 1。',
+                note: `只数 '${C}'　·　字符用单引号：'${C}'`,
+                task: `写一个 if：s[i] 是 '${C}'，才让 count 加 1。`,
                 call: "时刻表上的站名 → s（以 '\\0' 结尾）",
             },
             en: {
                 title: 'The waiting room',
                 concept: 'strings · count one letter',
                 story: 'Wooden benches, a timetable on the wall. Waiting here, a boy played a game: in every station name, count only one letter. He scratched that letter into a bench.',
-                note: teacher
-                    ? `this PC: count '${C}' (teacher only) · a char goes in single quotes: '${C}'`
-                    : "count only '?' · ? is scratched into a bench (find it in the room) · a char goes in single quotes",
-                task: 'First find the letter scratched into the bench. Then write an if: only when s[i] is that letter does count go up by 1.',
+                note: `count only '${C}' · a char goes in single quotes: '${C}'`,
+                task: `Write an if: only when s[i] is '${C}' does count go up by 1.`,
                 call: "a station name from the timetable → s (ends with '\\0')",
             },
             calls: [`count_code("${d.room3.tests[0]}")`, '…'],
         };
     },
-    hints() {
+    hints(d) {
+        const C = d.room3.code;
         return [
             {
-                zh: '字母刻在一张长椅的靠背上，很小，要转过去看（拖动画面或按 → 键）。现在的代码每个字母都数了。',
-                en: 'The letter is scratched small into the back of a bench: turn to look (drag or →). Now the code counts every letter.',
+                zh: `现在的代码每个字母都数了。给 count++ 加一个条件：只有 s[i] 和 '${C}' 一样的时候。比较用 ==。`,
+                en: `Now the code counts every letter. Give count++ a condition: only when s[i] equals '${C}'. Compare with ==.`,
             },
             {
-                zh: "如果刻的是 A：<code>if (s[i] == 'A') count++;</code>（用你找到的字母）",
-                en: 'If the letter is A (use the letter you found).',
+                zh: `<code>if (s[i] == '${C}') count++;</code>`,
+                en: `Count only when s[i] == '${C}'.`,
             },
         ];
     },
@@ -91,8 +89,8 @@ export const room3: RoomLogic<Floor4Data> = {
             if (good) continue;
             if (got === w.length)
                 return result(false, steps, {
-                    zh: `数出 ${got}：每个字母都数了。加一个 if，只数长椅上刻的那个字母。`,
-                    en: `It counted ${got}: every letter. Add an if that counts only the letter on the bench.`,
+                    zh: `数出 ${got}：每个字母都数了。加一个 if，只数 '${C}'。`,
+                    en: `It counted ${got}: every letter. Add an if that counts only '${C}'.`,
                 });
             if (got === w.length - want)
                 return result(false, steps, {
@@ -101,8 +99,8 @@ export const room3: RoomLogic<Floor4Data> = {
                 });
             if (CODES.some((c) => c !== C && countOf(w, c) === got))
                 return result(false, steps, {
-                    zh: '数的好像不是长椅上的那个字母。再去看一眼。',
-                    en: 'That does not look like the letter on the bench. Go and look again.',
+                    zh: `数的好像不是 '${C}'。只数 '${C}'。`,
+                    en: `That does not look like '${C}'. Count only '${C}'.`,
                 });
             return result(false, steps, {
                 zh: `"${w}" 里应该数出 ${want} 个，可数出的是 ${got} 个。`,

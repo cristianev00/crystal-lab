@@ -2,11 +2,12 @@
 
    At rest: the counter, the shelves of luggage behind it, three labels with ink-blot smudges (this PC's three test
    labels, display.lab0–2), the desk lamp on the counter. The clerk's note lies under the lamp (clue.note): click the
-   lamp to move it, then click the note to read it. It glows now and then until found.
+   lamp to move it, then click the note to read it. It is decoration now (the task box says the letter): it never glows.
    play(): for each test, the blots on that label fade into the letters repair() wrote, then a small tag beside the
    label shows the number it returned (room4.labels.ts). Wrong: the tag is crossed out, the lights falter. Right:
    every label reads clearly, a small school bag slides down from the top shelf onto the counter (his), the door shot.
-   Fright: a suitcase falls from the top shelf and opens: empty, except a school cap. */
+   Frights: a suitcase falls from the top shelf and opens: empty, except a school cap; lean in to the labels and they
+   all spell FELIX for a moment; the old PA crackles and says his name. */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
@@ -16,8 +17,11 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Floor4Data } from '../data.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { type DisplayRow, displayRow } from '../kit/display.ts';
-import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
+import * as samples from '../kit/samples.ts';
+import { codeRunning, scaresOn } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
+import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { labelBeats } from './room4.labels.ts';
 
@@ -106,6 +110,7 @@ export interface Room4Built extends BuiltRoom {
     qa: {
         state(): { labels: string[]; tags: string[]; lamp: number; clue: boolean; bag: number; fright: string };
         fright(): Promise<void>;
+        ink(): Promise<void>;
         lamp(): Promise<void>;
         clue(): Promise<void>;
         felix(hold?: number): Promise<void>;
@@ -125,6 +130,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
         clock: 'lost',
         felix: LOOK.felix,
         frightAfter: LOOK.frightAfter,
+        tier: 4,
+        spots: [
+            [-3.6, -0.8],
+            [3.8, -1.4],
+            [2.45, -4.75, -0.2],
+            [-3.7, -4.2],
+        ],
     });
     const { room } = st;
     const labels = [0, 1, 2].map((k) => displayRow(room, `lab${k}`));
@@ -163,7 +175,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
     const F = d.room4.fix;
     const note = clue(st.stage, st.lens, room, 'note', {
         px: 600,
-        found: isFound(4),
+        /* decoration now: the task box says the value, so it never glows and writes nothing */
+        found: true,
+        nudgeAfter: 0,
         tint: 0.62,
         unlit: true,
         focus: { camera: { x: 0.83, y: 1.42, z: -2.55 }, look: { x: 0.83, y: 1.0, z: -2.85 }, fov: 30 },
@@ -180,19 +194,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
             });
             text(g, '— 管理员', w * 0.72, h * 0.86, h * 0.09, { font: HAND, color: '#3a3a52' });
         },
-        onFound: () => {
-            markFound(4);
-            jotRoom(4, d);
-        },
     });
-    if (isFound(4)) {
-        lampMoved = true;
-        lamp.position.set(
-            (moveTo[0] as number) - (lm.position.x - lampAt.x),
-            lampAt.y,
-            (moveTo[2] as number) - (lm.position.z - lampAt.z),
-        );
-    }
     st.frames.push((dt) => note.frame(dt));
     const lampHit = new THREE.Mesh(
         new THREE.BoxGeometry(Number(lm.props.w) || 0.25, Number(lm.props.h) || 0.45, 0.25),
@@ -206,7 +208,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
         ...labels.map((l) => ({
             object: l.mesh,
             react: async () => {
-                await st.lens.focus({ ...st.device }, 3);
+                const look = st.lens.focus({ ...st.device }, 3);
+                void inkRuns();
+                await look;
             },
         })),
     );
@@ -259,6 +263,71 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
         sound('latch', { volume: 0.4, rate: 0.8 });
     };
     st.fright.set(fright);
+
+    /* lean in to read the labels, and as you look the ink runs: every label spells his name for a moment, then dries
+       back into the old smudges (once a visit, 惊吓 on, never while code runs, not in the first seconds here) */
+    let inRoom = 0;
+    let inkDone = false;
+    st.frames.push((dt) => {
+        inRoom += dt;
+    });
+    const inkRuns = async (forced = false) => {
+        if (!forced && (inkDone || !scaresOn() || codeRunning() || inRoom < 20)) return;
+        inkDone = true;
+        const before = labels.map((l) => l.text);
+        await wait(1.3);
+        if (!forced && (!st.stage.home || codeRunning())) return;
+        const NAME = 'FELIX';
+        for (let c = 0; c < Math.max(...labels.map((l) => l.count)); c++) {
+            if (codeRunning()) return; /* play() owns the labels now (it set them back first) */
+            labels.forEach((l) => {
+                if (c < l.count) l.show(c, NAME[c] ?? ' ');
+            });
+            sound('page', { volume: 0.12, rate: 1.6 });
+            await wait(0.08);
+        }
+        spook.thump({ volume: 0.45 });
+        /* and the view is drawn in to the middle one, as if someone leaned you towards it */
+        const mid = labels[1];
+        if (mid && !codeRunning()) {
+            const c = mid.cellCentre(Math.floor(mid.count / 2));
+            st.fx.lean(0.4, 1.2);
+            await st.lens.focus(
+                {
+                    camera: { x: c.x + 0.1, y: c.y + 0.06, z: c.z + 0.85 },
+                    look: { x: c.x, y: c.y - 0.01, z: c.z },
+                    fov: 24,
+                },
+                undefined,
+                1.4,
+            );
+        }
+        await wait(1.4);
+        st.fx.lean(0, 1);
+        if (codeRunning()) return;
+        st.lens.focus({ ...st.device }, 3, 0.8);
+        labels.forEach((l, k) => {
+            l.set(before[k] ?? '');
+        });
+    };
+    /* the old speaker in the ceiling crackles, a voice half read backwards under it, and then, softly, his name */
+    st.frights.push({
+        id: 'pa',
+        tier: 4,
+        after: 22,
+        weight: 1.4,
+        async run(ctl) {
+            samples.hush(0.4, 0.6);
+            ctl.undo(() => samples.hush(1, 1.5));
+            spook.crackle({ seconds: 2.2, volume: 1 });
+            spook.backwards(SAMPLE.broken, { volume: 0.6, length: 1.8, delay: 0.2 });
+            if (!(await ctl.wait(2.1))) return;
+            subtitle({ zh: '（广播里沙沙作响）……菲利克斯……', en: '(the PA crackles) …Felix…' }, { hold: 3 });
+            sfx.say('菲利克斯……');
+            spook.crackle({ seconds: 0.8, volume: 0.6, delay: 1.6 });
+            await ctl.wait(3.4);
+        },
+    });
     st.onStop(() => {
         gsap.killTweensOf(lamp.position);
         gsap.killTweensOf(bag.position);
@@ -293,6 +362,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
                 fright: st.fright.state,
             }),
             fright: () => st.fright.run(),
+            ink: () => inkRuns(true),
             lamp: () => moveLamp(),
             clue: async () => {
                 await moveLamp();

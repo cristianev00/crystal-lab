@@ -1,5 +1,6 @@
 /* Floor 4 · Room 4 ★★★  Lost property. The luggage labels got wet: some letters are ink smudges '#'. The clerk's note
-   under the desk lamp says which letter was smudged (per PC). Concept: change characters in a string.
+   under the desk lamp says which letter was smudged (per PC); so does the task box, so nothing has to be found here.
+   Concept: change characters in a string.
    Two parts: turn every '#' into that letter AND return how many it changed. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import { countOf, type Floor4Data } from '../data.ts';
@@ -30,41 +31,38 @@ export const room4: RoomLogic<Floor4Data> = {
     codeVersion: 1,
     stars: 3,
     label: { zh: '第 4 间', en: 'ROOM 4', short: '4' },
-    text(d, teacher) {
+    text(d) {
         const F = d.room4.fix;
         return {
             zh: {
                 title: '失物招领',
                 concept: '字符串 · 改字母，还要数',
                 story: '架子上堆着行李，每件都挂着标签。标签泡过水，有几个字母成了墨点 #。管理员在台灯下压了一张字条。',
-                note: teacher
-                    ? `本机：墨点下面都是 '${F}'（老师可见）　·　两件事：改，还要数`
-                    : "墨点下面都是 '?'　·　? 写在台灯下的字条上（在房间里找）　·　两件事：改，还要数",
-                task: "先找到台灯下的字条。再写一个 if：s[i] 是 '#'，就改成那个字母，并且 fixed 加 1。最后返回 fixed。",
+                note: `墨点下面都是 '${F}'　·　两件事：改，还要数`,
+                task: `写一个 if：s[i] 是 '#'，就改成 '${F}'，并且 fixed 加 1。最后返回 fixed。`,
                 call: "一张标签 → s（以 '\\0' 结尾）",
             },
             en: {
                 title: 'Lost property',
                 concept: 'strings · change letters, and count them',
                 story: 'Luggage on the shelves, each piece with a label. The labels got wet: some letters are ink smudges #. The clerk left a note under the desk lamp.',
-                note: teacher
-                    ? `this PC: every smudge was '${F}' (teacher only) · two jobs: change, and count`
-                    : "every smudge was '?' · ? is on the note under the desk lamp (find it in the room) · two jobs: change, and count",
-                task: "Find the note under the lamp. Write an if: when s[i] is '#', change it to that letter and add 1 to fixed. Return fixed.",
+                note: `every smudge was '${F}' · two jobs: change, and count`,
+                task: `Write an if: when s[i] is '#', change it to '${F}' and add 1 to fixed. Return fixed.`,
                 call: "one label → s (ends with '\\0')",
             },
             calls: [`repair("${d.room4.tests[0].smudged}")`, '…'],
         };
     },
-    hints() {
+    hints(d) {
+        const F = d.room4.fix;
         return [
             {
-                zh: '字条压在柜台的台灯下面，点台灯把它挪开。if 后面有两句，要用大括号 { } 包起来。',
-                en: 'The note is under the desk lamp: click the lamp to move it. The if does two things, so wrap them in braces { }.',
+                zh: `if 后面有两句（s[i] = '${F}'; 和 fixed++;），要用大括号 { } 包起来。`,
+                en: `The if does two things (s[i] = '${F}'; and fixed++;), so wrap them in braces { }.`,
             },
             {
-                zh: "如果字条写着 N：<code>if (s[i] == '#') { s[i] = 'N'; fixed++; }</code>（用你找到的字母）",
-                en: 'If the note says N (use the letter you found).',
+                zh: `<code>if (s[i] == '#') { s[i] = '${F}'; fixed++; }</code>`,
+                en: `When s[i] == '#': set it to '${F}' and add 1 to fixed, both inside the braces.`,
             },
         ];
     },
@@ -122,8 +120,8 @@ export const room4: RoomLogic<Floor4Data> = {
                     en: `The label is still ${text}: some smudges are not fixed.`,
                 });
             return result(false, steps, {
-                zh: `标签应该是 "${t.word}"，可现在是 ${text}。墨点下面是哪个字母？看看台灯下的字条。`,
-                en: `The label should read "${t.word}", but it reads ${text}. Which letter was smudged? Look at the note under the lamp.`,
+                zh: `标签应该是 "${t.word}"，可现在是 ${text}。墨点下面都是 '${F}'。`,
+                en: `The label should read "${t.word}", but it reads ${text}. Every smudge was '${F}'.`,
             });
         }
         return result(true, steps, {

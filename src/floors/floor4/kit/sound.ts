@@ -4,6 +4,7 @@
                the room is on stage; level() follows a flickering tube
    - chime():  the station's announcement chime, three soft bell notes far away down the hall, with its echo
    - buzz():   the crackle of a ballast when the lights falter
+   - tink():   a tube's starter ticking as it tries to strike
    - say():    a soft voice saying a station name (the browser's own Chinese voice when the PC has one, else silence:
                the subtitle carries the line either way)
    Where a recorded sound exists (kit/samples.ts, src/floors/floor4/media) and is decoded, printer(), hiss() and
@@ -95,6 +96,15 @@ export function buzz({ volume = 1, delay = 0 }: { volume?: number; delay?: numbe
             gain: 0.05 * volume,
             decay: 0.012,
         });
+}
+
+/* the starter of a fluorescent tube ticking as it tries to strike: a dry little click, and the ballast's thump */
+export function tink({ volume = 1, delay = 0 }: { volume?: number; delay?: number } = {}): void {
+    const a = io();
+    if (!a) return;
+    const at = a.ctx.currentTime + delay;
+    burst(a, a.out, at, { type: 'highpass', freq: 5200, q: 0.8, gain: 0.07 * volume, decay: 0.008 });
+    burst(a, a.out, at, { type: 'bandpass', freq: 160, q: 2.5, gain: 0.12 * volume, decay: 0.06 });
 }
 
 /* the board's recorded clatter (sfx-flapboard: many flaps clattering, then settling) under a row turning: start it as

@@ -112,6 +112,35 @@ export function prefetch(...names: string[]): void {
 export const hasSample = (name: string): boolean => URLS.has(name);
 export const ready = (name: string): boolean => buffers.has(name);
 
+/* For the sounds kit/spook.ts builds from the recordings (reversed, slowed, placed behind you, in a long echo): the
+   decoded buffer (null until it is decoded: decoding starts) and the effects channel, both null when sound is off or
+   in #calm. */
+export function sampleBuffer(name: string): AudioBuffer | null {
+    if (!soundOn() || !hasSample(name)) return null;
+    const have = buffers.get(name);
+    if (have) return have;
+    load(name);
+    return null;
+}
+export function fxChannel(): { ctx: AudioContext; fx: GainNode } | null {
+    if (!soundOn()) return null;
+    const b = bus();
+    return b ? { ctx: b.ctx, fx: b.fx } : null;
+}
+/* a scare's hush: the ambience bed and the music fall to k of their level (1: back), over about `seconds` */
+export function hush(k: number, seconds = 0.6): void {
+    const b = buses;
+    if (!b) return;
+    const now = b.ctx.currentTime;
+    for (const g of [b.bed, b.music]) {
+        g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(Math.max(0, k), now, Math.max(0.01, seconds / 3));
+    }
+}
+export function noteSpook(name: string): void {
+    qa.played.push({ name, at: since() });
+}
+
 /* ---------------- one-shots ---------------- */
 
 /* how a voice sounds in the station: radio = the broken platform speaker (thin, a little echo); hall = the station's

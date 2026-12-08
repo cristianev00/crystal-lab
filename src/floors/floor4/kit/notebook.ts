@@ -1,11 +1,12 @@
 /* notebook.ts  -  what Floor 4 writes into the clue notebook (engine/notebook.ts: window event 'clue-found', detail
    { zh, en }, kept per room, shown in the task box).
 
-   The engine keeps ONE line per room, so a room's line is made of what it has: its clue once found, and its result
-   (r1 … r5 of the story, data.room6.results) once solved, e.g. "票价牌：每个字母 ¥6 · 本间结果 r2 = 30". The bonus room
-   reads the results there for the codebook. Which clues were found is kept here under 'escape4.found' (inside the
-   floor's save slot, so the teacher's "clear" and the 6-hour fresh start drop it with the progress); which rooms are
-   solved is the engine's own 'escape4.solved'. noteFor() is pure, so the tests use it. */
+   The engine keeps ONE line per room, so a room's line is made of what it has: its clue once found (only room 5 still
+   hides one: clueText), and its result (r1 … r5 of the story, data.room6.results) once solved, e.g.
+   "柱子上的说明：车次占前 2 个字符 · 本间结果 r5 = 6". The bonus room reads the results there for the codebook. Which
+   clues were found is kept here under 'escape4.found' (inside the floor's save slot, so the teacher's "clear" and the
+   6-hour fresh start drop it with the progress); which rooms are solved is the engine's own 'escape4.solved'.
+   noteFor() is pure, so the tests use it. */
 import type {
     Bilingual,
     BuiltRoom,
@@ -45,24 +46,11 @@ export function markFound(room: number): void {
 /* the rooms solved on this PC (the engine saves them; a room being solved right now is not in it yet) */
 export const solvedRooms = (): number[] => read<number[]>(SOLVED, []);
 
-/* what each room's clue says, as the notebook writes it */
+/* what each room's clue says, as the notebook writes it. Only room 5 (the pillar notice) hides its value in the room
+   (and the bonus room its codebook, kit/notebook resultsLine); rooms 2-4 say theirs in the task box, so their props
+   (the rate card, the bench, the clerk's note) are decoration and write nothing here. */
 export function clueText(room: number, d: Floor4Data): Bilingual | null {
     switch (room) {
-        case 2:
-            return {
-                zh: `票价牌：每个字母 ¥${d.room2.price}`,
-                en: `rate card: ${d.room2.price} yuan per letter`,
-            };
-        case 3:
-            return {
-                zh: `长椅上刻着 ${d.room3.code}：只数 '${d.room3.code}'`,
-                en: `scratched on the bench: ${d.room3.code} (count only '${d.room3.code}')`,
-            };
-        case 4:
-            return {
-                zh: `台灯下的字条：墨点下面都是 ${d.room4.fix}`,
-                en: `the note under the lamp: every smudge was ${d.room4.fix}`,
-            };
         case 5:
             return {
                 zh: `柱子上的说明：车次占前 ${d.room5.k} 个字符`,
