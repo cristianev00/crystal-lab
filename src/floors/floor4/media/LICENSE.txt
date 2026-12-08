@@ -1,0 +1,16 @@
+Floor 4 (末班车 The last train) audio
+=====================================
+
+Every file in this folder was generated with ElevenLabs (text to speech, sound effects and music) for this project,
+the crystal-lab escape room, by the project owner's own ElevenLabs account. The prompts are listed in
+artifacts/media-requests-floor4.md. Owned by the project owner; used only in this game.
+
+  announcer-*.mp3   station announcer, Mandarin (text to speech)
+  station-*.mp3     the 35 station names of src/floors/floor4/kit/stations.ts, Mandarin (text to speech)
+  sfx-*.mp3         sound effects
+  amb-*.mp3         ambience loops (hall, platform)
+  music-*.mp3       music (rooms loop, finale cue)
+
+Converted for the single offline HTML file by scripts/assets/floor4-audio.ts: mono, trimmed, loudness-normalised
+per category (voice -16 LUFS, sound effects -18, ambience -30, music -24), loops crossfaded at the loop point,
+MP3 at 32 kHz (48 kb/s, music 64 kb/s).

@@ -19,6 +19,7 @@ import type { Floor4Data } from '../data.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { ticketBeats } from './room2.ticket.ts';
@@ -66,6 +67,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
     if (!hasBakedRoom('room2')) return { ...emptyRoom(), data: d } as Room2Built;
     const st = station(ctx, {
         name: 'room2',
+        prefetch: [SAMPLE.printer],
         markers: ROOM2_MARKERS,
         look: LOOK,
         device: 'window',

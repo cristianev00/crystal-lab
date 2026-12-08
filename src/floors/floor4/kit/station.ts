@@ -2,7 +2,9 @@
    moments: the baked room (engine/assets/bakedRoom.ts) with its rest view and lens, the humming tubes (lights.ts),
    the clock stopped at 23:59, the door to the next room (shut until the room is solved, rattles when clicked, opens
    in the door shot), Felix at the edge of the light now and then, the far announcement chime, and the room's one
-   fright (惊吓 switch and #calm, never while code runs or in a close-up, once per visit).
+   fright (惊吓 switch and #calm, never while code runs or in a close-up, once per visit). Under it the recorded
+   ambience (the hall for rooms 2-4, the platform for 5 and the bonus room) and the quiet music (not in the bonus
+   room: its finale has its own), from kit/samples.ts.
 
    station(ctx, options) gives the pieces; the room adds its own frames and pickables to them and returns
    station.built(extra) as its BuiltRoom. */
@@ -22,6 +24,8 @@ import { doorShot, type Wide } from './doorShot.ts';
 import { type Felix, felix } from './felix.ts';
 import { type Lens, lens } from './lens.ts';
 import { type StationLights, stationLights } from './lights.ts';
+import { SAMPLE } from './sampleNames.ts';
+import * as samples from './samples.ts';
 import { codeRunning, scaresOn } from './scares.ts';
 import * as sfx from './sound.ts';
 
@@ -56,6 +60,14 @@ export interface StationOptions {
     frightAfter: number;
     /* the wide view for the door shot */
     wide?: Wide;
+    /* on the platform: the recorded platform ambience instead of the hall's */
+    platform?: boolean;
+    /* the rooms' music under it (default true; the bonus room has its finale's own) */
+    music?: boolean;
+    /* a recorded announcement heard far off after the chime now and then (a sample name) */
+    announce?: string;
+    /* recorded sounds the room will play: decoded from the first click on */
+    prefetch?: readonly string[];
 }
 
 export type FrightState = 'waiting' | 'playing' | 'done' | 'cancelled';
@@ -122,6 +134,9 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     room.clock(o.clock).set(23, 59);
     bulbs(room, o.look.bulb ?? 2.6);
 
+    samples.setBed(o.platform ? SAMPLE.ambPlatform : SAMPLE.ambHall);
+    samples.setMusic(o.music === false ? null : SAMPLE.musicRooms);
+    samples.prefetch(...(o.prefetch ?? []), ...(o.announce ? [o.announce] : []));
     const hum = sfx.hum(1);
     sfx.primeVoices();
     /* the tubes flicker and falter; the other lamps (a desk lamp's bulb, carriage windows: marker prop `kind`) are the
@@ -183,7 +198,12 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
             }
             if (t > nextChime) {
                 nextChime = t + 70 + Math.random() * 40;
-                if (!codeRunning() && frightState !== 'playing') sfx.chime({ volume: 0.4 });
+                if (!codeRunning() && frightState !== 'playing') {
+                    sfx.chime({ volume: 0.4 });
+                    /* then, half heard through the old speaker, the announcement (no subtitle: it is only the
+                       station's background, like the chime) */
+                    if (o.announce) samples.play(o.announce, { delay: 2.2, speaker: 'radio', duck: true });
+                }
             }
         },
     ];

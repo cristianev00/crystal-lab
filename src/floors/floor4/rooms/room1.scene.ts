@@ -4,7 +4,9 @@
    At rest: the hall at 23:59, the old long name on the board, FEL… on the row below, tubes humming (one dead, two
    faltering), the door to room 2 shut. Felix stands at the edge of the light now and then.
    play(): the board clacks the beats of room1.board.ts. Wrong: the flaps jam and the station lights falter once.
-   Right: the old flaps blank one by one, a chime, a soft voice says the name, the door opens (door shot).
+   Right: the old flaps blank one by one, a chime, a soft voice says the name (the recorded station-<PINYIN>, else the
+   PC's own voice), the door opens (door shot). Under it all: the recorded hall ambience and the rooms' music
+   (kit/samples.ts); the board's recorded clatter under its clacks when it turns in play().
    Fright (惊吓 on, not #calm): once, about 25 s in and never while code runs, the board clacks round to FEL by
    itself, holds, and clacks back. */
 import { gsap } from 'gsap';
@@ -24,6 +26,8 @@ import type { Floor4Data } from '../data.ts';
 import { type Felix, felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { type StationLights, stationLights } from '../kit/lights.ts';
+import { SAMPLE, stationSample } from '../kit/sampleNames.ts';
+import * as samples from '../kit/samples.ts';
 import { codeRunning, scaresOn } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
 import { stationName } from '../kit/stations.ts';
@@ -148,6 +152,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
             m.color.multiplyScalar(LOOK.bulb / Math.max(0.001, ...m.color.toArray()));
     });
 
+    /* the hall's recorded room tone and the quiet music (from the first click on), and the board's clatter */
+    samples.setBed(SAMPLE.ambHall);
+    samples.setMusic(SAMPLE.musicRooms);
+    samples.prefetch(SAMPLE.flapboard);
     const humming = sfx.hum(1);
     sfx.primeVoices();
     const lights = stationLights(room, room.lamps(), {
@@ -309,14 +317,26 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
     if (!board || !lights) return;
     await r.settle();
     const count = board.row.cells.length;
+    const beats = [...boardBeats(result, r.data.room1.tests, count)];
+    /* the voice for the name the board will settle on, decoded while the board turns */
+    samples.prefetch(...beats.filter((b) => b.finale).map((b) => stationSample(b.word)));
+    /* the row turns over its recorded clatter (the clacks on top) */
+    const spell = async (text: string) => {
+        const c = sfx.clatter();
+        try {
+            await board.spell(text);
+        } finally {
+            c.stop();
+        }
+    };
     let k = 0;
-    for (const beat of boardBeats(result, r.data.room1.tests, count)) {
+    for (const beat of beats) {
         /* its lines in OUTPUT as the board starts to turn (all of them when the room is solved: only one name shows) */
         if (beat.finale) for (let i = 0; i < result.steps.length; i++) ctx.reveal(i);
         else ctx.reveal(k);
         k++;
         /* the new name clacks over the old one */
-        await board.spell(beat.tape);
+        await spell(beat.tape);
         await wait(0.5);
         if (beat.finale) {
             /* the old flaps after the name go blank, one by one */
@@ -326,12 +346,12 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
             const name = stationName(beat.word);
             sfx.chime({ volume: 0.7 });
             subtitle({ zh: `……${name.zh}。`, en: `…${name.en}.` }, { delay: 2.1, hold: 3.4 });
-            sfx.say(name.zh, { delay: 2.2 });
+            sfx.stationVoice(beat.word, name.zh, { delay: 2.2 });
             await wait(4.6);
             await r.openDoor(ctx.stage as Stage);
             return;
         }
-        if (beat.shows !== null) await board.spell(beat.shows);
+        if (beat.shows !== null) await spell(beat.shows);
         if (beat.good) {
             await wait(0.6);
             continue;

@@ -8,8 +8,10 @@
    number when it starts at 0, the old '#' flaps after the name when it forgets the '\0'. Wrong: the flaps that
    differ from the right sign jam, the lights falter. Right: the name clacks in, the old flaps after it turn blank one
    by one, the lights come on in the carriage, its door slides open, and Felix stands by it. Then the door shot.
-   Fright: the announcer calls the last train, and the tubes go out one by one down the platform towards you, then
-   come back. */
+   Fright: the announcer calls the last train (the recorded announcer-broken), and the tubes go out one by one down
+   the platform towards you, then come back.
+   Sound: the recorded platform ambience; now and then after the far chime, the full announcement (announcer-arriving)
+   half heard through the old speaker; the carriage door is the recorded train door (kit/sound.ts hiss). */
 import { gsap } from 'gsap';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
@@ -20,6 +22,8 @@ import { clue, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
+import * as samples from '../kit/samples.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { signBeats } from './room5.sign.ts';
@@ -71,6 +75,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
     if (!hasBakedRoom('room5')) return { ...emptyRoom(), data: d, board: null } as unknown as Room5Built;
     const st = station(ctx, {
         name: 'room5',
+        platform: true,
+        announce: SAMPLE.arriving,
+        prefetch: [SAMPLE.broken, SAMPLE.doors],
         markers: ROOM5_MARKERS,
         look: LOOK,
         device: 'sign',
@@ -155,7 +162,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
             { zh: '末班车……即将进站……请旅客……', en: 'The last train… is now arriving… passengers please…' },
             { delay: 2, hold: 3.6 },
         );
-        sound('whisper', { volume: 0.25, rate: 0.7, delay: 2 });
+        /* the recorded announcer breaking off through the old speaker; without it, a whisper */
+        if (!samples.play(SAMPLE.broken, { delay: 2, speaker: 'radio', duck: true }))
+            sound('whisper', { volume: 0.25, rate: 0.7, delay: 2 });
         await wait(5.4);
         let n = 0;
         for (const lamp of order) {

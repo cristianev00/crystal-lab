@@ -6,10 +6,15 @@
    - buzz():   the crackle of a ballast when the lights falter
    - say():    a soft voice saying a station name (the browser's own Chinese voice when the PC has one, else silence:
                the subtitle carries the line either way)
+   Where a recorded sound exists (kit/samples.ts, src/floors/floor4/media) and is decoded, printer(), hiss() and
+   stationVoice() play it instead, clatter() adds the board's recorded clatter under the clacks, and hum() steps back
+   under the recorded ambience. Before that (and always in #calm) the sounds made here play, as before.
    Everything goes through the engine's main volume (engine/audio/sound.ts audioOut), so the 声音 switch silences it.
    Nothing plays before the student's first click or key (browsers forbid it, and creating the audio context earlier
    only logs a warning). */
 import { audioOut, soundOn } from '../../../engine/audio/sound.ts';
+import { SAMPLE, stationSample } from './sampleNames.ts';
+import * as samples from './samples.ts';
 
 type Out = { ctx: AudioContext; out: GainNode };
 
@@ -60,6 +65,8 @@ function burst(
 }
 
 let lastClack = 0;
+/* while the recorded board clatter plays (clatter()), the clacks made here are only its top layer */
+let clattering = 0;
 /* one flap landing; pitch varies a little so a row clacking round sounds mechanical, not looped */
 export function clack({ volume = 1, delay = 0 }: { volume?: number; delay?: number } = {}): void {
     const a = io();
@@ -68,7 +75,7 @@ export function clack({ volume = 1, delay = 0 }: { volume?: number; delay?: numb
     if (delay === 0 && at - lastClack < 0.016) return; /* a whole row lands at once: a few clacks are enough */
     lastClack = at;
     const p = 0.9 + Math.random() * 0.25;
-    const v = 0.55 * volume;
+    const v = 0.55 * volume * (clattering > 0 ? 0.45 : 1);
     burst(a, a.out, at, { type: 'bandpass', freq: 2300 * p, q: 1.3, gain: 0.32 * v, decay: 0.028 });
     burst(a, a.out, at, { type: 'lowpass', freq: 420 * p, q: 0.8, gain: 0.5 * v, decay: 0.05 });
     burst(a, a.out, at + 0.011, { type: 'highpass', freq: 3800, q: 0.7, gain: 0.08 * v, decay: 0.014 });
@@ -90,16 +97,40 @@ export function buzz({ volume = 1, delay = 0 }: { volume?: number; delay?: numbe
         });
 }
 
-/* the tubes' hum while the room is on stage. Returns stop() and level(k) (0..1, a flickering tube's light). */
+/* the board's recorded clatter (sfx-flapboard: many flaps clattering, then settling) under a row turning: start it as
+   the row starts to turn, stop() it when the row stands still. Nothing if the sample is not ready (the clacks carry
+   it alone, as before). */
+export function clatter({ volume = 1 }: { volume?: number } = {}): { stop(): void } {
+    /* the recording's first 0.7 s is a few loose flaps before the clatter starts */
+    const p = samples.play(SAMPLE.flapboard, { volume, offset: 0.7, fadeIn: 0.04 });
+    if (!p) return { stop() {} };
+    clattering++;
+    let done = false;
+    return {
+        stop() {
+            if (done) return;
+            done = true;
+            clattering = Math.max(0, clattering - 1);
+            /* let the flaps settle: the recording's own slowing tail, cut short */
+            if (p.left() > 0.5) p.stop(0.45);
+        },
+    };
+}
+
+/* the tubes' hum while the room is on stage. Returns stop() and level(k) (0..1, a flickering tube's light).
+   Quieter under the recorded hall or platform ambience, which has its own hum. */
 export function hum(volume = 1): { stop(): void; level(k: number): void } {
     let parts: { src: AudioBufferSourceNode; bus: GainNode; ctx: AudioContext } | null = null;
     let wanted = 1;
+    let under = 1;
+    const target = () => volume * wanted * under;
     const start = () => {
         const a = io();
         if (!a || parts) return;
         const bus = a.ctx.createGain();
         bus.gain.value = 0;
-        bus.gain.setTargetAtTime(volume * wanted, a.ctx.currentTime, 1.2);
+        under = samples.bedPlaying() ? 0.4 : 1;
+        bus.gain.setTargetAtTime(target(), a.ctx.currentTime, 1.2);
         bus.connect(a.out);
         const src = a.ctx.createBufferSource();
         src.buffer = white(a.ctx);
@@ -120,10 +151,14 @@ export function hum(volume = 1): { stop(): void; level(k: number): void } {
         src.start();
         parts = { src, bus, ctx: a.ctx };
     };
-    /* sound is only allowed after the first click: try again now and then until it is */
+    /* sound is only allowed after the first click: try again now and then until it is; then follow the bed */
     const retry = setInterval(() => {
         start();
-        if (parts) clearInterval(retry);
+        const u = samples.bedPlaying() ? 0.4 : 1;
+        if (parts && u !== under) {
+            under = u;
+            parts.bus.gain.setTargetAtTime(target(), parts.ctx.currentTime, 1.5);
+        }
     }, 700);
     start();
     return {
@@ -144,7 +179,7 @@ export function hum(volume = 1): { stop(): void; level(k: number): void } {
         },
         level(k) {
             wanted = 0.35 + 0.65 * k;
-            if (parts) parts.bus.gain.setTargetAtTime(volume * wanted, parts.ctx.currentTime, 0.02);
+            if (parts) parts.bus.gain.setTargetAtTime(target(), parts.ctx.currentTime, 0.02);
         },
     };
 }
@@ -225,6 +260,13 @@ export function say(text: string, { delay = 0 }: { delay?: number } = {}): void 
     }, delay * 1000);
 }
 
+/* the station name said once (room 1's board): the recorded voice (station-<PINYIN>, soft and far off in the hall),
+   else the PC's own Chinese voice (say), else silence: the subtitle carries it either way */
+export function stationVoice(pinyin: string, zh: string, { delay = 0 }: { delay?: number } = {}): void {
+    if (samples.play(stationSample(pinyin), { delay, speaker: 'soft', duck: true })) return;
+    say(zh, { delay });
+}
+
 /* Chrome loads its voice list lazily: ask once early, so the list is there when a room is solved */
 export function primeVoices(): void {
     try {
@@ -244,6 +286,9 @@ export function printer({
     seconds?: number;
     delay?: number;
 } = {}): void {
+    /* the recorded printer: its print line runs about 1.75 s, then the paper is torn off; start into it so the tear
+       comes when the code-made one would */
+    if (samples.play(SAMPLE.printer, { volume: volume / 0.8, delay, offset: Math.max(0, 1.67 - seconds) })) return;
     const a = io();
     if (!a) return;
     const t0 = a.ctx.currentTime + delay;
@@ -376,8 +421,18 @@ export function brakes({
     burst(a, a.out, at + seconds, { type: 'lowpass', freq: 200, q: 0.7, gain: 0.35 * volume, decay: 0.3 });
 }
 
-/* the doors of the carriage: a hiss of air */
-export function hiss({ volume = 1, delay = 0 }: { volume?: number; delay?: number } = {}): void {
+/* the doors of the carriage: a hiss of air (the recorded door: a hiss and a metal clunk) */
+export function hiss({
+    volume = 1,
+    delay = 0,
+    tag,
+}: {
+    volume?: number;
+    delay?: number;
+    /* the group the recorded door joins (samples.stopTag) */
+    tag?: string;
+} = {}): void {
+    if (samples.play(SAMPLE.doors, { volume, delay, tag })) return;
     const a = io();
     if (!a) return;
     const at = a.ctx.currentTime + delay;
