@@ -7,8 +7,9 @@
    Right: the old flaps blank one by one, a chime, a soft voice says the name (the recorded station-<PINYIN>, else the
    PC's own voice), the door opens (door shot). Under it all: the recorded hall ambience and the rooms' music
    (kit/samples.ts); the board's recorded clatter under its clacks when it turns in play().
-   Fright (惊吓 on, not #calm): once, about 25 s in and never while code runs, the board clacks round to FEL by
-   itself, holds, and clacks back. */
+   Frights (惊吓 on, not #calm; kit/dread.ts picks them, never while code runs): the board clacks round to FEL by
+   itself, holds, and clacks back; the row under it clacks to DON'T GO while you look away; and the station's own
+   (kit/station.ts: Felix out of the corner of your eye, the clock's hand twitching). */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { type BakedDoor, type BakedRoom, hasBakedRoom, type Shot } from '../../../engine/assets/bakedRoom.ts';

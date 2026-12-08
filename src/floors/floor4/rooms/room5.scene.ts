@@ -8,8 +8,9 @@
    number when it starts at 0, the old '#' flaps after the name when it forgets the '\0'. Wrong: the flaps that
    differ from the right sign jam, the lights falter. Right: the name clacks in, the old flaps after it turn blank one
    by one, the lights come on in the carriage, its door slides open, and Felix stands by it. Then the door shot.
-   Fright: the announcer calls the last train (the recorded announcer-broken), and the tubes go out one by one down
-   the platform towards you, then come back.
+   Frights: Felix black against the carriage's lit window; and the floor's jump scare (see `jump` below): the
+   announcer breaks off, the dark comes down the platform, Felix nearer each time the lights stutter back, then right
+   in front of you.
    Sound: the recorded platform ambience; now and then after the far chime, the full announcement (announcer-arriving)
    half heard through the old speaker; the carriage door is the recorded train door (kit/sound.ts hiss). */
 import { gsap } from 'gsap';

@@ -15,7 +15,7 @@
    walks to the door with it and gets on; the door shuts; at the gate the flaps read FELIX; the train pulls out into
    the tunnel mouth at the platform's far end, fading to dark; the ending text (kit/ending.ts). A 跳过 Skip button, Esc
    or a click on the 3D window jumps to the end at once (the gate open, FELIX on the screen, the ending text).
-   Fright: in the dark the station clock ticks backwards once, 23:59 → 23:58.
+   Fright: in the dark the station clock ticks backwards, minute after minute, to 23:54; the lights come back at 23:59.
    Sound (kit/samples.ts; each falls back to the sound made in code until it is decoded, and none plays in #calm): the
    platform ambience under the room, no music until the finale; the finale has the far horn and the recorded train
    coming in (started as the camera turns to the clock, so its stop and hiss of air come as the carriage door opens),
