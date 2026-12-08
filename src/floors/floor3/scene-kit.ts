@@ -8,6 +8,7 @@ import { clara3d as clara3dJs, passer3d as passer3dJs } from '../../levels/floor
 import {
     candles as candlesJs,
     clue as clueJs,
+    jot as jotJs,
     lightbox as lightboxJs,
     looseSheet as looseSheetJs,
     numberRow as numberRowJs,
@@ -35,6 +36,7 @@ export const clara3d = clara3dJs as Helper;
 export const passer3d = passer3dJs as Helper;
 export const candles = candlesJs as Helper;
 export const clue = clueJs as Helper;
+export const jot = jotJs as Helper;
 export const lightbox = lightboxJs as Helper;
 export const looseSheet = looseSheetJs as Helper;
 export const numberRow = numberRowJs as Helper;
