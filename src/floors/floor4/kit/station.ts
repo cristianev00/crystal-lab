@@ -1,13 +1,17 @@
 /* station.ts  -  what every Floor 4 room from 2 on shares, so a room scene is only its device, its clue and its
    moments: the baked room (engine/assets/bakedRoom.ts) with its rest view and lens, the humming tubes (lights.ts),
    the clock stopped at 23:59, the door to the next room (shut until the room is solved, rattles when clicked, opens
-   in the door shot), Felix at the edge of the light now and then, the far announcement chime, and the room's one
-   fright (惊吓 switch and #calm, never while code runs or in a close-up, once per visit). Under it the recorded
+   in the door shot), the far announcement chime, the air (dust in the tubes' beams, mist on the platform: atmos.ts),
+   light that can move over the baked walls (field.ts), the camera in the hand and the picture's own finish (fx.ts),
+   and the room's frights (dread.ts: the 惊吓 switch and #calm, never while code runs, in a close-up or right after a
+   run): Felix where you are not looking (apparition.ts), the clock, steps behind you, a horn in the tunnel, and the
+   room's own fright (fright.set), growing from room to room (tier). Under it the recorded
    ambience (the hall for rooms 2-4, the platform for 5 and the bonus room) and the quiet music (not in the bonus
    room: its finale has its own), from kit/samples.ts.
 
    station(ctx, options) gives the pieces; the room adds its own frames and pickables to them and returns
    station.built(extra) as its BuiltRoom. */
+import { gsap } from 'gsap';
 import * as THREE from 'three';
 import {
     type BakedDoor,
@@ -20,14 +24,20 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { clearSubtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
+import { apparition, pickSpot, type Spot, spotsOf } from './apparition.ts';
+import { type Atmos, type AtmosOptions, atmos } from './atmos.ts';
 import { doorShot, type Wide } from './doorShot.ts';
+import { type Ctl, type Dread, dread, type Fright, typedAgo } from './dread.ts';
 import { type Felix, felix } from './felix.ts';
+import { type Field, field } from './field.ts';
+import { type Fx, fx } from './fx.ts';
 import { type Lens, lens } from './lens.ts';
 import { type StationLights, stationLights } from './lights.ts';
 import { SAMPLE } from './sampleNames.ts';
 import * as samples from './samples.ts';
-import { codeRunning, scaresOn } from './scares.ts';
+import { codeRunning } from './scares.ts';
 import * as sfx from './sound.ts';
+import * as spook from './spook.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -56,8 +66,14 @@ export interface StationOptions {
     clock: string;
     /* where Felix stands: a character marker, or [x, z, facing (rad, 0 = towards +z)] where the room has none */
     felix: string | readonly [number, number, number];
-    /* seconds in the room (not in a close-up, no code running) before the fright */
+    /* seconds in the room (not in a close-up, no code running) before the room's own fright may come */
     frightAfter: number;
+    /* how far the dread has grown: 1 (the hall: small wrong things) … 5 (the platform: the strong ones) */
+    tier: number;
+    /* where Felix may appear when you are not looking: [x, z] or [x, z, facing] on the floor (plus M.scare.* markers) */
+    spots?: readonly (readonly [number, number] | readonly [number, number, number])[];
+    /* the air: the box the dust fills, the platform's mist (kit/atmos.ts) */
+    air?: Partial<Pick<AtmosOptions, 'box' | 'mist' | 'beams' | 'tint'>>;
     /* the wide view for the door shot */
     wide?: Wide;
     /* on the platform: the recorded platform ambience instead of the hall's */
@@ -83,19 +99,30 @@ export interface Station {
     tubes: BakedLamp[];
     others: BakedLamp[];
     felix: Felix;
+    /* light that moves over the baked room (kit/field.ts), the air (kit/atmos.ts), the picture and the hand (kit/fx.ts) */
+    field: Field;
+    atmos: Atmos;
+    fx: Fx;
+    /* the room's frights (kit/dread.ts): add more before the first frame */
+    frights: Fright[];
+    readonly dread: Dread | null;
+    spots: Spot[];
     door: BakedDoor | null;
     hum: ReturnType<typeof sfx.hum>;
     frames: ((dt: number, t: number) => void)[];
     pickables: { object: Three; react(): unknown; busy?: boolean }[];
     /* nothing may happen by itself now: a close-up, a door shot, or code running */
     quiet(): boolean;
-    /* the room's fright: set it, read its state, and whether it is still on (check this inside it) */
+    /* the room's own fright: set it, read its state, and whether it is still on (check this inside it); it runs as the
+       fright 'room' of the director, when the director picks it */
     fright: {
-        set(fn: () => Promise<void>): void;
+        set(fn: (ctl: Ctl) => Promise<void>): void;
         readonly state: FrightState;
         live(): boolean;
         run(): Promise<void>;
     };
+    /* QA: start a fright by id now (the screenshots) */
+    scare(id: string): Promise<void>;
     /* stop the fright if it plays; a fright still waiting starts its count again (not right after a run) */
     settle(): Promise<void>;
     openDoor(): Promise<void>;
@@ -151,54 +178,162 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
             setTimeout(() => hum.level(1), 260);
             if (k >= 1) sfx.buzz({ volume: 0.9 });
         },
+        onTick: (k) => sfx.tink({ volume: k }),
     });
+    /* the dynamic light over the baked materials: before anything else joins the room's group */
+    const fieldOf = field(room);
+    const fxOf = fx(stage);
 
     const door = o.door ? room.door(o.door) : null;
     door?.set(0);
 
     const marker = typeof o.felix === 'string' ? (room.markers.get('character', o.felix) ?? null) : null;
-    const boy = felix(marker);
+    const boy = felix(marker, { visits: false });
     if (typeof o.felix !== 'string') {
         boy.group.position.set(o.felix[0], 0, o.felix[1]);
         boy.group.rotation.y = o.felix[2];
     }
     room.group.add(boy.group);
+    const spots = spotsOf(room, o.spots ?? []);
+
+    /* the air: dust over the lit part of the room (the lamps' extent and the camera), beams under the tubes */
+    const xs = tubes.map((l) => l.marker.position.x);
+    const zs = tubes.map((l) => l.marker.position.z);
+    const air = atmos(stage, {
+        lamps: tubes,
+        level: (l) => lights.level(l),
+        box: o.air?.box ?? {
+            x: [Math.min(...xs, rest.camera.x) - 1.6, Math.max(...xs, rest.camera.x) + 1.6],
+            y: [0.15, 3.4],
+            z: [Math.min(...zs) - 1.2, Math.max(...zs, rest.camera.z - 0.6)],
+        },
+        mist: o.air?.mist,
+        beams: o.air?.beams,
+        tint: o.air?.tint,
+    });
+    room.group.add(air.group);
 
     const lensOf = lens(stage, rest, device);
     const quiet = () => !!stage.home || stage.sway < 0.9 || codeRunning();
 
-    let frightFn: (() => Promise<void>) | null = null;
-    let frightState: FrightState = 'waiting';
-    let frightT = 0;
-    const runFright = async () => {
-        if (!frightFn) return;
-        frightState = 'playing';
-        try {
-            await frightFn();
-        } finally {
-            if (frightState === 'playing') frightState = 'done';
-        }
-    };
+    /* the room's frights: the room's own ('room', set by the room), Felix where you are not looking, and as the dread
+       grows the clock, footsteps behind you, the horn of a train that is not there */
+    let roomCtl: Ctl | null = null;
+    let roomState: FrightState = 'waiting';
+    const frights: Fright[] = [];
+    const clockOf = room.clock(o.clock);
+    let lastSpot: Spot | null = null;
+    frights.push({
+        id: 'felix',
+        tier: 1,
+        after: 14,
+        weight: o.tier >= 3 ? 2.2 : 1.6,
+        once: false,
+        watching: true,
+        when: () => spots.length > 0,
+        async run(ctl) {
+            const spot = pickSpot(stage, spots, lastSpot);
+            if (!spot) return;
+            lastSpot = spot;
+            await apparition(ctl, stage, boy, spot, {
+                hold: 7 + o.tier,
+                onSeen: () => {
+                    /* the moment you see him: the hum drops for a breath */
+                    hum.level(0.4);
+                    setTimeout(() => hum.level(1), 700);
+                },
+            });
+        },
+    });
+    frights.push({
+        id: 'clock',
+        tier: 1,
+        after: 30,
+        weight: 0.8,
+        async run(ctl) {
+            /* the minute hand jerks to midnight, and back */
+            ctl.undo(() => clockOf.set(23, 59));
+            sound('tickReal', { volume: 0.55, rate: 0.9 });
+            clockOf.set(0, 0);
+            if (!(await ctl.wait(0.45))) return;
+            sound('tockReal', { volume: 0.4, rate: 0.85 });
+            clockOf.set(23, 59);
+            await ctl.wait(0.3);
+        },
+    });
+    if (o.tier >= 3)
+        frights.push({
+            id: 'steps',
+            tier: 3,
+            after: 40,
+            weight: 1.2,
+            async run(ctl) {
+                /* a child's steps come up behind you and stop; the room's sound falls away while they come */
+                const side = Math.random() < 0.5 ? -1 : 1;
+                if (!spook.steps({ side: side * 0.6 })) {
+                    for (let k = 0; k < 5; k++)
+                        sound(`step${1 + (k % 3)}`, { volume: 0.1 + k * 0.05, rate: 1.25, delay: k * 0.55 });
+                }
+                samples.hush(0.35, 1.2);
+                hum.level(0.5);
+                ctl.undo(() => {
+                    samples.hush(1, 1.5);
+                    hum.level(1);
+                });
+                if (!(await ctl.wait(3.4))) return;
+                await ctl.wait(1.6);
+            },
+        });
+    if (o.platform)
+        frights.push({
+            id: 'horn',
+            tier: 4,
+            after: 55,
+            weight: 1,
+            async run(ctl) {
+                /* far down the tunnel, a horn; a light sweeps the far wall; no train comes */
+                spook.horn();
+                const L = fieldOf.lights[1];
+                const far = Math.min(...zs) - 4;
+                L.color(0.9, 0.85, 0.7).radius(4.5).at(4.5, 1.6, far).power(0);
+                ctl.undo(() => L.power(0));
+                const sweep = { z: far, k: 0 };
+                const g = gsap.timeline();
+                g.to(sweep, { k: 0.9, duration: 1.2, ease: 'sine.in' })
+                    .to(sweep, { z: far + 9, duration: 3.2, ease: 'sine.inOut' }, 0)
+                    .to(sweep, { k: 0, duration: 1.6, ease: 'sine.out' }, 2.2);
+                g.eventCallback('onUpdate', () => L.at(4.5, 1.6, sweep.z).power(sweep.k));
+                ctl.undo(() => g.kill());
+                await ctl.wait(4.6);
+            },
+        });
 
+    let director: Dread | null = null;
     let nextChime = 40 + Math.random() * 25;
     let t = 0;
     const stops: (() => void)[] = [];
 
     const frames: ((dt: number, t: number) => void)[] = [
         (dt) => lights.frame(dt),
-        (dt) => boy.frame(dt, { away: !lookingAt(stage, boy.group.position), quiet: quiet() && boy.shown === 0 }),
+        (dt) => air.frame(dt),
+        (dt) => boy.frame(dt, { away: !lookingAt(stage, boy.group.position), quiet: true }),
         (dt) => {
             t += dt;
-            if (frightState === 'waiting' && frightFn) {
-                if (!quiet()) frightT += dt;
-                if (frightT > o.frightAfter && !quiet()) {
-                    if (scaresOn()) runFright();
-                    else frightState = 'done';
-                }
-            }
+            if (!director)
+                director = dread({
+                    stage,
+                    room: Number(o.name.replace(/\D/g, '')) || 0,
+                    quiet,
+                    frights,
+                    first: Math.max(12, 30 - o.tier * 4),
+                    gap: [Math.max(16, 44 - o.tier * 6), Math.max(26, 64 - o.tier * 7)],
+                });
+            director.frame(dt);
+            /* the hand on the camera: steadier in a close-up */
+            fxOf.hand(stage.home ? 0.4 : 1);
             if (t > nextChime) {
                 nextChime = t + 70 + Math.random() * 40;
-                if (!codeRunning() && frightState !== 'playing') {
+                if (!codeRunning() && !director.playing && typedAgo() > 2) {
                     sfx.chime({ volume: 0.4 });
                     /* then, half heard through the old speaker, the announcement (no subtitle: it is only the
                        station's background, like the chime) */
@@ -228,6 +363,14 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         tubes,
         others,
         felix: boy,
+        field: fieldOf,
+        atmos: air,
+        fx: fxOf,
+        frights,
+        get dread() {
+            return director;
+        },
+        spots,
         door,
         hum,
         frames,
@@ -235,17 +378,38 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         quiet,
         fright: {
             set(fn) {
-                frightFn = fn;
+                const i = frights.findIndex((f) => f.id === 'room');
+                if (i >= 0) frights.splice(i, 1);
+                frights.push({
+                    id: 'room',
+                    tier: o.tier,
+                    after: o.frightAfter,
+                    weight: 3,
+                    async run(ctl) {
+                        roomCtl = ctl;
+                        roomState = 'playing';
+                        try {
+                            await fn(ctl);
+                        } finally {
+                            roomState = ctl.alive() ? 'done' : 'cancelled';
+                            roomCtl = null;
+                        }
+                    },
+                });
             },
             get state() {
-                return frightState;
+                return roomState;
             },
-            live: () => frightState === 'playing',
-            run: runFright,
+            live: () => !!roomCtl?.alive(),
+            run: () => self.scare('room'),
+        },
+        scare: (id) => {
+            if (!director) director = dread({ stage, room: 0, quiet, frights, first: 1e9, gap: [1e9, 1e9] });
+            return director.fire(id);
         },
         async settle() {
-            if (frightState === 'playing') frightState = 'cancelled';
-            else if (frightState === 'waiting') frightT = 0;
+            director?.cancel();
+            fxOf.reset();
             boy.hide(true);
         },
         async openDoor() {
@@ -277,7 +441,9 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                 stop() {
                     hum.stop();
                     clearSubtitle();
-                    if (frightState === 'playing' || frightState === 'waiting') frightState = 'cancelled';
+                    director?.stop();
+                    fxOf.reset();
+                    samples.hush(1, 0.5);
                     for (const fn of stops) fn();
                 },
                 ...extra,

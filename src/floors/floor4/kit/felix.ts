@@ -4,7 +4,9 @@
    that depth, so where the pieces overlap the figure does not get darker (one even silhouette).
 
    felix(marker) gives { group, frame, show, hide, shown }: frame(dt) drives his visits. He comes now and then for a
-   few seconds and fades; if you turn to look straight at him, he is gone. Never during a close-up.
+   few seconds and fades; if you turn to look straight at him, he is gone. Never during a close-up. With
+   { visits: false } he only comes when asked (show()): the rooms' fright director (kit/dread.ts, kit/apparition.ts)
+   decides, so he never comes with the 惊吓 switch off.
    For the bonus room's finale he can also move: turnTo() turns him on the spot with small steps, walkTo() walks him
    (legs swing from the hip, arms against them, the body bobs once a step; the step rate follows the speed, a step
    being about 0.45 m), and holdTicket() raises his right hand with the ticket (felix(marker, { ticket }) prints it). */
@@ -175,7 +177,11 @@ function floorShadow(): Three {
 
 export function felix(
     marker: Marker | null,
-    { opacity = 0.84, ticket: ticketText = '' }: { opacity?: number; ticket?: string } = {},
+    {
+        opacity = 0.84,
+        ticket: ticketText = '',
+        visits = true,
+    }: { opacity?: number; ticket?: string; visits?: boolean } = {},
 ): Felix {
     const group = new THREE.Group();
     group.name = 'felix';
@@ -405,7 +411,7 @@ export function felix(
                 self.hide();
                 next = t + 35 + Math.random() * 30;
             }
-            if (holdUntil < 0 && vis === 0 && t > next) {
+            if (visits && holdUntil < 0 && vis === 0 && t > next) {
                 if (look.quiet) next = t + 4;
                 else self.show(3.5 + Math.random() * 3);
             }

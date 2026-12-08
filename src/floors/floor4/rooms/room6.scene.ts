@@ -141,6 +141,14 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         clock: 'gate',
         felix: 'felix',
         frightAfter: LOOK.frightAfter,
+        tier: 4,
+        spots: [
+            [-4.5, 0.2],
+            [4.2, -0.4],
+            [1.1, -12.05, Math.PI],
+            [3.6, -10.8],
+        ],
+        air: { mist: { x: [-9, 12], z: [-16, -9.2], drift: [0.016, 0.003] } },
         platform: true,
         music: false,
         prefetch: [

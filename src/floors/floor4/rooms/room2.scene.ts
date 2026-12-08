@@ -76,6 +76,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
         clock: 'tickets',
         felix: LOOK.felix,
         frightAfter: LOOK.frightAfter,
+        tier: 2,
+        spots: [
+            [-3.9, -0.4],
+            [3.8, -0.9],
+            [-3.7, -4.3, 0.5],
+            [-4.4, -2.2],
+        ],
     });
     const { room } = st;
 

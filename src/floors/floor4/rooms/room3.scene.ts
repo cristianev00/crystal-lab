@@ -133,6 +133,14 @@ function build(ctx: SceneContext, d: Floor4Data): Room3Built {
         clock: 'waiting',
         felix: LOOK.felix,
         frightAfter: LOOK.frightAfter,
+        tier: 3,
+        spots: [
+            [-5.0, -0.5],
+            [3.6, 1.3],
+            [4.8, -2.6],
+            [-2.35, -3.4, 0.35],
+            [-5.2, -5.5],
+        ],
     });
     const { room } = st;
     const rows = [0, 1, 2, 3].map((k) => displayRow(room, `tt${k}`));

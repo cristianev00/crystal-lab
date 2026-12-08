@@ -124,6 +124,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
         clock: 'lost',
         felix: LOOK.felix,
         frightAfter: LOOK.frightAfter,
+        tier: 4,
+        spots: [
+            [-3.6, -0.8],
+            [3.8, -1.4],
+            [2.45, -4.75, -0.2],
+            [-3.7, -4.2],
+        ],
     });
     const { room } = st;
     const labels = [0, 1, 2].map((k) => displayRow(room, `lab${k}`));

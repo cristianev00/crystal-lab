@@ -85,6 +85,14 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         clock: 'platform',
         felix: 'felix',
         frightAfter: LOOK.frightAfter,
+        tier: 5,
+        spots: [
+            [-5.2, -0.6],
+            [-4.6, -7.5],
+            [1.25, -12.2],
+            [-5.4, 1.2],
+        ],
+        air: { mist: { x: [-6.4, 6.6], z: [-25, 1.5], drift: [0.004, 0.018] } },
     });
     const { room } = st;
 
