@@ -2,7 +2,7 @@
 
    At rest: the ticket hall at 23:59, three windows, the middle one with its brass grille and a desk lamp on behind
    it, nobody there. The rate card taped behind the grille (clue.ratecard) shows this PC's price per letter; click it
-   to read it close up (it glows now and then until found). The door to room 3 is shut.
+   to read it close up. It is decoration now (the task box says the price): it never glows. The door to room 3 is shut.
    play(): the printer prints a ticket per test, the station name letter by letter, then the fare (ticket.beats).
    Good tickets slide out and back. Wrong: a close look at the fare it charged, then the printer jams (or the name
    runs off the ticket when the loop never stops), the lights falter. Right: the first ticket clicks out and slides
@@ -18,7 +18,6 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Floor4Data } from '../data.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
-import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
@@ -104,7 +103,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
     const P = d.room2.price;
     const card = clue(st.stage, st.lens, room, 'ratecard', {
         px: 600,
-        found: isFound(2),
+        /* decoration now: the task box says the value, so it never glows and writes nothing */
+        found: true,
+        nudgeAfter: 0,
         /* lean in behind the brass bars (from in front of them, a bar crosses the price) */
         focus: { camera: { x: 0.33, y: 1.17, z: -5.445 }, look: { x: 0.33, y: 1.17, z: -5.558 }, fov: 58 },
         draw: (g, w, h) => {
@@ -125,10 +126,6 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
                 color: '#3d3528',
                 maxW: w * 0.86,
             });
-        },
-        onFound: () => {
-            markFound(2);
-            jotRoom(2, d);
         },
     });
     st.frames.push((dt) => card.frame(dt));

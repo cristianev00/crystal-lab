@@ -2,7 +2,7 @@
 
    At rest: the counter, the shelves of luggage behind it, three labels with ink-blot smudges (this PC's three test
    labels, display.lab0–2), the desk lamp on the counter. The clerk's note lies under the lamp (clue.note): click the
-   lamp to move it, then click the note to read it. It glows now and then until found.
+   lamp to move it, then click the note to read it. It is decoration now (the task box says the letter): it never glows.
    play(): for each test, the blots on that label fade into the letters repair() wrote, then a small tag beside the
    label shows the number it returned (room4.labels.ts). Wrong: the tag is crossed out, the lights falter. Right:
    every label reads clearly, a small school bag slides down from the top shelf onto the counter (his), the door shot.
@@ -16,7 +16,6 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Floor4Data } from '../data.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { type DisplayRow, displayRow } from '../kit/display.ts';
-import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { labelBeats } from './room4.labels.ts';
@@ -163,7 +162,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
     const F = d.room4.fix;
     const note = clue(st.stage, st.lens, room, 'note', {
         px: 600,
-        found: isFound(4),
+        /* decoration now: the task box says the value, so it never glows and writes nothing */
+        found: true,
+        nudgeAfter: 0,
         tint: 0.62,
         unlit: true,
         focus: { camera: { x: 0.83, y: 1.42, z: -2.55 }, look: { x: 0.83, y: 1.0, z: -2.85 }, fov: 30 },
@@ -180,19 +181,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
             });
             text(g, '— 管理员', w * 0.72, h * 0.86, h * 0.09, { font: HAND, color: '#3a3a52' });
         },
-        onFound: () => {
-            markFound(4);
-            jotRoom(4, d);
-        },
     });
-    if (isFound(4)) {
-        lampMoved = true;
-        lamp.position.set(
-            (moveTo[0] as number) - (lm.position.x - lampAt.x),
-            lampAt.y,
-            (moveTo[2] as number) - (lm.position.z - lampAt.z),
-        );
-    }
     st.frames.push((dt) => note.frame(dt));
     const lampHit = new THREE.Mesh(
         new THREE.BoxGeometry(Number(lm.props.w) || 0.25, Number(lm.props.h) || 0.45, 0.25),

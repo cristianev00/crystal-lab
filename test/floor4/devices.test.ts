@@ -146,12 +146,34 @@ describe('room 5: the destination sign', () => {
 describe('the notebook', () => {
     it('writes the clue once found, the result once solved, both in one line', () => {
         const d = roomData(1);
-        expect(noteFor(2, d, { clue: false, solved: false })).toBeNull();
-        expect(noteFor(2, d, { clue: true, solved: false })?.zh).toBe(clueText(2, d)?.zh);
-        const both = noteFor(2, d, { clue: true, solved: true });
-        expect(both?.zh).toContain(`¥${d.room2.price}`);
-        expect(both?.zh).toContain(`r2 = ${d.room6.results[1]}`);
+        expect(noteFor(5, d, { clue: false, solved: false })).toBeNull();
+        expect(noteFor(5, d, { clue: true, solved: false })?.zh).toBe(clueText(5, d)?.zh);
+        const both = noteFor(5, d, { clue: true, solved: true });
+        expect(both?.zh).toContain(`前 ${d.room5.k} 个字符`);
+        expect(both?.zh).toContain(`r5 = ${d.room6.results[4]}`);
         expect(noteFor(1, d, { clue: true, solved: true })?.zh).toBe(resultText(1, d)?.zh);
+    });
+    it('rooms 2-4 hide nothing: no clue line, their value is in the task box (student mode too)', () => {
+        for (const seed of [1, 42, 7920]) {
+            const d = roomData(seed);
+            for (const room of [2, 3, 4]) {
+                expect(clueText(room, d)).toBeNull();
+                expect(noteFor(room, d, { clue: true, solved: false })).toBeNull();
+                expect(noteFor(room, d, { clue: true, solved: true })?.zh).toBe(resultText(room, d)?.zh);
+            }
+            const value = { 2: String(d.room2.price), 3: `'${d.room3.code}'`, 4: `'${d.room4.fix}'` } as const;
+            for (const room of [2, 3, 4] as const) {
+                const t = ([room2, room3, room4] as RoomLogic<Floor4Data>[])[room - 2]?.text(d, false);
+                expect(t?.zh.note, `room ${room} note`).toContain(value[room]);
+                expect(t?.en.note, `room ${room} note`).toContain(value[room]);
+                expect(`${t?.zh.task}${t?.zh.note}`, `room ${room} asks to find nothing`).not.toMatch(/找/);
+                expect(`${t?.en.task}${t?.en.note}`).not.toMatch(/\bfind\b/i);
+            }
+            /* room 5 still hides K in the room */
+            const t5 = (room5 as RoomLogic<Floor4Data>).text(d, false);
+            expect(t5?.zh.note).not.toContain(String(d.room5.k));
+            expect(t5?.zh.note).toContain('柱子上');
+        }
     });
     it("the codebook line has a '?' for every room not solved", () => {
         const d = roomData(1);

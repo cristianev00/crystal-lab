@@ -1,5 +1,5 @@
 import { PASSWORDS } from '../../src/floors/floor4/data.ts';
-import { clueText } from '../../src/floors/floor4/kit/notebook.ts';
+import { clueText, resultsLine } from '../../src/floors/floor4/kit/notebook.ts';
 import { charList } from '../../src/floors/floor4/strings.ts';
 import { DATA, expect, LOGIC, test } from './support/floor4';
 import { playFloor } from './support/flows';
@@ -78,29 +78,29 @@ test('the second hint costs a star: "no" keeps it free, "yes" spends it', async 
 
 test('a clue found in a room is written into the notebook, room by room, and kept', async ({ game }) => {
     /* the lines the rooms' own clue spots send (kit/notebook.ts), with this PC's numbers; sent as the same event, so this
-       does not test 3D picking */
-    const rateCard = clueText(2, DATA) as { zh: string; en: string };
-    const scratch = clueText(3, DATA) as { zh: string; en: string };
-    expect(rateCard.zh).toContain(`¥${DATA.room2.price}`);
+       does not test 3D picking. Only room 5 (the pillar notice) and the bonus room (the codebook) still hide a value. */
+    const notice = clueText(5, DATA) as { zh: string; en: string };
+    const codebook = resultsLine(DATA, []);
+    expect(notice.zh).toContain(`前 ${DATA.room5.k} 个字符`);
 
     await game.open();
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await expect(game.cluebook).toHaveText('');
-    await game.clueFound(rateCard);
+    await game.clueFound(notice);
     await expect(game.cluebook).toHaveClass(/\bon\b/);
-    await expect(game.cluebook).toContainText(rateCard.zh);
-    await expect(game.cluebook).toContainText(rateCard.en);
+    await expect(game.cluebook).toContainText(notice.zh);
+    await expect(game.cluebook).toContainText(notice.en);
 
-    await game.jumpTo(2);
+    await game.jumpTo(5);
     await expect(game.cluebook).toHaveText('');
-    await game.clueFound(scratch);
-    await expect(game.cluebook).toContainText(scratch.zh);
+    await game.clueFound(codebook);
+    await expect(game.cluebook).toContainText(codebook.zh);
 
     await game.reload();
-    await game.jumpTo(1);
-    await expect(game.cluebook).toContainText(rateCard.en);
-    await game.jumpTo(2);
-    await expect(game.cluebook).toContainText(scratch.en);
+    await game.jumpTo(4);
+    await expect(game.cluebook).toContainText(notice.en);
+    await game.jumpTo(5);
+    await expect(game.cluebook).toContainText(codebook.en);
     game.expectNoProblems();
 });
 

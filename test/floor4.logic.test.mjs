@@ -2,7 +2,8 @@
    interpreter (src/minic.js, whose run() returns the arrays after the call in `args`). For every seed:
    every starter fails, every answer passes (and its main runs), every declared near-miss fails, an answer written with
    another PC's hidden value fails, the hidden values vary across seeds, and the password is a word from the list that
-   the codebook really spells from the five room results.
+   the codebook really spells from the five room results. Rooms 2-4 state their value in the task box (no "find it");
+   room 5 still hides K on the pillar.
    Run: node test/floor4.logic.test.mjs   (Node 23.6+ strips the .ts types itself) */
 import * as M from '../src/minic.js';
 import { rooms } from '../src/floors/floor4/logic.ts';
@@ -76,6 +77,15 @@ for (const seed of SEEDS) {
         if (!TICKET_PAIRS.some(([l, s]) => t.src.slice(2) === l && t.src.slice(3) === s)) fail(`seed ${seed}: room 5 ticket ${t.src} does not read both ways`);
         if (t.want !== t.src.slice(D.room5.k)) fail(`seed ${seed}: room 5 ticket ${t.src} want ${t.want}`);
     }
+    /* rooms 2-4 say this PC's value in the task box (student mode); room 5 still hides K in the room */
+    const said = { 2: String(D.room2.price), 3: `'${D.room3.code}'`, 4: `'${D.room4.fix}'` };
+    for (const i of [2, 3, 4]) {
+        const t = rooms[i - 1].text(D, false);
+        if (!t.zh.note.includes(said[i]) || !t.en.note.includes(said[i])) fail(`seed ${seed} room ${i}: the task box does not say ${said[i]}`);
+        if (/找/.test(t.zh.task + t.zh.note) || /\bfind\b/i.test(t.en.task + t.en.note)) fail(`seed ${seed} room ${i}: still asks to find the value`);
+        for (const h of rooms[i - 1].hints(D)) if (/找到|你找/.test(h.zh) || /\bfound\b|\bfind\b/i.test(h.en)) fail(`seed ${seed} room ${i}: a hint still talks about finding`);
+    }
+    if (rooms[4].text(D, false).zh.note.includes(String(D.room5.k))) fail(`seed ${seed} room 5: the student's note gives K away`);
     for (let k = 0; k < 5; k++) resultsSeen[k].add(r6.results[k]);
 }
 resultsSeen.forEach((set, k) => { if (set.size < 3) fail(`room ${k + 1} result hardly varies: ${[...set]}`); });

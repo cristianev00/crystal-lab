@@ -3,7 +3,7 @@
    At rest: rows of wooden benches, the timetable on the wall with this PC's three test names in its letter cells
    (the fourth row is Felix's own train, FEL…), the clock at 23:59, the door to room 4 shut. On the back of the bench on
    the right a child scratched one letter, with tally marks beside it (clue.scratch): turn to look (drag or →), click
-   it to read it close up. It glows now and then until found.
+   it to read it close up. It is decoration now (the task box says the letter): it never glows.
    play(): for each test, the letters the student's count_code counted light up on the timetable one by one
    (room3.timetable.ts). Wrong: the lit letters flicker out and the lights falter. Right: every row counts, a bench
    creaks as if someone has just stood up, the door shot.
@@ -15,7 +15,6 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Floor4Data } from '../data.ts';
 import { clue } from '../kit/clue.ts';
 import { type DisplayRow, displayRow } from '../kit/display.ts';
-import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { timetableBeats } from './room3.timetable.ts';
@@ -149,13 +148,11 @@ function build(ctx: SceneContext, d: Floor4Data): Room3Built {
     const bench = room.shot('focus', 'bench');
     const card = clue(st.stage, st.lens, room, 'scratch', {
         px: 700,
-        found: isFound(3),
+        /* decoration now: the task box says the value, so it never glows and writes nothing */
+        found: true,
+        nudgeAfter: 0,
         draw: scratch(d.room3.code),
         focus: bench,
-        onFound: () => {
-            markFound(3);
-            jotRoom(3, d);
-        },
     });
     st.frames.push((dt) => card.frame(dt));
     st.pickables.push(card.pickable, {

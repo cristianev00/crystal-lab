@@ -1,5 +1,6 @@
-/* Floor 4 · Room 2 ★★  The ticket window. A ticket costs PRICE yuan per letter of the station name; the price is on the
-   rate card behind the brass grille (3–6, per PC). Concept: walk the string until '\0' (its length).
+/* Floor 4 · Room 2 ★★  The ticket window. A ticket costs PRICE yuan per letter of the station name (3–6, per PC); the
+   task box says the price (the rate card behind the brass grille says it too, but nothing has to be found here: only
+   room 5 and the bonus room hide their value). Concept: walk the string until '\0' (its length).
    The starter stops at ' ' (and runs off the end) and forgets the price. Fix 2 things. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import { type Floor4Data, PRICES } from '../data.ts';
@@ -30,41 +31,38 @@ export const room2: RoomLogic<Floor4Data> = {
     codeVersion: 1,
     stars: 2,
     label: { zh: '第 2 间', en: 'ROOM 2', short: '2' },
-    text(d, teacher) {
+    text(d) {
         const P = d.room2.price;
         return {
             zh: {
                 title: '售票窗口',
                 concept: "字符串 · 一直走到 '\\0'",
-                story: '售票窗口的铜栏后面亮着一盏灯，没有人。票价按站名的字母数算。窗口里有一张票价牌，找找看。',
-                note: teacher
-                    ? `本机：每个字母 ${P} 元（老师可见）　·　字符串在 '\\0' 结束`
-                    : "每个字母 ? 元　·　? 写在票价牌上（在房间里找）　·　字符串在 '\\0' 结束",
-                task: "先找到票价牌：一个字母多少钱？再改两处：循环走到 '\\0' 才停，最后返回 字母数 × 票价。",
+                story: '售票窗口的铜栏后面亮着一盏灯，没有人。票价按站名的字母数算，栏杆后面贴着票价牌。',
+                note: `每个字母 ${P} 元　·　字符串在 '\\0' 结束`,
+                task: `改两处：循环走到 '\\0' 才停，最后返回 字母数 × ${P}。`,
                 call: "站名 → s（以 '\\0' 结尾）",
             },
             en: {
                 title: 'The ticket window',
                 concept: "strings · walk to the '\\0'",
-                story: 'Behind the brass grille a lamp is on, but nobody is there. The fare goes by the letters of the name. A rate card is somewhere in the window.',
-                note: teacher
-                    ? `this PC: ${P} yuan per letter (teacher only) · a string ends at '\\0'`
-                    : "? yuan per letter · ? is on the rate card (find it in the room) · a string ends at '\\0'",
-                task: "Find the rate card: how much is one letter? Fix two things: loop until '\\0', and return letters × price.",
+                story: 'Behind the brass grille a lamp is on, but nobody is there. The fare goes by the letters of the name; the rate card is taped behind the grille.',
+                note: `${P} yuan per letter · a string ends at '\\0'`,
+                task: `Fix two things: loop until '\\0', and return letters × ${P}.`,
                 call: "the station name → s (ends with '\\0')",
             },
             calls: [`fee("${d.room2.tests[0]}")`, '…'],
         };
     },
-    hints() {
+    hints(d) {
+        const P = d.room2.price;
         return [
             {
-                zh: "票价牌在铜栏后面，台灯旁边。站名里没有空格，s[i] != ' ' 停不下来：要走到 '\\0'。",
-                en: "The rate card is behind the grille, by the lamp. Names have no space, so s[i] != ' ' never stops: go to '\\0'.",
+                zh: "站名里没有空格，s[i] != ' ' 停不下来：要走到 '\\0'。count 是字母数，票价还要乘上去。",
+                en: "Names have no space, so s[i] != ' ' never stops: go to '\\0'. count is the letters; the fare still needs the price.",
             },
             {
-                zh: "如果票价牌写着 4 元：<code>while (s[i] != '\\0')</code> …… <code>return count * 4;</code>（用你找到的数）",
-                en: 'If the card says 4 yuan (use the number you found).',
+                zh: `<code>while (s[i] != '\\0')</code> …… <code>return count * ${P};</code>`,
+                en: `Loop while s[i] is not '\\0', then return count × ${P}.`,
             },
         ];
     },
@@ -92,13 +90,13 @@ export const room2: RoomLogic<Floor4Data> = {
             if (good) continue;
             if (got === w.length)
                 return result(false, steps, {
-                    zh: `"${w}" 有 ${w.length} 个字母，数对了！可是忘了乘票价：看看票价牌。`,
-                    en: `"${w}" has ${w.length} letters, counted right! But it forgot the price: look at the rate card.`,
+                    zh: `"${w}" 有 ${w.length} 个字母，数对了！可是忘了乘票价：每个字母 ${P} 元。`,
+                    en: `"${w}" has ${w.length} letters, counted right! But it forgot the price: ${P} yuan per letter.`,
                 });
             if (PRICES.some((q) => q !== P && got === w.length * q))
                 return result(false, steps, {
-                    zh: '字母数对了，可票价不对。再看一次窗口里的票价牌。',
-                    en: 'The letters are right, but the price is not. Read the rate card in the window again.',
+                    zh: `字母数对了，可票价不对：每个字母是 ${P} 元。`,
+                    en: `The letters are right, but the price is not: it is ${P} yuan per letter.`,
                 });
             return result(false, steps, {
                 zh: `"${w}" 应该收 ${want} 元，可收的是 ${got} 元。`,
