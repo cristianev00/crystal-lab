@@ -23,6 +23,15 @@ exit code and what it prints. `minic.test.js` and `editor-enter.test.js` exit 0 
 (a floor, because the string work adds checks), Floor 1 seven levels, Floor 2 20 good lines, Floor 3
 `80 PCs - starters fail 480 - answers pass 480 - near-misses fail 1280 - other PCs' numbers fail 3226`, editor 45/45.
 
+## When a change is meant to change behaviour
+
+A refactor must leave `pnpm golden:check` and `pnpm golden:shots:check` green. A change that is meant to alter what
+Floors 1-3 say or decide (for example the minic string work changes some interpreter messages, which show up as
+`problem.en` and `problem.gcc` in verdicts) fails the check on purpose. Review the reported places, then
+`pnpm golden:record` and read `git diff test/golden`: every recorded call is one line, so the diff shows exactly which
+messages or calls moved. Commit that re-record together with the change that caused it, never alone.
+`pnpm golden:shots` overwrites the `dist`, `dist-floor2` and `dist-floor3` folders (they are git-ignored).
+
 ## What `floorN.json` holds
 
 Per floor: `floor` (number, store prefix, title, order of room ids), `storage` (every localStorage key the floor's code
