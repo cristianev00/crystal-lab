@@ -76,14 +76,36 @@ local −Z, the same as a three.js camera, because markers with a `look_at` are 
 | `focus` | a close-up shot | `look_at`, `focus_fov` | `board` |
 | `door` | the doorway to the next room, floor level | `leaf` (the node to swing: `door_hinge`, rotate about y, + opens away), `to`, `open` (rad), `rest` (rad, ajar in the bake), `w`, `h`, `look_at` | `room2` |
 | `character` | where a character stands | `who`, `height`, `look_at` | `felix` |
-| `lamp` | a fluorescent fitting | `mesh` (node holding its tubes, `lamp_<id>_tube`), `flicker` 0/1, `state` on/off, `w` | `L1` (dead) … `L9`, flicker on `L6`, `L8` |
+| `lamp` | a fluorescent fitting (or a desk lamp / carriage window: `kind` bulb, window, windows) | `mesh` (the node to light: `lamp_<id>_tube` is ONE mesh holding both tubes; `desklamp_bulb`, `car_window_lit`, `car_windows`), `flicker` 0/1, `state` on/off, `w`, room 5 also `order` (0 = nearest) and `level` | `L1` (dead) … `L9`, flicker on `L6`, `L8` |
 | `flapRow` | the hinge of a row's first cell | `count`, `cell` [w, h], `pitch`, `prefix` (`flap_r0_c` → `flap_r0_c3_top/_bot`), `text`, `atlas_chars`, `atlas_cols`, `atlas_rows`, `flip_axis`, `gap_after` [index, metres] | `r0`, `r1` (8 cells), `t0`, `t1` (4 time cells) |
 | `clock` | a clock's centre | `hour`, `minute` (pivot nodes, rotate about z, clockwise), `time`, `axis` | `hall` |
 | `numberRow` | a row of number cells (Floor 3) | `count`, `cell`, `pitch` | n/a |
-| `clue`, `pickable` | clue spots, clickable things | `w`, `h`, `nudge_after`, `node` | none in room 1 |
+| `clue` | the face the game draws this PC's clue on | `node` (`clue_<id>`, its own mesh and material `clue_<id>_d`, baked), `w`, `h` (metres), `normal`, `nudge_after` (s), `uv` (0..1 over the face, u along the width, v up), room 4 also `under` | none in room 1 |
+| `pickable` | something to click | `node`, `w`, `h`, room 4's lamp also `move_to` | none in room 1 |
+| `display` | a row of letter cells in ONE mesh (rooms 2–5) | `node` (`display_<id>`), `count`, `cell` [w, h], `pitch`, `axis` x, `text`, `atlas` (material name), `atlas_chars`, `atlas_cols`, `atlas_rows`, `lit_rows` (0 or rows: the lit bank below), `normal`, `gap_after` | none in room 1 |
+| `part` | a node the game moves | `node` and how: `down` (shutters, along y), `to` / `slide` (tickets, doors), `slide_to`, `fall_to`, gate `right`, `open` | none in room 1 |
 | `flame`, `path` | candle flames, points on a character's path (Floor 3) | `index`, `t` | n/a |
 
 Ids are plain words with no dots or spaces. `marker()` refuses unknown roles and refuses a marker placed twice.
+
+### Display rows (new in rooms 2–5)
+
+A display row is one mesh, so a timetable row costs one draw call instead of eight. Cell k is the quad whose vertices
+lie, in the node's local space, within half a `pitch` of x = k × `pitch` (plus `gap_after[1]` after index
+`gap_after[0]`), facing local +z. Its UVs sit inside the glyph's atlas cell, as on a flap: to show another character
+the game moves that quad's UVs by the difference between the two cells (column `k % atlas_cols`, row `k // atlas_cols`
+from the top). With `lit_rows` > 0 the atlas has a second, lit bank under the first: lighting a cell moves its UVs down
+by `lit_rows` rows (room 3's timetable). Vertex order is not kept (Draco reorders), so pick the quad by its x.
+Atlases: `timetable_glyphs` (room 3, 8×5 + lit bank), `label_glyphs` (room 4, handwriting; `#` is an ink blot),
+`ticket_glyphs` (rooms 2, 5, 8×6 with `¥`), and `flap_glyphs_b` (rooms 5, 6: room 1's flap look, 8×6 with `#`). All
+are unbaked materials with `light` (shown at an even level), like the flaps.
+
+### Lettering is a texture
+
+Signs, plates, notices, the timetable's painted columns and the board header are no longer text geometry. Each room
+registers its painted faces (`K.letters.face(...)`, `blender/lib/lettering.py`); before the bake `build.py` packs them
+into one atlas `<room>_lettering.png` (rendered with Eevee, composited over a slightly dirty paint or paper ground in
+numpy) and the faces share one baked material, `lettering_<room>`. Room 1 went from 51,972 to about 25,100 triangles.
 
 ## What the GLB carries, and what the game has to do with it
 
@@ -104,18 +126,34 @@ Ids are plain words with no dots or spaces. `marker()` refuses unknown roles and
   ` ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-'`, in DIN Condensed. To show another character, the game shifts all of the flap's
   UVs by the difference between the two cells. Each flap's node extras also hold its starting `glyph`.
 - **Moving parts** have names: `door_hinge` (with `door_leaf`, `door_glass`, `door_kick`, `door_bar`),
-  `clock_hall_hour` / `clock_hall_minute` (pivots; their `_hand` meshes are children), and `lamp_L*_tube`.
+  `clock_hall_hour` / `clock_hall_minute` (pivots; their `_hand` meshes are children), and `lamp_L*_tube` (one mesh
+  per fitting since wave 4).
 - Textures are embedded (WebP), so the floor's entry needs no separate texture files.
 
-## Budgets (§8) and room 1 as measured
+## Budgets (§8) and Floor 4 as measured
 
-| What | Budget | Floor 4 room 1 |
-|---|---|---|
-| GLB after gltf-transform | ≤ 1.5 MB | **793 KB** (raw export 8.1 MB) |
-| Textures | ≤ 1024 px, WebP | 11 textures, largest 1024 px, 499 KB in total (terrazzo 230 KB, detail lightmap 151 KB, lightmap 69 KB) |
-| Triangles | ≤ 150 k | 51,972 |
-| Draw calls | ≤ 150 | about 92 (one per mesh primitive) |
-| Build time | none | about 2 min on this Mac (bake 512 samples, two 1024 px lightmaps, two stills) |
+`check.ts` enforces the architecture budgets (1.5 MB, 1024 px textures, 150 k triangles, 150 draw calls). The wave 4
+brief set tighter per-room targets: GLB ≤ 1.5 MB, ≤ 60 k triangles, about 110 draw calls or fewer. Every room meets
+them. Numbers from a clean `pnpm blender:floor4` run (all rooms, empty `blender/out/floor4`):
+
+| Room | Raw GLB | Optimised GLB | Textures | Triangles | Draw calls | Markers |
+|---|---|---|---|---|---|---|
+| 1 ticket board hall | 6.8 MB | 727 KB | 511 KB in 12 | 25,144 | ~85 | 18 |
+| 2 ticket hall | 6.1 MB | 631 KB | 448 KB in 19 | 18,958 | ~49 | 15 |
+| 3 waiting room | 6.6 MB | 640 KB | 454 KB in 13 | 27,320 | ~39 | 16 |
+| 4 lost property | 5.9 MB | 606 KB | 431 KB in 18 | 17,320 | ~51 | 17 |
+| 5 platform | 5.4 MB | 579 KB | 415 KB in 18 | 14,092 | ~79 | 20 |
+| 6 ticket gate | 5.6 MB | 577 KB | 418 KB in 19 | 15,178 | ~56 | 18 |
+
+Room 1 before wave 4 was 51,972 triangles and about 92 draw calls (793 KB); most of the triangles were the extruded
+sign text, now one lettering texture. The terrazzo texture (230 KB) is the largest single item in every room. A full
+build takes about 8 minutes on this Mac (bake 512 samples, two 1024 px lightmaps and 2–3 stills per room).
+
+### Outside assets
+
+No Poly Haven (or other downloaded) asset was added in wave 4. The only outside asset in the kit is still Poly Haven's
+`lacquered_cherry_wood` texture (CC0), used for the bench wood. Everything else (tiles, terrazzo, paper, ballast, glyph
+atlases, lettering) is generated by the scripts in `blender/lib`.
 
 ## Floor 3: markers without re-baking
 

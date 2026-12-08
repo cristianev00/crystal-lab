@@ -33,7 +33,7 @@ def link(ob):
 
 # ------------------------------------------------------------------ materials
 
-def material(name, color=(0.5, 0.5, 0.5), tex=None, rough=0.6, metal=0.0, emit=None, tint=None, **extras):
+def material(name, color=(0.5, 0.5, 0.5), tex=None, rough=0.6, metal=0.0, emit=None, tint=None, alpha=1.0, **extras):
     """A Principled material. tex: an image path (tiled on UVMap); tint multiplies the texture.
     emit = ((r, g, b), strength). Keyword extras become custom properties (exported as glTF material extras).
     Keep metal at 0 on anything that is baked: a diffuse bake of a metal is black."""
@@ -61,6 +61,12 @@ def material(name, color=(0.5, 0.5, 0.5), tex=None, rough=0.6, metal=0.0, emit=N
             nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
         else:
             nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
+    if alpha < 1.0:                     # glass: exported as a BLEND material (the game draws it transparent)
+        bsdf.inputs["Alpha"].default_value = alpha
+        try:
+            m.surface_render_method = "BLENDED"
+        except (AttributeError, TypeError):
+            pass
     if emit:
         bsdf.inputs["Emission Color"].default_value = (*emit[0], 1)
         bsdf.inputs["Emission Strength"].default_value = emit[1]
@@ -159,6 +165,7 @@ def lathe(name, prof, at, mat, steps=24, axis="y"):
         prev = v
     bmesh.ops.spin(bm, geom=list(bm.verts) + edges, angle=math.tau, steps=steps, axis=(0, 0, 1), cent=(0, 0, 0))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = _mesh_object(name, bm, mat, True)
     ob.data.set_sharp_from_angle(angle=math.radians(50))
     ob.location = T(*at)

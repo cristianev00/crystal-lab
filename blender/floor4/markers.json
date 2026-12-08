@@ -5,8 +5,16 @@
       "id": "rest"
     },
     {
-      "role": "focus",
-      "id": "board"
+      "role": "character",
+      "id": "felix"
+    },
+    {
+      "role": "clock",
+      "id": "hall"
+    },
+    {
+      "role": "door",
+      "id": "room2"
     },
     {
       "role": "flapRow",
@@ -25,16 +33,8 @@
       "id": "t1"
     },
     {
-      "role": "character",
-      "id": "felix"
-    },
-    {
-      "role": "door",
-      "id": "room2"
-    },
-    {
-      "role": "clock",
-      "id": "hall"
+      "role": "focus",
+      "id": "board"
     },
     {
       "role": "lamp",
@@ -71,6 +71,360 @@
     {
       "role": "lamp",
       "id": "L9"
+    }
+  ],
+  "room2": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "clock",
+      "id": "tickets"
+    },
+    {
+      "role": "clue",
+      "id": "ratecard"
+    },
+    {
+      "role": "display",
+      "id": "ticket_fare"
+    },
+    {
+      "role": "display",
+      "id": "ticket_name"
+    },
+    {
+      "role": "door",
+      "id": "room3"
+    },
+    {
+      "role": "focus",
+      "id": "window"
+    },
+    {
+      "role": "lamp",
+      "id": "B1"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "desk"
+    },
+    {
+      "role": "part",
+      "id": "shutter"
+    },
+    {
+      "role": "part",
+      "id": "ticket"
+    }
+  ],
+  "room3": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "clock",
+      "id": "waiting"
+    },
+    {
+      "role": "clue",
+      "id": "scratch"
+    },
+    {
+      "role": "display",
+      "id": "tt0"
+    },
+    {
+      "role": "display",
+      "id": "tt1"
+    },
+    {
+      "role": "display",
+      "id": "tt2"
+    },
+    {
+      "role": "display",
+      "id": "tt3"
+    },
+    {
+      "role": "door",
+      "id": "room4"
+    },
+    {
+      "role": "focus",
+      "id": "bench"
+    },
+    {
+      "role": "focus",
+      "id": "timetable"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "L5"
+    },
+    {
+      "role": "lamp",
+      "id": "L6"
+    }
+  ],
+  "room4": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "clock",
+      "id": "lost"
+    },
+    {
+      "role": "clue",
+      "id": "note"
+    },
+    {
+      "role": "display",
+      "id": "lab0"
+    },
+    {
+      "role": "display",
+      "id": "lab1"
+    },
+    {
+      "role": "display",
+      "id": "lab2"
+    },
+    {
+      "role": "door",
+      "id": "room5"
+    },
+    {
+      "role": "focus",
+      "id": "counter"
+    },
+    {
+      "role": "focus",
+      "id": "labels"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "desk"
+    },
+    {
+      "role": "part",
+      "id": "schoolbag"
+    },
+    {
+      "role": "part",
+      "id": "suitcase"
+    },
+    {
+      "role": "pickable",
+      "id": "desklamp"
+    }
+  ],
+  "room5": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    },
+    {
+      "role": "clock",
+      "id": "platform"
+    },
+    {
+      "role": "clue",
+      "id": "notice"
+    },
+    {
+      "role": "display",
+      "id": "ticket"
+    },
+    {
+      "role": "door",
+      "id": "room6"
+    },
+    {
+      "role": "flapRow",
+      "id": "sign"
+    },
+    {
+      "role": "focus",
+      "id": "sign"
+    },
+    {
+      "role": "focus",
+      "id": "ticket"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "L5"
+    },
+    {
+      "role": "lamp",
+      "id": "L6"
+    },
+    {
+      "role": "lamp",
+      "id": "L7"
+    },
+    {
+      "role": "lamp",
+      "id": "carriage"
+    },
+    {
+      "role": "lamp",
+      "id": "carwin"
+    },
+    {
+      "role": "part",
+      "id": "cardoor"
+    },
+    {
+      "role": "pickable",
+      "id": "ticket"
+    }
+  ],
+  "room6": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    },
+    {
+      "role": "clock",
+      "id": "gate"
+    },
+    {
+      "role": "clue",
+      "id": "codebook"
+    },
+    {
+      "role": "flapRow",
+      "id": "pw"
+    },
+    {
+      "role": "focus",
+      "id": "codebook"
+    },
+    {
+      "role": "focus",
+      "id": "gate"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "O1"
+    },
+    {
+      "role": "lamp",
+      "id": "P1"
+    },
+    {
+      "role": "lamp",
+      "id": "P2"
+    },
+    {
+      "role": "part",
+      "id": "gate"
+    },
+    {
+      "role": "part",
+      "id": "shutter"
+    },
+    {
+      "role": "path",
+      "id": "train0"
+    },
+    {
+      "role": "path",
+      "id": "train1"
     }
   ]
 }

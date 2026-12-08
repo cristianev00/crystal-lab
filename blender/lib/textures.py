@@ -149,3 +149,53 @@ def tinted(src, path, tint, px=512):
     a = a.reshape(px, px, 4)[::-1, :, :3] * np.array(tint)[None, None, :]
     bpy.data.images.remove(img)
     return save(a, path)
+
+
+def paper(path, base=(0.86, 0.84, 0.76), px=256, seed=5, foxing=0.3, fibres=0.04, edge=0.12):
+    """Old paper or card: fibre grain, a few brown foxing spots, edges a little darker (one sheet per texture,
+    not tiling: clue cards and notices are drawn on by the game, so the sheet must look blank)."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:px, 0:px] / px
+    col = np.array(base)[None, None, :] * (1 + noise(px, px / 80, rng)[..., None] * fibres
+                                          + noise(px, px / 12, rng)[..., None] * 0.03)
+    if foxing:
+        spots = np.clip(noise(px, px / 18, rng) - 0.45, 0, 1) * foxing * 3
+        col = col * (1 - spots[..., None] * np.array([0.1, 0.18, 0.32]))
+    d = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y))
+    col = col * (1 - np.clip(1 - d / 0.08, 0, 1)[..., None] * edge)
+    return save(col, path)
+
+
+def gravel(path, px=256, seed=6, base=(0.3, 0.29, 0.27)):
+    """Track ballast: packed angular stones, dark gaps, rust-brown dust (tiles)."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:px, 0:px]
+    n = int(px * px / 70)
+    cx, cy = rng.uniform(0, px, n), rng.uniform(0, px, n)
+    shade = rng.uniform(0.55, 1.35, n)
+    # nearest stone per pixel: a Voronoi over the stones and their 8 wrapped copies, in blocks
+    pts = np.stack([cx, cy], 1)
+    allp = np.concatenate([pts + np.array([ox, oy]) for ox in (-px, 0, px) for oy in (-px, 0, px)])
+    alls = np.tile(shade, 9)
+    gx = np.stack([x.ravel(), y.ravel()], 1).astype(np.float32)
+    best = np.full(len(gx), 1e9, dtype=np.float32)
+    second = np.full(len(gx), 1e9, dtype=np.float32)
+    idx = np.zeros(len(gx), dtype=np.int64)
+    for s in range(0, len(allp), 64):
+        chunk = allp[s:s + 64].astype(np.float32)
+        d = ((gx[:, None, :] - chunk[None, :, :]) ** 2).sum(-1)
+        m = d.argmin(1)
+        dm = d[np.arange(len(gx)), m]
+        d[np.arange(len(gx)), m] = 1e9
+        d2 = d.min(1)
+        newbest = dm < best
+        second = np.where(newbest, np.minimum(best, d2), np.minimum(second, dm))
+        idx = np.where(newbest, m + s, idx)
+        best = np.where(newbest, dm, best)
+    val = alls[idx].reshape(px, px)
+    edge = (np.sqrt(second) - np.sqrt(best)).reshape(px, px)
+    col = np.array(base)[None, None, :] * val[..., None]
+    col = col * (0.35 + 0.65 * np.clip(edge / 3.0, 0, 1))[..., None]
+    rust = np.clip(noise(px, px / 10, rng), 0, 1)
+    col = col * (1 - rust[..., None] * 0.25) + rust[..., None] * np.array([0.09, 0.05, 0.03])
+    return save(col, path)

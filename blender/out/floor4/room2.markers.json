@@ -1,0 +1,77 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "clock",
+    "id": "tickets",
+    "name": "M.clock.tickets"
+  },
+  {
+    "role": "clue",
+    "id": "ratecard",
+    "name": "M.clue.ratecard"
+  },
+  {
+    "role": "display",
+    "id": "ticket_fare",
+    "name": "M.display.ticket_fare"
+  },
+  {
+    "role": "display",
+    "id": "ticket_name",
+    "name": "M.display.ticket_name"
+  },
+  {
+    "role": "door",
+    "id": "room3",
+    "name": "M.door.room3"
+  },
+  {
+    "role": "focus",
+    "id": "window",
+    "name": "M.focus.window"
+  },
+  {
+    "role": "lamp",
+    "id": "B1",
+    "name": "M.lamp.B1"
+  },
+  {
+    "role": "lamp",
+    "id": "L1",
+    "name": "M.lamp.L1"
+  },
+  {
+    "role": "lamp",
+    "id": "L2",
+    "name": "M.lamp.L2"
+  },
+  {
+    "role": "lamp",
+    "id": "L3",
+    "name": "M.lamp.L3"
+  },
+  {
+    "role": "lamp",
+    "id": "L4",
+    "name": "M.lamp.L4"
+  },
+  {
+    "role": "lamp",
+    "id": "desk",
+    "name": "M.lamp.desk"
+  },
+  {
+    "role": "part",
+    "id": "shutter",
+    "name": "M.part.shutter"
+  },
+  {
+    "role": "part",
+    "id": "ticket",
+    "name": "M.part.ticket"
+  }
+]

@@ -1,0 +1,87 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "clock",
+    "id": "lost",
+    "name": "M.clock.lost"
+  },
+  {
+    "role": "clue",
+    "id": "note",
+    "name": "M.clue.note"
+  },
+  {
+    "role": "display",
+    "id": "lab0",
+    "name": "M.display.lab0"
+  },
+  {
+    "role": "display",
+    "id": "lab1",
+    "name": "M.display.lab1"
+  },
+  {
+    "role": "display",
+    "id": "lab2",
+    "name": "M.display.lab2"
+  },
+  {
+    "role": "door",
+    "id": "room5",
+    "name": "M.door.room5"
+  },
+  {
+    "role": "focus",
+    "id": "counter",
+    "name": "M.focus.counter"
+  },
+  {
+    "role": "focus",
+    "id": "labels",
+    "name": "M.focus.labels"
+  },
+  {
+    "role": "lamp",
+    "id": "L1",
+    "name": "M.lamp.L1"
+  },
+  {
+    "role": "lamp",
+    "id": "L2",
+    "name": "M.lamp.L2"
+  },
+  {
+    "role": "lamp",
+    "id": "L3",
+    "name": "M.lamp.L3"
+  },
+  {
+    "role": "lamp",
+    "id": "L4",
+    "name": "M.lamp.L4"
+  },
+  {
+    "role": "lamp",
+    "id": "desk",
+    "name": "M.lamp.desk"
+  },
+  {
+    "role": "part",
+    "id": "schoolbag",
+    "name": "M.part.schoolbag"
+  },
+  {
+    "role": "part",
+    "id": "suitcase",
+    "name": "M.part.suitcase"
+  },
+  {
+    "role": "pickable",
+    "id": "desklamp",
+    "name": "M.pickable.desklamp"
+  }
+]

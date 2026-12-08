@@ -1,0 +1,92 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "clock",
+    "id": "gate",
+    "name": "M.clock.gate"
+  },
+  {
+    "role": "clue",
+    "id": "codebook",
+    "name": "M.clue.codebook"
+  },
+  {
+    "role": "flapRow",
+    "id": "pw",
+    "name": "M.flapRow.pw"
+  },
+  {
+    "role": "focus",
+    "id": "codebook",
+    "name": "M.focus.codebook"
+  },
+  {
+    "role": "focus",
+    "id": "gate",
+    "name": "M.focus.gate"
+  },
+  {
+    "role": "lamp",
+    "id": "L1",
+    "name": "M.lamp.L1"
+  },
+  {
+    "role": "lamp",
+    "id": "L2",
+    "name": "M.lamp.L2"
+  },
+  {
+    "role": "lamp",
+    "id": "L3",
+    "name": "M.lamp.L3"
+  },
+  {
+    "role": "lamp",
+    "id": "L4",
+    "name": "M.lamp.L4"
+  },
+  {
+    "role": "lamp",
+    "id": "O1",
+    "name": "M.lamp.O1"
+  },
+  {
+    "role": "lamp",
+    "id": "P1",
+    "name": "M.lamp.P1"
+  },
+  {
+    "role": "lamp",
+    "id": "P2",
+    "name": "M.lamp.P2"
+  },
+  {
+    "role": "part",
+    "id": "gate",
+    "name": "M.part.gate"
+  },
+  {
+    "role": "part",
+    "id": "shutter",
+    "name": "M.part.shutter"
+  },
+  {
+    "role": "path",
+    "id": "train0",
+    "name": "M.path.train0"
+  },
+  {
+    "role": "path",
+    "id": "train1",
+    "name": "M.path.train1"
+  }
+]

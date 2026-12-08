@@ -39,9 +39,10 @@ def build_room(n, a, required):
     import kit
     kit = importlib.reload(kit)
     mod = importlib.reload(importlib.import_module(f"room{n}"))
-    K = kit.setup(a.out)
-    parts, shots = mod.build(K)
     name = f"room{n}"
+    K = kit.setup(a.out, name)
+    parts, shots = mod.build(K)
+    K.letters.finish(K.tex_dir)                 # paint the room's lettering atlas, before the bake
     bad = markers.check_required(required.get(name, []))
     if bad:
         raise SystemExit(f"{name}: " + "; ".join(bad))
