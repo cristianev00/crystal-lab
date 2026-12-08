@@ -263,3 +263,57 @@ small, .en { font-family: var(--mono); color: var(--mid); }
 .look-hint { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; background: rgba(0, 0, 0, 0.55); color: #f2f0ea; font: 12px/1.3 'IBM Plex Mono', monospace; pointer-events: none; transition: opacity 1s; z-index: 3; }
 .look-hint span { display: block; font-size: 10px; opacity: 0.7; }
 .look-hint.gone { opacity: 0; }
+
+/* ---------------------------------------------------------------- short screens: the 1280x720 projector
+
+   Everything for a room still fits on one screen. Only screens shorter than the 1366x768 lab screens get this
+   (the lab screens and their golden screenshots are untouched): the room window gives width to the editor and is
+   2:1, so it is shorter and the TASK box gets the height back; spacing and type are a step tighter (Chinese stays
+   first and larger, English quieter); long code lines wrap
+   (src/ui/editor.ts switches CodeMirror's line wrapping on with the same query). Keep the query in step with
+   SHORT_SCREEN in src/ui/editor.ts. */
+@media (max-height: 760px) and (min-height: 641px) and (min-width: 1101px) {
+    body { font-size: 13px; line-height: 1.35; }
+    .top { padding: 4px 18px; gap: 18px; }
+    .brand .zh { font-size: 15px; }
+    .locks button { width: 26px; height: 26px; font-size: 11px; }
+    .desk {
+        grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+        gap: 16px;
+        padding: 8px 16px 12px;
+        height: calc(100vh - 36px);
+    }
+    .col { gap: 8px; }
+    .out-win { height: 25%; }
+    /* a little wider than 16:9: the camera keeps its vertical view, so the room only gains at the sides */
+    .scene { aspect-ratio: 2 / 1; }
+    .titlebar { height: 20px; padding: 3px 6px; }
+    .titlebar span { font-size: 12px; line-height: 14px; }
+
+    .task { padding: 5px 12px 6px; }
+    .task .level { gap: 8px; }
+    .task h1 { font-size: 17px; }
+    .task .concept { font-size: 12px; }
+    .task .line { margin-top: 3px; }
+    .task .line .en, .goal .en, .calls .why .en, .hint .en, .note .en, .cluebook .en {
+        font-size: 10px;
+        line-height: 1.25;
+    }
+    .goal { margin-top: 3px; }
+    .note { margin-top: 4px; padding: 3px 9px; }
+    .cluebook { margin-top: 4px; padding: 3px 9px; }
+    .calls { margin-top: 4px; font-size: 13px; gap: 2px 6px; }
+    .calls code, .calls b { font-size: 12px; }
+    .task .story { margin-top: 5px; padding-top: 3px; font-size: 12px; }
+    .hints { margin-top: 5px; gap: 3px; }
+    .hint { font-size: 13px; }
+
+    .toolbar { padding: 3px 12px; }
+    #code .cm-editor { font-size: 13.5px; }
+    #code .cm-scroller { line-height: 1.45; }
+    #code .cm-content { padding: 6px 0; }
+    #code .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 10px; }
+    .runbar { padding: 5px 12px; }
+    .run { padding: 4px 16px 3px; }
+    .log { padding: 8px 12px 10px; }
+}

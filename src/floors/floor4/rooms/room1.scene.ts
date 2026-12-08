@@ -19,7 +19,7 @@ import {
 import { sound } from '../../../engine/audio/sound.ts';
 import { clearSubtitle, subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
-import type { Stage } from '../../../engine/render/stage.ts';
+import type { Stage, StageRoom } from '../../../engine/render/stage.ts';
 import type { Floor4Data } from '../data.ts';
 import { type Felix, felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
@@ -61,7 +61,9 @@ const LOOK = {
 
 const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 
-export interface Room1Built extends BuiltRoom {
+export interface Room1Built extends StageRoom {
+    /* the close-up, with its own lens (Stage.focus changes the fov on the way) */
+    focus?: Shot;
     baked: BakedRoom | null;
     board: FlapBoard | null;
     lights: StationLights | null;
@@ -183,24 +185,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
     let nextChime = 38 + Math.random() * 20;
     let t = 0;
 
-    /* lens: the rest view and the close-up each have their own field of view (the markers' fov and focus_fov) */
-    let lens: 'auto' | 'manual' = 'auto';
-    let firstFrame = true;
-    const lensFrame = (dt: number) => {
-        if (lens !== 'auto' || !stage.camera) return;
-        const want = stage.home ? focus.fov : rest.fov;
-        const cam = stage.camera;
-        if (firstFrame) {
-            cam.fov = want;
-            /* Stage.show() puts the house exposure back after reading the room's; use the room's */
-            if (stage.renderer) stage.renderer.toneMappingExposure = stage.exposure;
-        } else cam.fov += (want - cam.fov) * (1 - Math.exp(-dt * 3.2));
-        firstFrame = false;
-        cam.updateProjectionMatrix();
-    };
-
     const frames = [
-        lensFrame,
         (dt: number) => lights.frame(dt),
         (dt: number) => boy.frame(dt, { away: (stage.gaze?.yaw ?? 0) < 0.3, quiet: quiet() && boy.shown === 0 }),
         (dt: number) => {
@@ -226,9 +211,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
         group: room.group,
         camera: rest.camera,
         look: new THREE.Vector3(rest.look.x, rest.look.y, rest.look.z),
-        focus: { camera: focus.camera, look: focus.look },
+        /* the rest view and the close-up each have their own lens (the markers' fov and focus_fov); the stage
+           sets the rest lens and the room's exposure from the first frame, and changes the lens for the close-up */
+        fov: rest.fov,
+        focus: { camera: focus.camera, look: focus.look, fov: focus.fov },
         background: LOOK.background,
         exposure: LOOK.exposure,
+        exposureAtOnce: true,
         fog: new THREE.FogExp2(LOOK.fog[0], LOOK.fog[1]),
         dust: true,
         frames,
@@ -259,7 +248,6 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
             await board.idle();
         },
         async openDoor(s: Stage) {
-            lens = 'manual';
             await doorShot(s, door);
         },
         stop() {
