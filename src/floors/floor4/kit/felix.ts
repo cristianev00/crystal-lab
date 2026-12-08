@@ -347,10 +347,12 @@ export function felix(
             if (Math.abs(d) > 0.3) await self.turnTo(yaw, Math.min(0.7, 0.25 + Math.abs(d) * 0.2));
             gait.speed = speed;
             const seconds = dist / speed;
-            /* carrying the ticket: the arm a little lower, the card turned out to his side */
+            /* carrying the ticket: the arm down by his side, the card upright and turned out to his left, so it shows
+               beside him as he walks away along the platform */
             if (ticket.visible) {
-                gsap.to((arms[1] as Three).rotation, { x: RAISE * 0.62, z: -0.25, duration: 0.4, ease: 'sine.inOut' });
-                gsap.to(ticket.rotation, { y: -1.2, duration: 0.4 });
+                gsap.to((arms[1] as Three).rotation, { x: -0.3, z: -0.15, duration: 0.4, ease: 'sine.inOut' });
+                gsap.to(ticket.rotation, { x: 0.3, y: Math.PI / 2, duration: 0.4 });
+                gsap.to(ticket.position, { x: 0.07 * k, z: 0.1 * k, duration: 0.4 });
             }
             gsap.killTweensOf(group.position);
             await new Promise<void>((done) => {
@@ -371,7 +373,8 @@ export function felix(
             gsap.killTweensOf(ticket.material);
             if (up) {
                 ticket.visible = true;
-                ticket.rotation.y = 0;
+                ticket.rotation.set(-RAISE, 0, 0);
+                ticket.position.set(0, -0.66 * k, 0.04 * k);
             }
             await Promise.all([
                 gsap.to(arm.rotation, { x: up ? RAISE : 0, z: up ? -0.4 : 0, duration: seconds, ease: 'sine.inOut' }),
