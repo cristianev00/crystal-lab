@@ -72,7 +72,7 @@ export function flapBoard(
     const leaves = row.cells.map((c) => ({ top: leafOf(c.top), bot: leafOf(c.bot) }));
 
     /* one flap falls: from what cell i shows now to `to` */
-    function flipOnce(i: number, to: string, volume: number): Promise<void> {
+    function flipOnce(i: number, to: string, volume: number, settle = false): Promise<void> {
         const cell = row.cells[i];
         const leaf = leaves[i];
         if (!cell || !leaf || stopped) return Promise.resolve();
@@ -83,13 +83,13 @@ export function flapBoard(
         cell.top.show(to); /* the new top half is already behind the falling one */
         const p = { a: 0 };
         return new Promise<void>((done) => {
-            gsap.timeline({ onComplete: () => done() })
-                .to(p, {
-                    a: Math.PI / 2,
-                    duration: flip * 0.5,
-                    ease: 'power1.in',
-                    onUpdate: () => leaf.top.angle(p.a),
-                })
+            const tl = gsap.timeline({ onComplete: () => done() });
+            tl.to(p, {
+                a: Math.PI / 2,
+                duration: flip * 0.5,
+                ease: 'power1.in',
+                onUpdate: () => leaf.top.angle(p.a),
+            })
                 .add(() => {
                     leaf.top.face.mesh.visible = false;
                     leaf.bot.face.show(to);
@@ -104,10 +104,22 @@ export function flapBoard(
                     onUpdate: () => leaf.bot.angle(p.a),
                 })
                 .add(() => {
-                    cell.bot.show(to);
-                    leaf.bot.face.mesh.visible = false;
                     if (!stopped) onClack(volume);
+                    if (!settle) {
+                        cell.bot.show(to);
+                        leaf.bot.face.mesh.visible = false;
+                    }
                 });
+            /* the last flap of a turn hits the stop and bounces twice before it lies still */
+            if (settle)
+                tl.to(p, { a: -0.32, duration: flip * 0.22, ease: 'power1.out', onUpdate: () => leaf.bot.angle(p.a) })
+                    .to(p, { a: 0, duration: flip * 0.22, ease: 'power1.in', onUpdate: () => leaf.bot.angle(p.a) })
+                    .to(p, { a: -0.09, duration: flip * 0.14, ease: 'power1.out', onUpdate: () => leaf.bot.angle(p.a) })
+                    .to(p, { a: 0, duration: flip * 0.14, ease: 'power1.in', onUpdate: () => leaf.bot.angle(p.a) })
+                    .add(() => {
+                        cell.bot.show(to);
+                        leaf.bot.face.mesh.visible = false;
+                    });
         });
     }
 
@@ -115,9 +127,10 @@ export function flapBoard(
         if (delay) await wait(delay);
         const cell = row.cells[i];
         if (!cell) return;
-        for (const g of flipPath(cell.glyph, to, maxFlips, row.atlas.chars)) {
+        const path = flipPath(cell.glyph, to, maxFlips, row.atlas.chars);
+        for (let k = 0; k < path.length; k++) {
             if (stopped) return;
-            await flipOnce(i, g, volume);
+            await flipOnce(i, path[k] as string, volume, k === path.length - 1);
         }
     }
 

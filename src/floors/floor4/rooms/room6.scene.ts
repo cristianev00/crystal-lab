@@ -316,6 +316,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     let skip: SkipControl | null = null;
     /* the room is left while the finale plays: the finale stops where it is and touches nothing more */
     let left = false;
+    let headlamp: () => void = () => {};
     let leave: () => void = () => {};
     const leaving = new Promise<void>((r) => {
         leave = r;
@@ -350,6 +351,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     });
 
     st.onStop(() => {
+        gsap.ticker.remove(headlamp);
         samples.stopTag(FINALE, 0.3);
         board.stop();
         ending?.remove();
@@ -502,6 +504,20 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 }
                 const stopX = boyAt.x - DOOR_ASIDE - last.doorX;
                 const arriving = last.arrive({ x: p0.x + 8, z: p1.z }, { x: stopX, z: p1.z }, 5.0);
+                /* its headlamp's light sweeps along the platform and the walls with it (field light 0), and settles to
+                   the glow of its windows once it stands */
+                const beam = { k: 0 };
+                headlamp = () => {
+                    const g = last.group.position;
+                    st.field.lights[0]
+                        .at(g.x - 1.5, 1.3, p1.z + 2.2)
+                        .radius(7)
+                        .color(0.62, 0.58, 0.46)
+                        .power(beam.k);
+                };
+                gsap.ticker.add(headlamp);
+                gsap.to(beam, { k: 1, duration: 1.4, ease: 'sine.in' });
+                gsap.to(beam, { k: 0.35, duration: 1.5, delay: 4.6, ease: 'sine.inOut' });
                 await pause(0.2);
                 /* 3. through the gate, out onto the platform: the headlamp in the dark on the right */
                 s.walking = 1;
@@ -544,6 +560,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 cut(SHOTS.leave.camera, SHOTS.leave.look, SHOTS.leave.fov);
                 if (!rec(SAMPLE.trainLeave)) sfx.rumble({ volume: 0.9, seconds: 5, out: true });
                 const going = last.leave(30, 4.2);
+                gsap.to(beam, { k: 0, duration: 3.2, ease: 'sine.in' });
                 gsap.to(s.look, { x: SHOTS.leave.look.x - 2.5, duration: 4.2, ease: 'sine.inOut' });
                 await pause(1.8);
                 sk.remove();
@@ -569,6 +586,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 if (!ending) ending = showEnding(endingLines(d), { gap: 0.5 });
             } finally {
                 sk.remove();
+                gsap.ticker.remove(headlamp);
+                if (sk.used || left) st.field.lights[0].power(0);
             }
         },
     };

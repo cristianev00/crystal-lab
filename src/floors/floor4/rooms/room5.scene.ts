@@ -121,7 +121,16 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
     const litPeak = peakOf(lit);
     lit?.level(LOOK.windows / litPeak);
     const glow = { k: 0 };
-    const applyWindows = () => windows?.level(1 + glow.k * (LOOK.windows / winPeak - 1));
+    /* the carriage's light spills out over the platform edge as its windows come on (field light 1) */
+    const spillAt = windows?.marker.position ?? { x: 2.24, y: 1.5, z: -19 };
+    const applyWindows = () => {
+        windows?.level(1 + glow.k * (LOOK.windows / winPeak - 1));
+        st.field.lights[1]
+            .at(spillAt.x - 0.6, 0.9, spillAt.z + 4)
+            .radius(7.5)
+            .color(0.55, 0.48, 0.32)
+            .power(glow.k);
+    };
     applyWindows();
     const dm = room.markers.require('part', 'cardoor');
     const carDoor = room.node(String(dm.props.node)) as Three;
