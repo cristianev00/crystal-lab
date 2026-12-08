@@ -41,6 +41,7 @@ import { isFound, jot, markFound, resultsLine, solvedRooms } from '../kit/notebo
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
 import * as sfx from '../kit/sound.ts';
+import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { train, tunnelMouth } from '../kit/train.ts';
 
@@ -320,20 +321,30 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         leave = r;
     });
 
-    /* the fright: the lights go out, the clock ticks back a minute in the dark, the lights come back */
-    st.fright.set(async () => {
-        for (const lamp of st.tubes) st.lights.set(lamp, 0);
-        room.dim(0.2);
+    /* the fright: the lights go out; in the dark the clock ticks backwards, minute after minute, slower and slower, as
+       if the night were trying to go back to before; the lights come back and it is 23:59 again */
+    st.fright.set(async (ctl) => {
+        const { lights } = st;
+        ctl.undo(() => {
+            for (const lamp of st.tubes) lights.set(lamp, 1);
+            lights.shade(1);
+            clock.set(23, 59);
+        });
+        for (const lamp of st.tubes) lights.set(lamp, 0);
+        lights.shade(0.2);
         sfx.buzz({ volume: 0.5 });
-        await wait(1.4);
-        if (st.fright.live()) {
-            sound('tickReal', { volume: 0.7, rate: 0.8 });
-            clock.set(23, 58);
-            await wait(2.4);
+        if (!(await ctl.wait(1.4))) return;
+        for (let m = 58, gap = 0.55; m >= 54; m--, gap += 0.18) {
+            sound('tickReal', { volume: 0.6, rate: 0.75 });
+            clock.set(23, m);
+            if (!(await ctl.wait(gap))) return;
         }
-        for (const lamp of st.tubes) st.lights.set(lamp, 1);
-        room.dim(1);
-        await wait(st.fright.live() ? 1.5 : 0);
+        spook.thump({ volume: 0.5 });
+        if (!(await ctl.wait(1.2))) return;
+        for (const lamp of st.tubes) lights.set(lamp, 1);
+        lights.shade(1);
+        lights.stutter('strike');
+        if (!(await ctl.wait(1.5))) return;
         sound('tockReal', { volume: 0.5 });
         clock.set(23, 59);
     });

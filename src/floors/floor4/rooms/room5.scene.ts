@@ -21,7 +21,7 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Floor4Data } from '../data.ts';
 import { clue, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
-import type { Ctl } from '../kit/dread.ts';
+import { angleTo, type Ctl, inView } from '../kit/dread.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
@@ -303,6 +303,45 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         await ctl.wait(2);
     };
     st.fright.set(jump, { watching: true });
+
+    /* in front of the carriage's one lit window: he stands at the platform's edge, black against it, looking at you,
+       while you look elsewhere on the platform; look at the window straight and he is gone */
+    const winAt = lit?.marker.position;
+    if (winAt)
+        st.frights.push({
+            id: 'window',
+            tier: 4,
+            after: 20,
+            weight: 1.8,
+            async run(ctl) {
+                const boy = st.felix;
+                const head = { x: Math.min(winAt.x - 0.4, 1.85), y: 1.25, z: winAt.z + 3.1 };
+                for (let k = 0; k < 60 && !ctl.forced && inView(st.stage, head, -0.05); k++)
+                    if (!(await ctl.wait(0.25))) return;
+                ctl.undo(() => {
+                    boy.hide(true);
+                    boy.group.position.y = 0;
+                });
+                const c = st.stage.camera.position;
+                /* on the platform's edge, his back to the lit window: a shape cut out of its light */
+                /* nearer than the window, so that from the rest view he stands clear of the pillar, against the light */
+                const x = Math.min(winAt.x - 0.4, 1.85);
+                boy.group.position.set(x, 0, winAt.z + 3.1);
+                boy.group.rotation.y = Math.atan2(c.x - x, c.z - (winAt.z + 3.1));
+                /* he fades in by hand (pop: the station's own look-away rule must not take him at once) */
+                for (let k = 1; k <= 12; k++) {
+                    boy.pop(k / 12);
+                    if (!(await ctl.wait(0.1))) return;
+                }
+                for (let k = 0; k < 70; k++) {
+                    if (!(await ctl.wait(0.1))) return;
+                    if (!ctl.forced && angleTo(st.stage, head) < 0.16) break;
+                }
+                boy.hide(true);
+                await ctl.wait(0.5);
+                boy.group.position.y = 0;
+            },
+        });
     st.onStop(() => {
         board.stop();
         gsap.killTweensOf(glow);
