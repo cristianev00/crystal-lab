@@ -1,11 +1,14 @@
 /* manifest.ts  -  Floor 3, the singer's music room: five array rooms from easy to hard, and a bonus.
-   The rooms are today's src/levels/floor3/room1..6.js; they read this PC's seed themselves (floor3/data.js). */
-import type { FloorManifest, LegacyRoom } from '../../engine/contract.ts';
+   All six rooms are on the room contract (src/floors/floor3/rooms: each room's logic and its scene), with this PC's numbers
+   from `data` (floor3/data.js, one seed per PC). The helper modules the scenes use (hall, music, ghost, scare, assets) are
+   still src/levels/floor3/*.js. */
+import type { FloorManifest } from '../../engine/contract.ts';
 import { loadAssets } from '../../levels/floor3/assets.js';
-import { LEVELS } from '../../levels/floor3/index.js';
 import { loadFurniture } from '../../three/furniture.js';
+import { type Floor3Data, roomData } from './data.ts';
+import { contractRooms } from './rooms/index.ts';
 
-export const floor3: FloorManifest = {
+export const floor3: FloorManifest<Floor3Data> = {
     number: 3,
     slot: 'escape3.',
     title: { zh: '密室逃脱 · 钟表匠的房子 · 第三层', en: 'ESCAPE ROOM · FLOOR 3' },
@@ -18,5 +21,7 @@ export const floor3: FloorManifest = {
     keepAcrossReset: ['sound', 'seed'],
     /* the Kenney furniture, then Floor 3's baked Blender rooms and props (src/models3) */
     prepare: [loadFurniture, loadAssets],
-    rooms: LEVELS as unknown as LegacyRoom[],
+    /* this PC's numbers: the engine asks pcSeed('escape3.') once at the start (#seed=N, else the saved seed, else a new one) */
+    data: (seed) => roomData(seed),
+    rooms: contractRooms,
 };
