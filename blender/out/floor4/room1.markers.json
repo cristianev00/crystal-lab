@@ -1,0 +1,92 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "clock",
+    "id": "hall",
+    "name": "M.clock.hall"
+  },
+  {
+    "role": "door",
+    "id": "room2",
+    "name": "M.door.room2"
+  },
+  {
+    "role": "flapRow",
+    "id": "r0",
+    "name": "M.flapRow.r0"
+  },
+  {
+    "role": "flapRow",
+    "id": "r1",
+    "name": "M.flapRow.r1"
+  },
+  {
+    "role": "flapRow",
+    "id": "t0",
+    "name": "M.flapRow.t0"
+  },
+  {
+    "role": "flapRow",
+    "id": "t1",
+    "name": "M.flapRow.t1"
+  },
+  {
+    "role": "focus",
+    "id": "board",
+    "name": "M.focus.board"
+  },
+  {
+    "role": "lamp",
+    "id": "L1",
+    "name": "M.lamp.L1"
+  },
+  {
+    "role": "lamp",
+    "id": "L2",
+    "name": "M.lamp.L2"
+  },
+  {
+    "role": "lamp",
+    "id": "L3",
+    "name": "M.lamp.L3"
+  },
+  {
+    "role": "lamp",
+    "id": "L4",
+    "name": "M.lamp.L4"
+  },
+  {
+    "role": "lamp",
+    "id": "L5",
+    "name": "M.lamp.L5"
+  },
+  {
+    "role": "lamp",
+    "id": "L6",
+    "name": "M.lamp.L6"
+  },
+  {
+    "role": "lamp",
+    "id": "L7",
+    "name": "M.lamp.L7"
+  },
+  {
+    "role": "lamp",
+    "id": "L8",
+    "name": "M.lamp.L8"
+  },
+  {
+    "role": "lamp",
+    "id": "L9",
+    "name": "M.lamp.L9"
+  }
+]

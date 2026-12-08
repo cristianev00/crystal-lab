@@ -1,0 +1,76 @@
+{
+  "room1": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "board"
+    },
+    {
+      "role": "flapRow",
+      "id": "r0"
+    },
+    {
+      "role": "flapRow",
+      "id": "r1"
+    },
+    {
+      "role": "flapRow",
+      "id": "t0"
+    },
+    {
+      "role": "flapRow",
+      "id": "t1"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    },
+    {
+      "role": "door",
+      "id": "room2"
+    },
+    {
+      "role": "clock",
+      "id": "hall"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "L5"
+    },
+    {
+      "role": "lamp",
+      "id": "L6"
+    },
+    {
+      "role": "lamp",
+      "id": "L7"
+    },
+    {
+      "role": "lamp",
+      "id": "L8"
+    },
+    {
+      "role": "lamp",
+      "id": "L9"
+    }
+  ]
+}
