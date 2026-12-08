@@ -101,9 +101,16 @@ const VignetteShader = {
    LOW.onBelowFps. Measured on the --disable-gpu stand-in (scripts/perf/measure.ts): the 4x MSAA of the HDR target
    was the largest cost by far, then the size of that target (the composer kept its full-size buffers when the canvas
    went down to 0.75), then the room itself, which scales with the pixel count. Bloom and shadows are off too; the
-   grade pass stays (about 1 ms there, and it carries the mood). While the low tier is on, the frame rate is watched
-   again: under LOW.stepBelowFps the resolution steps down once more (0.75 -> 0.6 -> 0.5), never up. */
-export const LOW = { onBelowFps: 24, stepBelowFps: 30, ratios: [0.75, 0.6, 0.5] as const, watch: 3 };
+   grade pass stays (about 1 ms there, and it carries the mood). While the low tier is on, the frames are watched
+   again (the budget is p95 <= 33 ms): when more than LOW.slowShare of them miss 30 fps, the resolution steps down
+   once more (0.75 -> 0.6 -> 0.5), never up. */
+export const LOW = {
+    onBelowFps: 24,
+    slowFrame: 1 / 30 + 0.003,
+    slowShare: 0.05,
+    ratios: [0.75, 0.6, 0.5] as const,
+    watch: 3,
+};
 
 /* Mood: the escape room is kept dim and a little scary. Practical lights, screens and clues keep full strength. */
 export const MOOD = { exposure: 0.8, env: 0.42, ambient: 0.36, haze: '#08070b', hazeDensity: 0.075 };
@@ -149,7 +156,7 @@ export class Stage {
     declare vignette: Three;
     declare lowQuality: boolean;
     declare lowStep: number;
-    declare lowWatch: { frames: number; time: number; wait: number };
+    declare lowWatch: { frames: number; time: number; slow: number; wait: number };
     declare nextFlicker: number;
     declare dust: Three;
     declare stepPhase?: number;
@@ -232,7 +239,7 @@ export class Stage {
         /* On a slow PC, drop shadows, glow and resolution once, after watching a few seconds. */
         this.lowQuality = false;
         this.lowStep = 0;
-        this.lowWatch = { frames: 0, time: 0, wait: 1.5 };
+        this.lowWatch = { frames: 0, time: 0, slow: 0, wait: 1.5 };
         this.nextFlicker = 6;
         this.dust = makeDust();
         this.scene.add(this.dust);
@@ -254,14 +261,16 @@ export class Stage {
                 else {
                     step.frames++;
                     step.time += raw;
+                    if (raw > LOW.slowFrame) step.slow++;
                     if (step.time >= LOW.watch) {
-                        if (step.frames / step.time < LOW.stepBelowFps) {
+                        if (step.slow / step.frames > LOW.slowShare) {
                             this.lowStep++;
                             this.setResolution(LOW.ratios[this.lowStep] as number);
                             step.wait = 1;
                         }
                         step.frames = 0;
                         step.time = 0;
+                        step.slow = 0;
                     }
                 }
             }
@@ -432,7 +441,8 @@ export class Stage {
             this.renderer.toneMappingExposure = own.exposureAtOnce ? this.exposure : MOOD.exposure;
         }
         this.sway = 1;
-        if (this.lowWatch) Object.assign(this.lowWatch, { frames: 0, time: 0, wait: 2 }); /* a new room compiles */
+        if (this.lowWatch)
+            Object.assign(this.lowWatch, { frames: 0, time: 0, slow: 0, wait: 2 }); /* a new room compiles */
         for (const fn of room.frames || []) this.updaters.add(fn);
     }
 
