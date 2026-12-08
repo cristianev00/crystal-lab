@@ -33,7 +33,10 @@ export const shown = (a: number[]): string => `"${jsstr(a)}${ended(a) ? '' : 'â€
 
 /* C source: {'X', 'I', 'A', 'N', '\0'} */
 export const charList = (text: string, stop = true): string =>
-    `{${[...text].map((c) => `'${c}'`).concat(stop ? ["'\\0'"] : []).join(', ')}}`;
+    `{${[...text]
+        .map((c) => `'${c}'`)
+        .concat(stop ? ["'\\0'"] : [])
+        .join(', ')}}`;
 
 /* a run that may stop with a C runtime error (out of bounds, value used before setâ€¦) */
 export type Tried = { ok: true; r: RunResult } | { ok: false; error: Bilingual };
@@ -48,7 +51,10 @@ export function tryRun(p: Program, name: string, args: Arg[]): Tried {
 }
 
 export const lastLine = (out: string): string => {
-    const lines = String(out).split('\n').map((l) => l.trim()).filter((l) => l !== '');
+    const lines = String(out)
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l !== '');
     return lines.length ? lines[lines.length - 1] : '';
 };
 

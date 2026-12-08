@@ -20,25 +20,66 @@
 
 export function rng(seed: number): () => number {
     let s = (Math.abs(Math.floor(seed)) * 2654435761) % 2147483647 || 1; /* spread nearby seeds apart */
-    const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const next = () => {
+        s = (s * 16807) % 2147483647;
+        return s / 2147483647;
+    };
     for (let k = 0; k < 8; k++) next(); /* warm up */
     return next;
 }
 
 /* station names (pinyin, real Chinese stations), 3–8 letters, no spaces */
 export const STATIONS = [
-    'BEIJING', 'NANJING', 'XIAN', 'WUHAN', 'CHENGDU', 'TIANJIN', 'XIAMEN', 'LANZHOU', 'QINGDAO', 'SUZHOU',
-    'GUILIN', 'KUNMING', 'HARBIN', 'DALIAN', 'HAIKOU', 'JINAN', 'HEFEI', 'FUZHOU', 'NANNING', 'CHANGSHA',
-    'SHANGHAI', 'HANGZHOU', 'KAIFENG', 'LUOYANG', 'DATONG', 'BAOTOU', 'LHASA', 'ZHUHAI', 'TAIYUAN', 'YANAN',
-    'GUIYANG', 'DONGGUAN', 'ZHOUKOU', 'ZHAOTONG', 'NANCHANG', /* (these carry a G, O or U twice, for rooms 3 and 4) */
+    'BEIJING',
+    'NANJING',
+    'XIAN',
+    'WUHAN',
+    'CHENGDU',
+    'TIANJIN',
+    'XIAMEN',
+    'LANZHOU',
+    'QINGDAO',
+    'SUZHOU',
+    'GUILIN',
+    'KUNMING',
+    'HARBIN',
+    'DALIAN',
+    'HAIKOU',
+    'JINAN',
+    'HEFEI',
+    'FUZHOU',
+    'NANNING',
+    'CHANGSHA',
+    'SHANGHAI',
+    'HANGZHOU',
+    'KAIFENG',
+    'LUOYANG',
+    'DATONG',
+    'BAOTOU',
+    'LHASA',
+    'ZHUHAI',
+    'TAIYUAN',
+    'YANAN',
+    'GUIYANG',
+    'DONGGUAN',
+    'ZHOUKOU',
+    'ZHAOTONG',
+    'NANCHANG' /* (these carry a G, O or U twice, for rooms 3 and 4) */,
 ];
 
 /* room 5's tickets: pairs of real places where the short name is the long one without its first letter
    (南阳 NANYANG / 安阳 ANYANG). Every ticket is 2 random letters + a long name, so it reads as either
    [2-letter number][NANYANG] or [3-letter number][ANYANG]: only the pillar notice (K) tells which. */
 export const TICKET_PAIRS: [string, string][] = [
-    ['NANNING', 'ANNING'], ['WANNING', 'ANNING'], ['NANPING', 'ANPING'], ['NANYANG', 'ANYANG'],
-    ['DANYANG', 'ANYANG'], ['LANXI', 'ANXI'], ['YANJI', 'ANJI'], ['LANSHAN', 'ANSHAN'], ['YANSHAN', 'ANSHAN'],
+    ['NANNING', 'ANNING'],
+    ['WANNING', 'ANNING'],
+    ['NANPING', 'ANPING'],
+    ['NANYANG', 'ANYANG'],
+    ['DANYANG', 'ANYANG'],
+    ['LANXI', 'ANXI'],
+    ['YANJI', 'ANJI'],
+    ['LANSHAN', 'ANSHAN'],
+    ['YANSHAN', 'ANSHAN'],
 ];
 
 /* the bonus passwords: one per PC, each a word Felix left behind; `zh`/`en` are the ending line */
@@ -47,13 +88,21 @@ export const PASSWORDS: { word: string; zh: string; en: string }[] = [
     { word: 'NIGHT', zh: '夜：他最怕一个人过的那一夜。', en: 'night: the one he was afraid to spend alone.' },
     { word: 'CLARA', zh: '克拉拉：他的姑姑，会唱歌给他听。', en: 'Clara: his aunt, who sang to him.' },
     { word: 'LIGHT', zh: '光：家里窗口留着的那盏灯。', en: 'light: the lamp left on in the window at home.' },
-    { word: 'CLOCK', zh: '钟：爸爸做的钟，停在 23:59。', en: 'clock: his father\'s clock, stopped at 23:59.' },
-    { word: 'FELIX', zh: '菲利克斯：他自己的名字，终于拼完整了。', en: 'Felix: his own name, spelled in full at last.' },
-    { word: 'MUSIC', zh: '音乐：姑姑的歌，他一直记得。', en: 'music: his aunt\'s song, which he never forgot.' },
+    { word: 'CLOCK', zh: '钟：爸爸做的钟，停在 23:59。', en: "clock: his father's clock, stopped at 23:59." },
+    {
+        word: 'FELIX',
+        zh: '菲利克斯：他自己的名字，终于拼完整了。',
+        en: 'Felix: his own name, spelled in full at last.',
+    },
+    { word: 'MUSIC', zh: '音乐：姑姑的歌，他一直记得。', en: "music: his aunt's song, which he never forgot." },
     { word: 'HEART', zh: '心：他一直没有放弃。', en: 'heart: he never gave up.' },
     { word: 'DREAM', zh: '梦：他梦见火车终于进站了。', en: 'dream: he dreamed the train finally came in.' },
     { word: 'RIVER', zh: '河：火车要过的那座桥下面的河。', en: 'river: the one under the bridge the train crosses.' },
-    { word: 'STARS', zh: '星星：等车的时候，他一颗一颗地数。', en: 'stars: he counted them one by one while he waited.' },
+    {
+        word: 'STARS',
+        zh: '星星：等车的时候，他一颗一颗地数。',
+        en: 'stars: he counted them one by one while he waited.',
+    },
     { word: 'NORTH', zh: '北：家在北边，坐末班车就能到。', en: 'north: home is north, one last train away.' },
 ];
 
@@ -66,11 +115,28 @@ const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 export const countOf = (text: string, ch: string): number => [...text].filter((c) => c === ch).length;
 
-export interface TapeTest { word: string; old: string; tape: string } /* tape = word written over old (no '\0' yet) */
-export interface RepairTest { word: string; smudged: string }
-export interface CopyTest { src: string; want: string }
-export interface SameTest { a: string; b: string; want: 0 | 1 }
-export interface CodebookRow { room: number; cells: { n: number; letter: string }[] }
+export interface TapeTest {
+    word: string;
+    old: string;
+    tape: string;
+} /* tape = word written over old (no '\0' yet) */
+export interface RepairTest {
+    word: string;
+    smudged: string;
+}
+export interface CopyTest {
+    src: string;
+    want: string;
+}
+export interface SameTest {
+    a: string;
+    b: string;
+    want: 0 | 1;
+}
+export interface CodebookRow {
+    room: number;
+    cells: { n: number; letter: string }[];
+}
 
 export interface Floor4Data {
     room1: { tests: TapeTest[] };
@@ -81,7 +147,7 @@ export interface Floor4Data {
     room6: {
         word: string;
         meaning: { zh: string; en: string };
-        results: number[]; /* rooms 1–5, one number each */
+        results: number[] /* rooms 1–5, one number each */;
         codebook: CodebookRow[];
         tests: SameTest[];
     };
@@ -98,7 +164,8 @@ export function roomData(seed: number): Floor4Data {
         for (;;) {
             const word = pick(STATIONS);
             const longer = STATIONS.filter((o) => o.length >= word.length + 2);
-            if (!longer.length) continue; /* (pick the old name from the longer ones, so short names are not favoured) */
+            if (!longer.length)
+                continue; /* (pick the old name from the longer ones, so short names are not favoured) */
             const old = pick(longer);
             return { word, old, tape: word + old.slice(word.length) };
         }
@@ -160,14 +227,12 @@ export function roomData(seed: number): Floor4Data {
     /* the bonus: the password, the five results and the codebook built around them */
     const pw = pick(PASSWORDS);
     const WORD = pw.word;
-    const t1 = room1.tests[0], t2 = room2.tests[0], t3 = room3.tests[0], t4 = room4.tests[0], t5 = room5.tests[0];
-    const results = [
-        t1.word.length,
-        t2.length * PRICE,
-        countOf(t3, CODE),
-        countOf(t4.word, FIX),
-        t5.want.length,
-    ];
+    const t1 = room1.tests[0],
+        t2 = room2.tests[0],
+        t3 = room3.tests[0],
+        t4 = room4.tests[0],
+        t5 = room5.tests[0];
+    const results = [t1.word.length, t2.length * PRICE, countOf(t3, CODE), countOf(t4.word, FIX), t5.want.length];
     /* the numbers a plausible mistake gives, per room: these go into the row as decoys first */
     const traps = [
         [t1.word.length - 1, t1.word.length + 1, t1.old.length],

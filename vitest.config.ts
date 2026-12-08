@@ -8,7 +8,10 @@ import { configDefaults, defineConfig } from 'vitest/config';
              `pnpm test` run it. The game's own vite.config.js (single-file plugin) is not used by Vitest. */
 
 /* The old runners are plain scripts with top-level code and process.exit(): Vitest must not import them. */
-const LEGACY_RUNNERS = ['minic', 'answers', 'floor2', 'floor3', 'editor-enter'].map((n) => `test/${n}.test.js`);
+const LEGACY_RUNNERS = [
+    ...['minic', 'minic-strings', 'answers', 'floor2', 'floor3', 'editor-enter'].map((n) => `test/${n}.test.js`),
+    'test/floor4.logic.test.mjs',
+];
 
 export default defineConfig({
     test: {
