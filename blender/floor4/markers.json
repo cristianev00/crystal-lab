@@ -72,5 +72,67 @@
       "role": "lamp",
       "id": "L9"
     }
+  ],
+  "room2": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "clock",
+      "id": "tickets"
+    },
+    {
+      "role": "clue",
+      "id": "ratecard"
+    },
+    {
+      "role": "display",
+      "id": "ticket_fare"
+    },
+    {
+      "role": "display",
+      "id": "ticket_name"
+    },
+    {
+      "role": "door",
+      "id": "room3"
+    },
+    {
+      "role": "focus",
+      "id": "window"
+    },
+    {
+      "role": "lamp",
+      "id": "B1"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "desk"
+    },
+    {
+      "role": "part",
+      "id": "shutter"
+    },
+    {
+      "role": "part",
+      "id": "ticket"
+    }
   ]
 }
