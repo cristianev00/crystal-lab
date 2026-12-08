@@ -13,6 +13,7 @@ Nothing under `src/` was changed; the three builds are byte-identical to builds 
 | `pnpm golden:check` | Captures again and compares with the saved files. Exit 1 and the first 20 differences, as paths such as `$.rooms[room1.js].instances.default.verdicts[answer].events[6][1]`, on any change. |
 | `pnpm golden:shots` | Builds the three floors, serves them on `127.0.0.1`, and saves `test/golden/shots/floorN-roomM.png` (M is the room id; 1366x768, `#teacher`). About 1 minute. |
 | `pnpm golden:shots:check` | Takes the shots again and compares them with the saved ones (exit 1 if a room moved too many pixels; the new shot and a red diff image are kept in a temp folder that is printed). Options: `--floor=1,3`, `--no-build`, `--threshold=0.003`, `--tolerance=24`. |
+| `pnpm golden:coverage` | Runs the golden check with V8 coverage and lists what no recorded program reaches inside each room's `run()`. Exit 1 if a whole statement is never reached. Used to choose the near-misses; rerun it when the lists change. |
 | `pnpm typecheck` / `pnpm lint` | `tsc --noEmit` and `biome check`. |
 | `pnpm test:minic`, `test:floor1`, `test:floor2`, `test:floor3`, `test:editor` | The old runners, directly with `node`, unchanged. |
 
@@ -40,13 +41,16 @@ ambience, fn` and `instances`:
   (`call`, `capture`, `callMain`, `printed`, `line`, `sound`, `solved`, `notYet`, with arguments, in order), every
   `room.*` call on the stub room, and every `audio.*` cue of the mocked music module.
 - Programs run: the starter, the answer, the near-misses of `test/floor2.test.js` and `test/floor3.test.js`
-  (`origin: legacy-near-miss`), more near-misses added here so every "not yet" message of every room is reached
-  (`origin: near-miss`; Floor 1 had none), and two pipeline cases per floor on the first instance (required function
-  renamed, missing semicolon).
+  (`origin: legacy-near-miss`), more near-misses added here (`origin: near-miss`; Floor 1 had none) until
+  `pnpm golden:coverage` showed that every statement of every room's `run()` is reached, and two pipeline cases per room
+  on its first instance (required function renamed, missing semicolon). Three Floor 3 near-misses that only exist to
+  reach one more branch run on every fifth seed, not on all 80, to keep `floor3.json` smaller.
 
-Counts: Floor 1 48 verdicts, Floor 2 61, Floor 3 2892 (480 starters not solved, 480 answers solved, 1280 legacy
-near-misses fail, same as the old runner). Teacher mode changes only `note`: Floor 2 room 6 and Floor 3 rooms 2-6.
-Sizes: `floor1.json` 74,446 bytes, `floor2.json` 96,953, `floor3.json` 6,063,843; `shots/` 19 PNGs, 8.2 MB. The files are
+Counts: Floor 1 49 verdicts, Floor 2 66, Floor 3 2956 (480 starters not solved, 480 answers solved, 1280 legacy
+near-misses fail, same as the old runner, plus 704 added near-misses and 12 pipeline cases). Every starter is "not yet" or
+"problem", every answer is "solved"; the only wrong program that solves is Floor 1's "prints HELP without a newline",
+which the room accepts on purpose. Teacher mode changes only `note`: Floor 2 room 6 and Floor 3 rooms 2-6.
+Sizes: `floor1.json` 75,544 bytes, `floor2.json` 103,347, `floor3.json` 6,163,207; `shots/` 19 PNGs, 8.2 MB. The files are
 canonical JSON (sorted keys, short arrays inline), so a change shows as a few lines in `git diff`.
 
 ## How it works, and how to point it at the new code
@@ -95,4 +99,6 @@ canonical JSON (sorted keys, short arrays inline), so a change shows as a few li
 - Floor 2's ghost shows itself 3-6 s after you enter a room, and the shots are taken 2.5 s after entering, so no ghost
   is in them. If the wait is made longer, a ghost may be.
 - Near-misses are a fixed list. A port that handles a wrong answer in a new way is caught only if one of the listed
-  wrong answers reaches it.
+  wrong answers reaches it. Today every statement of every `run()` is reached; one branch is not, and cannot be:
+  `src/levels/floor3/room6.js` line 485, `mine.join(' ') || '(nothing)'` (an empty `mine` is caught by the earlier
+  `mine.every(...)` test, because `[].every()` is true, so the fallback text is dead code).
