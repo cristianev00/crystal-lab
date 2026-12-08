@@ -165,3 +165,16 @@ Budget headroom: worst 122 draw calls vs 300; all well within technical-art.md d
   the clockmaker's son; clock stuck at 23:59). Not type-checked yet (tsc arrives with the tooling branch).
 - Follow-ups sent: minic %s error on a char array with no '\0'; rooms 3/4 results 2–4; room 5 K unguessable.
 - Still running: wave1/tooling (Vitest, golden record, screenshots).
+- Merged wave1/tooling (d93695c): TS 7 / Biome 2.6 / Vitest 5 / gltf-transform; old runners wrapped in test/legacy;
+  golden record test/golden/floor{1,2,3}.json + 19 shots; `pnpm golden:check` and `golden:shots:check`.
+  golden:check PASSES on main with the interpreter changes merged → Floors 1–3 unchanged.
+- Integration commit 574efc5: wrappers for minic-strings and floor4 runners, Biome format of floor4.
+  State: pnpm lint ✓, typecheck ✓, pnpm test 9 files / 35 tests ✓.
+- Known defects to fix in the engine (from the tooling agent): floorSeed() falls back to a constant 20261203 when
+  localStorage throws (all such PCs share numbers); room modules read hash/localStorage at import time;
+  look-around hint timer counts from stage creation; no favicon (404 noise); old minic/editor runners exit 0 on failure.
+
+## Wave 2 (started 2026-12-08)
+- engine-core (Opus medium): src/engine/**, src/ui/**, entries, main.js/stage.js split, adapter for legacy rooms.
+- blender-pipeline (Opus medium): blender/**, scripts/assets/**, src/engine/assets/markers.ts; Floor 4 station kit + room 1.
+- e2e (Sonnet max): test/e2e/** playthroughs for Floors 1–3 against the built files.
