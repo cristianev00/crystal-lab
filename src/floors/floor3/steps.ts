@@ -20,11 +20,11 @@ export const lines = (text: string): string[] =>
 /* a result that keeps what the scene needs besides the engine's fields */
 export interface Floor3Result<S extends CheckStep = CheckStep> extends CheckResult {
     steps: S[];
-    /* The program stopped with a C runtime error (an index off the end, a loop that never ends) on this row. The rooms
-       always showed that as PROBLEM IN YOUR CODE with the line marked, after playing the rows before it. check() cannot
-       throw it (nothing would be played), so the scene shows the row and then throws `error`: see stopIfErred().
-       `arr` is null when the error came from main (the bonus room runs it after the rows: there is no row to show). */
-    stopped?: { arr: number[] | null; error: unknown };
+    /* The program stopped with a C runtime error (an index off the end, a loop that never ends): `error`, which the
+       engine throws once the scene has played the steps before it. The rooms always showed that as PROBLEM IN YOUR CODE
+       with the line marked, after playing the rows before it, and showed the row it stopped on first. This is that row;
+       it is absent when the error came from main (the bonus room runs it after the rows: there is no row to show). */
+    stoppedRow?: number[];
 }
 
 export const verdict = <S extends CheckStep>(ok: boolean, steps: S[], message: Bilingual): Floor3Result<S> => ({
@@ -49,8 +49,10 @@ export function attempt(program: Program, name: string, args: Arg[]): Tried {
 /* the check ends here: the program stopped with a C error on `arr` (null: on main) */
 export function stoppedOn<S extends CheckStep>(steps: S[], arr: number[] | null, error: unknown): Floor3Result<S> {
     const err = error as { zh: string; en: string };
-    return { ok: false, steps, message: { zh: err.zh, en: err.en }, stopped: { arr, error } };
+    return { ok: false, steps, message: { zh: err.zh, en: err.en }, error, ...(arr ? { stoppedRow: arr } : {}) };
 }
 
-/* The step's output, only when there is some: the engine prints it before the call line. */
+/* The step's output, only when there is some: for the rooms whose function's text appeared as it was called (1, 3, 4, 5:
+   there was nothing to print when it printed nothing). The capture rooms (2 and 6) set `output` on every step, empty or
+   not: the OUTPUT window then says "nothing printed", as it always did. */
 export const printedBy = (r: RunResult): { output?: string } => (r.output ? { output: r.output } : {});

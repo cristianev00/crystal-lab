@@ -1,6 +1,6 @@
 /* scene-kit.ts  -  what Floor 3's six scenes share: the loose type for three.js objects, a typed doorway to the floor's
    plain-JavaScript helper modules (src/levels/floor3/*.js, src/levels/floor2/light.js), and how a scene ends a play()
-   when the student's program stopped with a C error. */
+   when the student's program stopped with a C error (the engine throws it afterwards: CheckResult.error). */
 import type { CheckResult } from '../../engine/contract.ts';
 import { beam as beamJs, glow as glowJs } from '../../levels/floor2/light.js';
 import { bakedRoom as bakedRoomJs } from '../../levels/floor3/assets.js';
@@ -49,16 +49,12 @@ export const roomMaterials = roomMaterialsJs as Helper;
 export const beam = beamJs as Helper;
 export const glow = glowJs as Helper;
 
-/* The program stopped with a C runtime error on one row (see Floor3Result.stopped). The room played the rows before it;
-   now it shows this row, waits as it always did before running the program, and throws the error: the page shows
-   PROBLEM IN YOUR CODE and marks the line. Does nothing when the program ran to the end. An error from main (no row)
-   is thrown at once. */
-export async function stopIfErred(result: CheckResult, show: (arr: number[]) => void, pause: number): Promise<void> {
-    const stopped = (result as Floor3Result).stopped;
-    if (!stopped) return;
-    if (stopped.arr) {
-        show(stopped.arr);
-        await wait(pause);
-    }
-    throw stopped.error;
+/* The program stopped with a C runtime error on one row (Floor3Result.stoppedRow; the engine throws the error itself once
+   play() has returned, and the page shows PROBLEM IN YOUR CODE). The room played the rows before it; now it shows this
+   row and waits as it always did before running the program. Does nothing when the error came from main (no row). */
+export async function showStopped(result: CheckResult, show: (arr: number[]) => void, pause: number): Promise<void> {
+    const row = (result as Floor3Result).stoppedRow;
+    if (!row) return;
+    show(row);
+    await wait(pause);
 }

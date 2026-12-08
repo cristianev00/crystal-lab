@@ -3,7 +3,14 @@
    riddle; the finale is the longest scene of the floor. Scene: blender/rooms3/room6.py */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import type { BuiltRoom, CheckResult, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type {
+    Bilingual,
+    BuiltRoom,
+    CheckResult,
+    PlayContext,
+    RoomScene,
+    SceneContext,
+} from '../../../engine/contract.ts';
 import { isLock } from '../../../engine/flags.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import {
@@ -35,8 +42,8 @@ import {
     paper,
     plate,
     presence,
+    showStopped,
     startle,
-    stopIfErred,
 } from '../scene-kit.ts';
 import { PROGRAMME_STILL_HIDDEN, type Room6Step } from './room6.logic.ts';
 
@@ -762,17 +769,17 @@ export const room6Scene: RoomScene<Floor3Data> = {
     },
 
     /* what the room did for each run of the check (the rows sung by sing(), then main), then the verdict (the engine
-       shows that itself) */
-    async play(result: CheckResult, room: BuiltRoom): Promise<void> {
+       shows that itself). What the function printed and the call line appear together once a row has been sung
+       (reveal); main's call line comes before the room shows what main sang. */
+    async play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void> {
         const r = room as unknown as Room6;
         r.reset();
-        for (const step of result.steps as Room6Step[]) {
+        for (const [i, step] of (result.steps as Room6Step[]).entries()) {
             if (step.main) {
+                ctx.reveal(i);
                 if (step.good) break;
                 r.show(step.arr);
                 await r.wrong();
-                /* nothing was copied in, and the riddle on the programme card is still unsolved: the numbers are hidden */
-                if (step.blank && !r.riddle.open()) result.message = PROGRAMME_STILL_HIDDEN;
                 return;
             }
             r.show(step.arr);
@@ -782,14 +789,24 @@ export const room6Scene: RoomScene<Floor3Data> = {
                 const idx = step.notes[k] === want[k] ? step.arr.length - 1 - k : -1;
                 await r.sing(step.notes[k] as number, idx, (k + 1) / step.arr.length);
             }
+            ctx.reveal(i);
             if (!step.good) {
                 await r.wrong();
                 return;
             }
             await wait(0.4);
         }
-        await stopIfErred(result, (arr) => r.show(arr), 0.4);
+        if (result.error !== undefined) return showStopped(result, (arr) => r.show(arr), 0.4);
         winSting();
         await r.reveal();
+    },
+
+    /* Main sang only zeros (nothing was copied in) and the riddle on the programme card is still unsolved: the numbers
+       are hidden, so the message says to solve the riddle first. Only the room knows whether the riddle is solved. */
+    verdictMessage(result: CheckResult, room: BuiltRoom): Bilingual | undefined {
+        const last = result.steps.at(-1) as Room6Step | undefined;
+        if (last?.main && !last.good && last.blank && !(room as unknown as Room6).riddle.open())
+            return PROGRAMME_STILL_HIDDEN;
+        return undefined;
     },
 };

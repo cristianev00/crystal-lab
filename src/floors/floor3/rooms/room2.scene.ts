@@ -1,7 +1,7 @@
 /* Floor 3 · Room 2 ★★  The music box: the scene. The rules are in room2.logic.ts. Scene: blender/rooms3/room2.py */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import type { BuiltRoom, CheckResult, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { musicBox, phrase, sfx, winSting } from '../../../levels/floor3/music.js';
 import { sound } from '../../../sound.js';
@@ -16,8 +16,8 @@ import {
     paper,
     passer3d,
     presence,
+    showStopped,
     startle,
-    stopIfErred,
 } from '../scene-kit.ts';
 import type { Room2Step } from './room2.logic.ts';
 
@@ -233,11 +233,12 @@ export const room2Scene: RoomScene<Floor3Data> = {
         return r;
     },
 
-    /* what the room did for each row of the check, then the verdict (the engine shows that itself) */
-    async play(result: CheckResult, room: BuiltRoom): Promise<void> {
+    /* what the room did for each row of the check, then the verdict (the engine shows that itself). What the function
+       printed and the call line appear together, once the notes have been played (reveal). */
+    async play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void> {
         const r = room as unknown as Room2;
         r.reset();
-        for (const step of result.steps as Room2Step[]) {
+        for (const [i, step] of (result.steps as Room2Step[]).entries()) {
             r.show(step.arr);
             await wait(0.35);
             const want = step.arr.slice(step.start);
@@ -245,13 +246,14 @@ export const room2Scene: RoomScene<Floor3Data> = {
                 if (step.notes[k] === want[k]) r.light(step.start + k);
                 await r.pluck(step.notes[k] as number);
             }
+            ctx.reveal(i);
             if (!step.good) {
                 await r.wrong();
                 return;
             }
             await wait(0.3);
         }
-        await stopIfErred(result, (arr) => r.show(arr), 0.35);
+        if (result.error !== undefined) return showStopped(result, (arr) => r.show(arr), 0.35);
         winSting();
         await r.reveal();
     },

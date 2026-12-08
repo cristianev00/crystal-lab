@@ -2,7 +2,7 @@
    Scene: blender/rooms3/room1.py */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import type { BuiltRoom, CheckResult, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { piano, sfx, sourChord, voice, winSting } from '../../../levels/floor3/music.js';
 import { sound } from '../../../sound.js';
@@ -17,8 +17,8 @@ import {
     looseSheet,
     numberRow,
     presence,
+    showStopped,
     startle,
-    stopIfErred,
 } from '../scene-kit.ts';
 import type { Room1Step } from './room1.logic.ts';
 
@@ -206,22 +206,25 @@ export const room1Scene: RoomScene<Floor3Data> = {
         return r;
     },
 
-    /* what the room did for each row of the check, then the verdict (the engine shows that itself) */
-    async play(result: CheckResult, room: BuiltRoom): Promise<void> {
+    /* what the room did for each row of the check, then the verdict (the engine shows that itself). The function's text
+       appears as it is called (revealOutput), the call line once the piano has played (reveal). */
+    async play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void> {
         const r = room as unknown as Room1;
         r.reset();
         const steps = result.steps as Room1Step[];
-        for (const step of steps) {
+        for (const [i, step] of steps.entries()) {
             r.show(step.arr);
             await wait(0.4);
+            ctx.revealOutput(i);
             await r.play(step.value, step.arr);
+            ctx.reveal(i);
             if (!step.good) {
                 await r.wrong();
                 return;
             }
             await wait(0.3);
         }
-        await stopIfErred(result, (arr) => r.show(arr), 0.4);
+        if (result.error !== undefined) return showStopped(result, (arr) => r.show(arr), 0.4);
         winSting();
         await r.reveal((steps[0] as Room1Step).arr[0] as number);
     },

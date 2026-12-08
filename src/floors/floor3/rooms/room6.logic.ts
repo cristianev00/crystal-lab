@@ -19,9 +19,10 @@ export interface Room6Step extends CheckStep {
     blank?: boolean;
 }
 
-/* The one message the scene may swap in: the student copied nothing into main and has not solved the riddle yet, so
-   there is nothing to copy. Only the room knows whether the riddle is solved (it is the lock on the programme card),
-   so check() says the message of a solved riddle and the scene replaces it with this one. */
+/* The one message the scene may put in the verdict's place (RoomScene.verdictMessage): the student copied nothing into
+   main and has not solved the riddle yet, so there is nothing to copy. Only the room knows whether the riddle is solved
+   (it is the lock on the programme card), so check() says the message of a solved riddle and the scene replaces it
+   with this one. */
 export const PROGRAMME_STILL_HIDDEN: Bilingual = {
     zh: 'sing() 没问题了，可 programme 还是 0。节目单上的数还藏着：先猜出谱架上节目单里的字谜，点幕布上的那个字。',
     en: 'sing() works now, but programme is still all 0. The programme is still hidden: solve the riddle on the card on the music stand, and click that character on the curtain.',

@@ -2,7 +2,7 @@
    Scene: blender/rooms3/room3.py */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import type { BuiltRoom, CheckResult, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { sfx, sourChord, winSting } from '../../../levels/floor3/music.js';
 import { sound } from '../../../sound.js';
@@ -17,8 +17,8 @@ import {
     paper,
     passer3d,
     presence,
+    showStopped,
     startle,
-    stopIfErred,
 } from '../scene-kit.ts';
 import type { Room3Step } from './room3.logic.ts';
 
@@ -255,21 +255,24 @@ export const room3Scene: RoomScene<Floor3Data> = {
         return r;
     },
 
-    /* what the room did for each row of the check, then the verdict (the engine shows that itself) */
-    async play(result: CheckResult, room: BuiltRoom): Promise<void> {
+    /* what the room did for each row of the check, then the verdict (the engine shows that itself). The function's text
+       appears as it is called (revealOutput), the call line once the counter has stopped (reveal). */
+    async play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void> {
         const r = room as unknown as Room3;
         r.reset();
-        for (const step of result.steps as Room3Step[]) {
+        for (const [i, step] of (result.steps as Room3Step[]).entries()) {
             r.show(step.arr);
             await wait(0.35);
+            ctx.revealOutput(i);
             await r.count(step.value, step.arr);
+            ctx.reveal(i);
             if (!step.good) {
                 await r.wrong();
                 return;
             }
             await wait(0.3);
         }
-        await stopIfErred(result, (arr) => r.show(arr), 0.35);
+        if (result.error !== undefined) return showStopped(result, (arr) => r.show(arr), 0.35);
         winSting();
         await r.reveal();
     },

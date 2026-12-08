@@ -4,7 +4,7 @@
    its own: 2, 3 or 4). If nobody looks after a minute, the room shows the way. Scene: blender/rooms3/room5.py */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import type { BuiltRoom, CheckResult, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { handBell, SONG, sfx, sourChord, voice, winSting } from '../../../levels/floor3/music.js';
 import { sound } from '../../../sound.js';
@@ -19,8 +19,8 @@ import {
     passer3d,
     plate,
     presence,
+    showStopped,
     startle,
-    stopIfErred,
 } from '../scene-kit.ts';
 import type { Room5Step } from './room5.logic.ts';
 
@@ -475,21 +475,23 @@ export const room5Scene: RoomScene<Floor3Data> = {
     },
 
     /* what the room did for each row of the check, then the verdict (the engine shows that itself) */
-    async play(result: CheckResult, room: BuiltRoom): Promise<void> {
+    async play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void> {
         const r = room as unknown as Room5;
         r.reset();
-        for (const step of result.steps as Room5Step[]) {
+        for (const [i, step] of (result.steps as Room5Step[]).entries()) {
             r.show(step.arr);
             await wait(0.4);
+            ctx.revealOutput(i);
             await r.ringAll(step.arr);
             await r.verdict(step.value);
+            ctx.reveal(i);
             if (!step.good) {
                 await r.wrong();
                 return;
             }
             await wait(0.3);
         }
-        await stopIfErred(result, (arr) => r.show(arr), 0.4);
+        if (result.error !== undefined) return showStopped(result, (arr) => r.show(arr), 0.4);
         winSting();
         await r.reveal();
     },

@@ -2,7 +2,7 @@
    Scene: blender/rooms3/room4.py */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import type { BuiltRoom, CheckResult, RoomScene, SceneContext } from '../../../engine/contract.ts';
+import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { organ, sfx, sourChord, voice, winSting } from '../../../levels/floor3/music.js';
 import { sound } from '../../../sound.js';
@@ -20,8 +20,8 @@ import {
     passer3d,
     presence,
     roomMaterials,
+    showStopped,
     startle,
-    stopIfErred,
 } from '../scene-kit.ts';
 import type { Room4Step } from './room4.logic.ts';
 
@@ -292,20 +292,22 @@ export const room4Scene: RoomScene<Floor3Data> = {
     },
 
     /* what the room did for each row of the check, then the verdict (the engine shows that itself) */
-    async play(result: CheckResult, room: BuiltRoom): Promise<void> {
+    async play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void> {
         const r = room as unknown as Room4;
         r.reset();
-        for (const step of result.steps as Room4Step[]) {
+        for (const [i, step] of (result.steps as Room4Step[]).entries()) {
             r.show(step.arr);
             await wait(0.7);
+            ctx.revealOutput(i);
             await r.sound(step.value, step.arr);
+            ctx.reveal(i);
             if (!step.good) {
                 await r.wrong();
                 return;
             }
             await wait(0.3);
         }
-        await stopIfErred(result, (arr) => r.show(arr), 0.7);
+        if (result.error !== undefined) return showStopped(result, (arr) => r.show(arr), 0.7);
         winSting();
         await r.reveal();
     },

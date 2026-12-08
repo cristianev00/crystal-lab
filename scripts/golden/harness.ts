@@ -13,7 +13,8 @@ import type { GoldenEvent, Json, LegacyApi, LegacyRoom, Outcome, ProblemInfo, Ve
    so the golden record tests the code that ships. Only the page around it (the output window, the camera) is left out.
 
    A room that is ported to the room contract (logic.check + scene.play, played by runProgram's playContract) is run
-   the same way, and its events are then put in the order the record was made in (see legacyOrder below). */
+   the same way; only the three api calls its check() makes itself are written into the record (see "rooms on the room
+   contract" below). */
 
 interface Program {
     warnings: { line: number; zh: string; en: string }[];
@@ -110,19 +111,20 @@ export type VerdictMeta = Pick<Verdict, 'key' | 'origin' | 'what'>;
 
 /* ------------------------------------------------------------------ rooms on the room contract */
 
-/* How the record was made. When it was made, a room's run() asked the api for each test row and animated it before the
-   next one, so a row's events came in this order:
-       room.show, api.call | api.capture, the row's room.* events, [api.printed], api.line
-   A ported room is played by the engine (runProgram's playContract): its check runs the program on every row first, the
-   engine prints all the call lines, and only then the scene animates. Nothing is lost, but the order is different, and
-   three things have no counterpart (a ported room never calls api.call / api.capture / api.callMain; an empty output is
-   not printed; a call line's value is a string).
-   legacyOrder() puts what the ported room really did back into the order of the record, from three recordings that the
-   harness makes while the engine runs it: the program's own runs (what check() called), the lines the engine printed, and
-   the room's and the audio's events. It adds nothing a room did not do and checks that every piece has its place; a room
-   whose events do not line up with its rows makes golden:check fail with the reason. The one thing it writes itself is
-   the empty api.printed('') of a capture room whose function printed nothing: playContract prints a step's output only
-   `if (s.output)`, so the engine skips the empty one that the old rooms printed as "nothing printed". */
+/* A ported room is played by the engine's own playContract: check() runs the program on every row first, then the scene
+   animates the rows and asks the engine to print each row's lines (ctx.reveal) where its room shows the result. So the
+   events of the room and of the engine come in the order the record was made in, and none of them is moved.
+   What still differs is the vocabulary. The old rooms ran their function through the api, and the record has those
+   calls (api.call, api.capture, api.callMain: the arguments, what came back, what it printed); a ported room never makes
+   them, because check() ran the program itself. The harness writes them from the runs check() made, where the old rooms
+   made them:
+       a row's call   right after the room shows the row (every row starts with room.show(row))
+       main's call    right before main's call line
+   Two more things are in the record's words: a call room's api.line carries the value as a number (the step has it as
+   text), and its api.printed is not an event of its own but the output of its api.call, so it is checked against that
+   (it has to come right after the row is shown, where api.call used to print it) and left out.
+   Everything else is recorded as it happens, and a room whose events do not line up with its steps makes golden:check
+   fail with the reason. */
 export type Flavor = 'call' | 'capture';
 
 /** A ported room's playable form (src/engine/rooms.ts playable()) plus how its record was made. */
@@ -130,7 +132,8 @@ export interface GoldenRoom extends PlayableRoom {
     golden: { flavor: Flavor };
 }
 
-interface CallRecord {
+/** one run of the student's program that check() made */
+interface Run {
     name: string;
     shown: Json;
     value: unknown;
@@ -138,130 +141,94 @@ interface CallRecord {
     threw: boolean;
 }
 
-type Source = 'engine' | 'room' | 'verdict';
-interface Tagged {
-    source: Source;
-    event: GoldenEvent;
-}
-
-const sourceOf = (kind: string): Source =>
-    kind === 'api.printed' || kind === 'api.line'
-        ? 'engine'
-        : kind === 'api.solved' || kind === 'api.notYet'
-          ? 'verdict'
-          : 'room';
-
 /* the compiled program, with every run it is asked to do written down (check() does them; the student's own main,
    which runProgram runs before the room is made ready, is not among them) */
-function instrument(program: Program, calls: CallRecord[]): void {
+function instrument(program: Program, runs: Run[]): void {
     const run = program.run.bind(program);
     program.run = (name, args) => {
         const shown = plain(args);
         try {
             const result = run(name, args);
-            calls.push({ name, shown, value: result.value, output: result.output, threw: false });
+            runs.push({ name, shown, value: result.value, output: result.output, threw: false });
             return result;
         } catch (e) {
-            calls.push({ name, shown, value: undefined, output: '', threw: true });
+            runs.push({ name, shown, value: undefined, output: '', threw: true });
             throw e;
         }
     };
 }
 
-function legacyOrder(raw: Tagged[], calls: CallRecord[], flavor: Flavor, what: string): GoldenEvent[] {
+function bridge(flavor: Flavor, what: string, events: GoldenEvent[]) {
+    const runs: Run[] = [];
     const fail = (why: string): never => {
         throw new Error(`${what}: the events of this ported room do not line up with its steps: ${why}`);
     };
-    /* the engine's lines: [api.printed] api.line, one group for every run that finished */
-    const groups: { printed: GoldenEvent | null; line: GoldenEvent }[] = [];
-    let printed: GoldenEvent | null = null;
-    for (const t of raw) {
-        if (t.source !== 'engine') continue;
-        if (t.event[0] === 'api.printed') {
-            if (printed) fail('two api.printed in a row');
-            printed = t.event;
-        } else {
-            groups.push({ printed, line: t.event });
-            printed = null;
-        }
-    }
-    if (printed) fail('an api.printed without a call line after it');
-    const finished = calls.filter((c) => !c.threw);
-    if (groups.length !== finished.length)
-        fail(
-            `check ran the program ${finished.length} times to the end but the engine printed ${groups.length} call lines`,
-        );
-    const groupOf = new Map<CallRecord, (typeof groups)[number]>(
-        finished.map((c, i) => [c, groups[i] as (typeof groups)[number]]),
-    );
-
-    const testCalls = calls.filter((c) => c.name !== 'main');
-    const mainCall = calls.find((c) => c.name === 'main') ?? null;
-    const out: GoldenEvent[] = [];
-    const callEvent = (c: CallRecord): GoldenEvent => {
+    const rows = (): Run[] => runs.filter((r) => r.name !== 'main');
+    const mainRun = (): Run | undefined => runs.find((r) => r.name === 'main');
+    const callEvent = (c: Run): GoldenEvent => {
         if (c.name === 'main') return c.threw ? ['api.callMain.threw'] : ['api.callMain', c.output];
         if (c.threw) return [`api.${flavor}.threw`, c.name, c.shown];
         return flavor === 'call'
             ? ['api.call', c.name, c.shown, plain(c.value), c.output]
             : ['api.capture', c.name, c.shown, c.output];
     };
-    const lines = (c: CallRecord): void => {
-        const g = groupOf.get(c);
-        if (!g) return; /* the run threw: no line */
-        const shown = (g.printed?.[1] ?? '') as Json;
-        if (c.name === 'main') {
-            if (g.printed) fail('the main step has printed output, the record has none');
-        } else if (flavor === 'call') {
-            if (shown !== c.output)
-                fail(`${c.name}() printed ${JSON.stringify(c.output)} but the step says ${JSON.stringify(shown)}`);
-        } else {
-            if (shown !== c.output)
-                fail(`${c.name}() printed ${JSON.stringify(c.output)} but the step says ${JSON.stringify(shown)}`);
-            out.push(g.printed ?? ['api.printed', '']);
-        }
-        const [, call, got, good, note] = g.line;
-        if (flavor === 'call' && c.name !== 'main') {
-            const value = Number(got);
-            if (String(value) !== got) fail(`the call line's value ${JSON.stringify(got)} is not a number`);
-            out.push(['api.line', call as Json, value, good as Json, note as Json]);
-        } else out.push(g.line);
+    let shown = 0; /* rows the room has shown */
+    let lines = 0; /* call lines the engine has printed */
+    let mainSent = false;
+    let rowCall: GoldenEvent | null = null; /* the call written for the row on stage */
+
+    const sendMain = (): void => {
+        const run = mainRun();
+        if (!run || mainSent) return;
+        mainSent = true;
+        events.push(callEvent(run));
     };
 
-    let shows = 0;
-    let open: CallRecord | null = null;
-    let mainDone = false;
-    const close = (): void => {
-        if (open) lines(open);
-        open = null;
-    };
-    const main = (): void => {
-        if (!mainCall || mainDone) return;
-        mainDone = true;
-        out.push(callEvent(mainCall));
-        lines(mainCall);
-    };
-    for (const t of raw) {
-        if (t.source === 'engine') continue;
-        const kind = t.event[0];
-        if (kind === 'room.show' && shows < testCalls.length) {
-            close();
-            out.push(t.event);
-            const c = testCalls[shows++] as CallRecord;
-            out.push(callEvent(c));
-            open = c;
-            continue;
+    const emit = (e: GoldenEvent): void => {
+        if (e[0] === 'room.show') {
+            events.push(e);
+            const row = rows()[shown];
+            if (row) {
+                shown++;
+                rowCall = callEvent(row);
+                events.push(rowCall);
+            }
+            return;
         }
-        if (kind === 'room.show' || kind === 'room.wrong' || kind === 'audio.winSting' || t.source === 'verdict') {
-            close();
-            main();
+        if (e[0] === 'api.printed' && flavor === 'call') {
+            const row = rows()[shown - 1];
+            if (!row || events.at(-1) !== rowCall)
+                fail("the function's text was printed after the room had started to animate the row");
+            if (e[1] !== row.output)
+                fail(`${row.name}() printed ${JSON.stringify(row.output)} but the step says ${JSON.stringify(e[1])}`);
+            return;
         }
-        out.push(t.event);
-    }
-    close();
-    main();
-    if (shows !== testCalls.length) fail(`${testCalls.length} rows were tried but the scene showed ${shows}`);
-    if (mainCall && !mainDone) fail('the main step was never reached');
-    return out;
+        if (e[0] === 'api.line') {
+            const k = lines++;
+            const run = mainRun();
+            const isMain = run !== undefined && !run.threw && k === rows().filter((r) => !r.threw).length;
+            if (isMain) sendMain();
+            const [, call, got, good, note] = e;
+            if (flavor === 'call' && !isMain) {
+                const value = Number(got);
+                if (String(value) !== got) fail(`the call line's value ${JSON.stringify(got)} is not a number`);
+                events.push(['api.line', call as Json, value, good as Json, note as Json]);
+                return;
+            }
+        }
+        events.push(e);
+    };
+
+    /* the play is over (or ended with a C error): what a run left unsaid */
+    const finish = (): void => {
+        const run = mainRun();
+        if (run && !mainSent) {
+            if (!run.threw) fail('main ran, but its call line was never printed');
+            sendMain();
+        }
+        if (shown !== rows().length) fail(`${rows().length} rows were tried but the scene showed ${shown}`);
+    };
+    return { runs, emit, finish };
 }
 
 export async function play(
@@ -274,12 +241,8 @@ export async function play(
     if (ported && !ported.golden)
         throw new Error(`${meta.key}: a ported room needs its golden flavor (scripts/golden/plans.ts)`);
     const events: GoldenEvent[] = [];
-    const raw: Tagged[] = [];
-    const calls: CallRecord[] = [];
-    const emit = (e: GoldenEvent) => {
-        if (ported) raw.push({ source: sourceOf(e[0]), event: e });
-        else events.push(e);
-    };
+    const ghost = ported ? bridge(ported.golden.flavor, meta.key, events) : null;
+    const emit = ghost ? ghost.emit : (e: GoldenEvent): void => void events.push(e);
     const verdict: Verdict = {
         ...meta,
         outcome: 'none',
@@ -304,7 +267,7 @@ export async function play(
             },
             prepareRoom: async () => stubRoom(emit, options.riddleOpen ?? false) as LegacyBuiltRoom,
             api: (program) => {
-                if (ported) instrument(program as Program, calls);
+                if (ghost) instrument(program as Program, ghost.runs);
                 return recordingApi(program as Program, emit);
             },
         });
@@ -317,7 +280,7 @@ export async function play(
     } finally {
         globalThis.__goldenSink = null;
     }
-    if (ported) events.push(...legacyOrder(raw, calls, ported.golden.flavor, `${meta.key}`));
+    if (ghost && verdict.error === null) ghost.finish();
     let outcome: Outcome = 'none';
     if (events.some((e) => e[0] === 'api.solved')) outcome = 'solved';
     else if (events.some((e) => e[0] === 'api.notYet')) outcome = 'notYet';

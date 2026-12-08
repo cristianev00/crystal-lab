@@ -8,10 +8,11 @@ import { compile } from '../../src/minic.js';
 import { DEFAULT_SEEDS, seedSuite } from '../harness/seedSuite';
 
 /* Floor 3's rooms, each through its own check(), over 80 PCs: the generic suite of test/harness/seedSuite.ts.
-   The totals are what test/floor3.test.js printed for the same 80 PCs before the rooms moved onto the room contract:
-   480 starters fail, 480 answers pass, 3226 other PCs' numbers fail. The near-misses are its 16 per PC plus the 11 that
-   scripts/golden/plans.ts added to reach every "not yet" message (27 per PC). Variety: the start pin 2 or 3, 13 different
-   stubs, the cracked pipe 2 or 3 of the first positions, the sour note 2, 3 or 4, and a programme of its own for every PC. */
+   The totals are what the old runner (test/floor3.test.js, removed with the port) printed for the same 80 PCs before
+   the rooms moved onto the room contract: 480 starters fail, 480 answers pass, 3226 other PCs' numbers fail. The
+   near-misses are its 16 per PC plus the 11 that scripts/golden/plans.ts added to reach every "not yet" message (27 per
+   PC). Variety: the start pin 2 or 3, 13 different stubs, the cracked pipe 2 or 3 of the first positions, the sour note
+   2, 3 or 4, and a programme of its own for every PC. */
 seedSuite({
     name: 'Floor 3',
     rooms,
@@ -32,7 +33,11 @@ describe('Floor 3: how the rooms end a check', () => {
             const first = d.room2.tests[0] as number[];
             const result = room.check(program(room.starter(d)), d) as Floor3Result;
             expect(result.ok, `seed ${seed}`).toBe(false);
-            expect(result.stopped?.arr, `seed ${seed}: the row it stopped on`).toEqual(first);
+            expect(
+                result.error,
+                `seed ${seed}: the engine throws this once the scene has played the steps`,
+            ).toBeDefined();
+            expect(result.stoppedRow, `seed ${seed}: the row it stopped on`).toEqual(first);
             expect(result.message.en, `seed ${seed}`).toMatch(new RegExp(`pins\\[${first.length}\\]`));
         }
     });
@@ -44,7 +49,8 @@ describe('Floor 3: how the rooms end a check', () => {
         const result = room.check(program(answer.slice(0, answer.indexOf('int main'))), d) as Floor3Result<Room6Step>;
         expect(result.ok).toBe(false);
         expect(result.steps.map((s) => s.good)).toEqual([true, true, true]);
-        expect(result.stopped, 'nothing to show on the stage: no row').toMatchObject({ arr: null });
+        expect(result.error, 'the engine throws the interpreter error').toBeDefined();
+        expect(result.stoppedRow, 'nothing to show on the stage: no row').toBeUndefined();
         expect(result.message.en).toBe('"main" is not declared.');
     });
 
