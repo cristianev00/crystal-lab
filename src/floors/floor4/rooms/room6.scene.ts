@@ -15,7 +15,15 @@
    walks to the door with it and gets on; the door shuts; at the gate the flaps read FELIX; the train pulls out into
    the tunnel mouth at the platform's far end, fading to dark; the ending text (kit/ending.ts). A 跳过 Skip button, Esc
    or a click on the 3D window jumps to the end at once (the gate open, FELIX on the screen, the ending text).
-   Fright: in the dark the station clock ticks backwards once, 23:59 → 23:58. */
+   Fright: in the dark the station clock ticks backwards once, 23:59 → 23:58.
+   Sound (kit/samples.ts; each falls back to the sound made in code until it is decoded, and none plays in #calm): the
+   platform ambience under the room, no music until the finale; the finale has the far horn and the recorded train
+   coming in (started as the camera turns to the clock, so its stop and hiss of air come as the carriage door opens),
+   the clock's bell and announcer-midnight at 00:00, the gate, its own music from the gate opening (it swells as the
+   train comes in and resolves under the ending card), announcer-boarding as the platform comes into view, the
+   carriage doors, announcer-departing and soft footsteps as Felix walks to the door, and the train leaving into the
+   tunnel. Every finale sound is tagged 'finale': Skip, Esc or leaving the room fades them all out. The lock-out
+   shutter is the recorded roller shutter. */
 import { gsap } from 'gsap';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
@@ -30,6 +38,8 @@ import { felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { afterRun, GATE_HINTS, type GateState, gateRun, loadGate, lockLeft, saveGate } from '../kit/gate.ts';
 import { isFound, jot, markFound, resultsLine, solvedRooms } from '../kit/notebook.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
+import * as samples from '../kit/samples.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { train, tunnelMouth } from '../kit/train.ts';
@@ -72,6 +82,8 @@ const SHOTS = {
     gate: { camera: { x: -0.15, y: 1.45, z: -4.45 }, look: { x: -0.15, y: 1.42, z: -5.6 }, fov: 40 },
     leave: { camera: { x: 4.2, y: 1.6, z: -10.4 }, look: { x: -2.5, y: 1.1, z: -14.2 }, fov: 56 },
 };
+/* the group of every recorded finale sound (samples.stopTag) */
+const FINALE = 'finale';
 /* how far to his left (−x) the door stops from where Felix waits: he walks to it */
 const DOOR_ASIDE = 2.0;
 /* the platform's far (left) end wall, where the tunnel mouth goes (blender/floor4/room6.py, passage(): px0) */
@@ -129,6 +141,22 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         clock: 'gate',
         felix: 'felix',
         frightAfter: LOOK.frightAfter,
+        platform: true,
+        music: false,
+        prefetch: [
+            SAMPLE.shutter,
+            SAMPLE.trainArrive,
+            SAMPLE.clockbell,
+            SAMPLE.midnight,
+            SAMPLE.gate,
+            SAMPLE.musicFinale,
+            SAMPLE.boarding,
+            SAMPLE.doors,
+            SAMPLE.departing,
+            SAMPLE.footsteps,
+            SAMPLE.trainLeave,
+            SAMPLE.printer,
+        ],
     });
     const { room, stage } = st;
     const clock = room.clock('gate');
@@ -303,6 +331,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     });
 
     st.onStop(() => {
+        samples.stopTag(FINALE, 0.3);
         board.stop();
         ending?.remove();
         skip?.remove();
@@ -351,10 +380,12 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             await st.lights.dip();
         },
         async lock(which) {
-            sound('latch', { volume: 0.6 });
+            /* the recorded roller shutter rattling down and slamming; else a latch and a clank */
+            const heard = samples.play(SAMPLE.shutter);
+            if (!heard) sound('latch', { volume: 0.6 });
             sfx.buzz({ volume: 0.7 });
             await gsap.to(shutter.position, { y: shutterDown, duration: 1.6, ease: 'bounce.out' });
-            sound('clank', { volume: 0.6 });
+            if (!heard) sound('clank', { volume: 0.6 });
             book.redraw(drawBook);
             subtitle(
                 {
@@ -411,6 +442,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 for (const lamp of st.tubes) st.lights.set(lamp, 1.15);
             };
             const gateShot = () => cut(SHOTS.gate.camera, SHOTS.gate.look, SHOTS.gate.fov);
+            /* a recorded finale sound (null: not decoded, play the one made in code) */
+            const rec = (name: string, o: samples.PlayOptions = {}) => samples.play(name, { ...o, tag: FINALE });
+            samples.setMusic(null);
             st.lights.calm(9999);
             try {
                 /* 1. the flaps spell the word, each letter with its room's sound */
@@ -423,18 +457,30 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 await pause(0.3);
                 /* 2. the clock clicks to 00:00 (the bell, the view jolts); every tube comes on steady */
                 take();
+                /* far off a horn: the last train is coming (its recording runs 8 s: started here, it stops with its
+                   hiss of air about when the carriage door opens) */
+                const trainHeard = rec(SAMPLE.trainArrive);
                 await at(move(SHOTS.clock.camera, SHOTS.clock.look, SHOTS.clock.fov, 1.1));
                 sound('tickReal', { volume: 0.9 });
                 midnight();
-                sound('towerBell', { volume: 0.35, rate: 0.9, delay: 0.15 });
+                /* the bell (it strikes 0.7 s into the recording: 0.15 s from now) and "现在时间，零点整。" */
+                if (!rec(SAMPLE.clockbell, { offset: 0.55 }))
+                    sound('towerBell', { volume: 0.35, rate: 0.9, delay: 0.15 });
+                rec(SAMPLE.midnight, { delay: 1.0, speaker: 'hall', duck: true });
                 s.trauma = 0.55;
                 await pause(0.55);
                 /* the gate opens; far off, the train is coming */
-                sound('latch', { volume: 0.7 });
-                sound('creak', { volume: 0.6, delay: 0.2 });
+                if (!rec(SAMPLE.gate)) {
+                    sound('latch', { volume: 0.7 });
+                    sound('creak', { volume: 0.6, delay: 0.2 });
+                }
                 gsap.to(swing, { k: 1, duration: 1.3, ease: 'power2.inOut', onUpdate: applySwing });
-                sfx.rumble({ volume: 1, seconds: 6 });
-                sfx.brakes({ volume: 0.8, delay: 3 });
+                /* the finale's music, from here to the ending card (it resolves about 18 s in) */
+                rec(SAMPLE.musicFinale, { music: true, fadeIn: 0.3 });
+                if (!trainHeard) {
+                    sfx.rumble({ volume: 1, seconds: 6 });
+                    sfx.brakes({ volume: 0.8, delay: 3 });
+                }
                 const stopX = boyAt.x - DOOR_ASIDE - last.doorX;
                 const arriving = last.arrive({ x: p0.x + 8, z: p1.z }, { x: stopX, z: p1.z }, 5.0);
                 await pause(0.2);
@@ -443,10 +489,12 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 await at(move(SHOTS.passage.camera, SHOTS.passage.look, SHOTS.passage.fov, 2.0, 'power1.inOut'));
                 boy.show(9999);
                 await at(move(SHOTS.platform.camera, SHOTS.platform.look, SHOTS.platform.fov, 1.2, 'power1.out'));
+                /* "末班车已经进站，请旅客们上车。" */
+                rec(SAMPLE.boarding, { speaker: 'hall', duck: true });
                 s.walking = 0;
                 await at(move(SHOTS.platform.camera, SHOTS.felix.look, SHOTS.platform.fov, 1.6, 'sine.inOut'));
                 await at(arriving);
-                sfx.hiss({ volume: 1 });
+                sfx.hiss({ volume: 1, tag: FINALE });
                 await at(last.openDoor(0.8));
                 /* 4. Felix turns round, holds up his ticket, thanks you */
                 const closer = move(SHOTS.felix.camera, SHOTS.felix.look, SHOTS.felix.fov, 1.4, 'sine.inOut');
@@ -457,14 +505,17 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 subtitle({ zh: '谢谢你，我可以回家了。', en: 'Thank you. I can go home now.' }, { hold: 2.6 });
                 sound('whisper', { volume: 0.3, rate: 0.9 });
                 await pause(2.0);
-                /* he walks to the door with his ticket and gets on */
+                /* he walks to the door with his ticket and gets on ("末班车就要开了……"; his soft steps) */
+                rec(SAMPLE.departing, { speaker: 'hall', duck: true });
+                const steps = rec(SAMPLE.footsteps, { fadeIn: 0.1 });
                 const door = { x: boyAt.x - DOOR_ASIDE, z: p1.z + last.halfWidth };
                 const follow = move(SHOTS.board.camera, SHOTS.board.look, SHOTS.board.fov, 2.2, 'sine.inOut');
                 await at(boy.walkTo(door.x, door.z + 0.42, 1.1));
                 await at(boy.walkTo(door.x, door.z - 0.25, 0.9));
+                steps?.stop(0.35);
                 boy.hide(true);
                 await at(follow);
-                sfx.hiss({ volume: 0.7 });
+                sfx.hiss({ volume: 0.7, tag: FINALE });
                 await at(last.closeDoor(0.6));
                 /* 5. at the gate the board finishes his name */
                 gateShot();
@@ -472,7 +523,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 await pause(0.45);
                 /* 6. the train pulls out into the tunnel, its tail lamps going away in the dark; the ending */
                 cut(SHOTS.leave.camera, SHOTS.leave.look, SHOTS.leave.fov);
-                sfx.rumble({ volume: 0.9, seconds: 5, out: true });
+                if (!rec(SAMPLE.trainLeave)) sfx.rumble({ volume: 0.9, seconds: 5, out: true });
                 const going = last.leave(30, 4.2);
                 gsap.to(s.look, { x: SHOTS.leave.look.x - 2.5, duration: 4.2, ease: 'sine.inOut' });
                 await pause(1.8);
@@ -480,6 +531,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 ending = showEnding(endingLines(d), { gap: 1.1 });
                 await at(going);
             } catch (e) {
+                /* skipped or left: every finale sound fades out */
+                samples.stopTag(FINALE, e === SKIPPED ? 0.6 : 0.3);
                 if (e === LEFT) return;
                 if (e !== SKIPPED) throw e;
                 /* skipped: everything at its end at once, the view on the gate with FELIX on the screen */
