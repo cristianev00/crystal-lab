@@ -121,8 +121,8 @@ export type VerdictMeta = Pick<Verdict, 'key' | 'origin' | 'what'>;
    harness makes while the engine runs it: the program's own runs (what check() called), the lines the engine printed, and
    the room's and the audio's events. It adds nothing a room did not do and checks that every piece has its place; a room
    whose events do not line up with its rows makes golden:check fail with the reason. The one thing it writes itself is
-   the empty api.printed('') of a capture room whose function printed nothing (the engine skips it: see the report of the
-   floor 3 port, "engine changes"). */
+   the empty api.printed('') of a capture room whose function printed nothing: playContract prints a step's output only
+   `if (s.output)`, so the engine skips the empty one that the old rooms printed as "nothing printed". */
 export type Flavor = 'call' | 'capture';
 
 /** A ported room's playable form (src/engine/rooms.ts playable()) plus how its record was made. */
