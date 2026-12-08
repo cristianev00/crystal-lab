@@ -266,6 +266,7 @@ const hiddenOf = (file: string, seed: number): string | null => {
    2 and 6 capture what it prints (see legacyOrder in harness.ts). */
 const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
     'room1.js': { room: contractRooms[0] as AnyRoom, flavor: 'call' },
+    'room2.js': { room: contractRooms[1] as AnyRoom, flavor: 'capture' },
 };
 
 const floor3: FloorPlan = {

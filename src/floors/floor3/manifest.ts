@@ -3,7 +3,6 @@
    are still today's room objects (src/levels/floor3/room2..6.js), which read this PC's seed themselves (floor3/data.js). */
 import type { AnyRoom, FloorManifest, LegacyRoom } from '../../engine/contract.ts';
 import { loadAssets } from '../../levels/floor3/assets.js';
-import room2 from '../../levels/floor3/room2.js';
 import room3 from '../../levels/floor3/room3.js';
 import room4 from '../../levels/floor3/room4.js';
 import room5 from '../../levels/floor3/room5.js';
@@ -27,5 +26,5 @@ export const floor3: FloorManifest<Floor3Data> = {
     prepare: [loadFurniture, loadAssets],
     /* this PC's numbers: the engine asks pcSeed('escape3.') once at the start (#seed=N, else the saved seed, else a new one) */
     data: (seed) => roomData(seed),
-    rooms: [...contractRooms, room2, room3, room4, room5, room6] as unknown as (AnyRoom | LegacyRoom)[],
+    rooms: [...contractRooms, room3, room4, room5, room6] as unknown as (AnyRoom | LegacyRoom)[],
 };
