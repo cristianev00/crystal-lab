@@ -14,6 +14,7 @@ import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Marker } from '../../../engine/assets/markers.ts';
+import type { Trip } from '../data.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -119,8 +120,9 @@ function bodyParts(height: number): { body: Piece; legs: [Piece, Piece]; arms: [
     return { body, legs: [leg(-1), leg(1)], arms: [arm(-1), arm(1)] };
 }
 
-/* the ticket he holds: pale card, a red band, the station he is going to; bright enough to catch the light */
-function ticketMesh(to: string): Three {
+/* the ticket he holds: pale card, a red band, where he is going (郑州 → 巩义南, the pinyin under it); bright enough
+   to catch the light */
+function ticketMesh(trip: Trip | null): Three {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 128;
@@ -130,15 +132,20 @@ function ticketMesh(to: string): Three {
     g.fillStyle = '#b0372c';
     g.fillRect(0, 0, 256, 26);
     g.fillStyle = '#f3ecd6';
-    g.font = '700 18px "PingFang SC","Microsoft YaHei",sans-serif';
+    const CJK = '"PingFang SC","Microsoft YaHei",sans-serif';
+    g.font = `700 18px ${CJK}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('末班车  LAST TRAIN', 128, 14, 240);
     g.fillStyle = '#26221c';
-    g.font = '700 38px ui-monospace,Menlo,Consolas,monospace';
-    g.fillText(to, 128, 72, 236);
-    g.font = '400 16px ui-monospace,Menlo,Consolas,monospace';
-    g.fillText('23:59 → 00:00', 128, 108, 236);
+    if (trip) {
+        g.font = `700 34px ${CJK}`;
+        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 128, 56, 236);
+        g.font = '700 20px ui-monospace,Menlo,Consolas,monospace';
+        g.fillText(trip.to.pinyin, 128, 88, 236);
+    }
+    g.font = '400 14px ui-monospace,Menlo,Consolas,monospace';
+    g.fillText('23:59 → 00:00', 128, 112, 236);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -183,9 +190,9 @@ export function felix(
     marker: Marker | null,
     {
         opacity = 0.84,
-        ticket: ticketText = '',
+        ticket: trip = null,
         visits = true,
-    }: { opacity?: number; ticket?: string; visits?: boolean } = {},
+    }: { opacity?: number; ticket?: Trip | null; visits?: boolean } = {},
 ): Felix {
     const group = new THREE.Group();
     group.name = 'felix';
@@ -218,7 +225,7 @@ export function felix(
     const arms = parts.arms.map((a) => pivot(a, rig));
     /* the ticket, in his left hand (arms[1]: his left is +x), so it shows on the near side as he walks left along
        the platform; hidden until he holds it up. Printed on both sides. */
-    const ticket = ticketMesh(ticketText);
+    const ticket = ticketMesh(trip);
     const k = height / 1.45;
     const RAISE = -1.45; /* the arm's swing forward when he holds the ticket up */
     ticket.position.set(0, -0.66 * k, 0.04 * k);

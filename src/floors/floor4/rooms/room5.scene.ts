@@ -1,7 +1,7 @@
 /* Floor 4 · Room 5  -  the platform (the scene half of the room contract; the check is room5.logic.ts).
 
    At rest: the platform at 23:59, the last carriage waiting with one window lit, its destination sign a row of old
-   '#' flaps (flapRow.sign). Felix's ticket lies on the bench (display.ticket: this PC's first ticket, e.g. ZJWANNING);
+   '#' flaps (flapRow.sign). an old ticket lies on the bench (display.ticket: this PC's first ticket, e.g. ZJNANYANG);
    click it to read it. The notice on the pillar under the clock (clue.notice) says how long a train number is; click
    it to read it close up (it glows now and then until found). The door to the ticket gate (room 6) is shut.
    play(): for each test the sign clacks to what copy_from left in it (sign.beats in room5.sign.ts): the train
@@ -107,7 +107,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
     const OLD = '#'.repeat(row.cells.length);
     board.set(OLD);
 
-    /* Felix's ticket on the bench */
+    /* the old ticket on the bench */
     const ticket = displayRow(room, 'ticket');
     ticket.set(d.room5.tests[0]?.src ?? '');
     const ticketShot = room.shot('focus', 'ticket');

@@ -13,8 +13,8 @@ export function endingLines(d: Floor4Data): Bilingual[] {
         { zh: '钟走到了 00:00。末班车进站了。', en: 'The clock reaches 00:00. The last train comes in.' },
         { zh: `他留下的词是「${w}」——${d.room6.meaning.zh}`, en: `The word he left was ${w}: ${d.room6.meaning.en}` },
         {
-            zh: '菲利克斯回过头，向你挥了挥车票，上了车。',
-            en: 'Felix turns round, waves his ticket at you, and gets on.',
+            zh: '菲利克斯回过头，向你挥了挥车票，上了开往巩义南的末班车。他终于可以回家了。',
+            en: 'Felix turns round, waves his ticket at you, and gets on the last train to Gongyi South. He is going home at last.',
         },
         {
             zh: "五个房间，五个字母：一排字符，最后放一个 '\\0'，就是一句话。",

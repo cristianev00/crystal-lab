@@ -30,7 +30,7 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
-import { type Floor4Data, LOCKOUT } from '../data.ts';
+import { type Floor4Data, HOME, LOCKOUT } from '../data.ts';
 import { padRow } from '../kit/board.ts';
 import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
 import { type Ending, endingLines, type SkipControl, showEnding, skipControl } from '../kit/ending.ts';
@@ -305,11 +305,11 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     const p0 = room.markers.require('path', 'train0').position;
     const p1 = room.markers.require('path', 'train1').position;
     const fm = room.markers.get('character', 'felix') ?? null;
-    const home = d.room5.tests[0]?.want ?? '';
-    const last = train({ side: 1, sign: home });
+    /* the last train goes home: 郑州 → 巩义南 on its board and on his ticket (data.ts HOME) */
+    const last = train({ side: 1, trip: HOME });
     room.group.add(last.group);
     room.group.add(tunnelMouth({ x: PLATFORM.leftEnd + 0.06, z: p1.z - 0.1, width: 3.7, top: 3.6, facing: 1 }));
-    const boy = felix(fm, { ticket: home });
+    const boy = felix(fm, { ticket: HOME });
     room.group.add(boy.group);
     const boyAt = { x: boy.group.position.x, z: boy.group.position.z, yaw: boy.group.rotation.y };
     let ending: Ending | null = null;
