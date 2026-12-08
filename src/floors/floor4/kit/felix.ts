@@ -26,6 +26,8 @@ export interface Felix {
     hide(fast?: boolean): void;
     /* there at once at `v` (0 … 1), and he stays even when looked at, until pop(0) or hide(): the scares' cuts */
     pop(v: number): void;
+    /* 0: the dark shape he always is … 1: pale, for where the dark is too deep for a shadow to show */
+    pale(k: number): void;
     /* drive his visits: `away` is false while the student looks his way, `quiet` while he must not come */
     frame(dt: number, look: { away: boolean; quiet: boolean }): void;
     /* turn on the spot to face `yaw` (radians, 0 = +z) */
@@ -231,6 +233,7 @@ export function felix(
         if (look) group.rotation.y = Math.atan2(look[0] - marker.position.x, look[2] - marker.position.z);
         else group.quaternion.set(marker.quaternion.x, marker.quaternion.y, marker.quaternion.z, marker.quaternion.w);
     }
+    const PALE = new THREE.Color('#5d676d');
     let vis = 0;
     const apply = () => {
         tint.opacity = vis * opacity;
@@ -339,6 +342,9 @@ export function felix(
             state.v = v;
             vis = v;
             apply();
+        },
+        pale(k) {
+            tint.color.set('#050607').lerp(PALE, Math.max(0, Math.min(1, k)));
         },
         turnTo(yaw, seconds = 0.6) {
             /* the short way round, with two small steps */

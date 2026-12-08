@@ -7,7 +7,8 @@
    play(): for each test, the letters the student's count_code counted light up on the timetable one by one
    (room3.timetable.ts). Wrong: the lit letters flicker out and the lights falter. Right: every row counts, a bench
    creaks as if someone has just stood up, the door shot.
-   Fright: a child's whisper counts 一、二、三…, and a bench creaks as if someone sat down. */
+   Frights: a child's whisper counts 一、二、三…, and a bench creaks as if someone sat down; the lights die bank by bank
+   towards you, Felix a step nearer each time. */
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
@@ -16,6 +17,7 @@ import type { Floor4Data } from '../data.ts';
 import { clue } from '../kit/clue.ts';
 import { type DisplayRow, displayRow } from '../kit/display.ts';
 import * as sfx from '../kit/sound.ts';
+import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { timetableBeats } from './room3.timetable.ts';
 
@@ -190,6 +192,69 @@ function build(ctx: SceneContext, d: Floor4Data): Room3Built {
         sound('creak', { volume: 0.55, rate: 0.85 });
     };
     st.fright.set(fright);
+
+    /* the lights die bank by bank down the waiting room towards you; each time the dark comes one bank nearer, Felix
+       stands at its edge, one step closer; the last bank goes, a breath of black, and they all come back: nobody */
+    const banks = [...new Set(st.tubes.map((l) => l.marker.position.z))]
+        .sort((a, b) => a - b)
+        .map((z) => st.tubes.filter((l) => l.marker.position.z === z));
+    st.frights.push({
+        id: 'banks',
+        tier: 3,
+        after: 40,
+        weight: 1.8,
+        watching: true,
+        async run(ctl) {
+            const { lights, field, felix: boy, fx } = st;
+            ctl.undo(() => {
+                for (const l of st.tubes) lights.set(l, 1);
+                lights.shade(1);
+                field.reset();
+                fx.reset();
+                boy.pop(0);
+                boy.pale(0);
+            });
+            const cam = st.stage.camera.position;
+            field.shade({ dir: [0, -1], front: 30, soft: 1.6, k: 0.9 });
+            for (let i = 0; i < banks.length; i++) {
+                const bank = banks[i] as typeof st.tubes;
+                const z = (bank[0]?.marker.position.z ?? 0) as number;
+                lights.stutter('drop');
+                for (const l of bank) lights.set(l, 0);
+                sfx.buzz({ volume: 0.5 });
+                sound('clank', { volume: 0.25, rate: 0.6 });
+                /* the dark reaches just past this bank (dot(xz, (0,-1)) = -z) */
+                field.shade({ front: -(z + 1.4) });
+                lights.shade(1 - (i + 1) * 0.28);
+                const next = banks[i + 1];
+                if (next) {
+                    const nz = (next[0]?.marker.position.z ?? 0) as number;
+                    const x = -0.9 + i * 0.35;
+                    const fz = (z + nz) / 2;
+                    boy.group.position.set(x, 0, fz);
+                    boy.group.rotation.y = Math.atan2(cam.x - x, cam.z - fz);
+                    boy.pop(1);
+                    /* the dark is too deep for a shadow to show in: he is pale here */
+                    boy.pale(0.5);
+                    spook.thump({ volume: 0.5 + i * 0.25 });
+                    fx.lean(0.25 + i * 0.25, 1.4);
+                }
+                if (!(await ctl.wait(2.2))) return;
+                boy.pop(0);
+            }
+            fx.dark(0.6, 0.3);
+            if (!(await ctl.wait(1.4))) return;
+            spook.steps({ side: Math.random() < 0.5 ? -1 : 1, volume: 0.6 });
+            if (!(await ctl.wait(1.2))) return;
+            for (const l of st.tubes) lights.set(l, 1);
+            lights.shade(1);
+            field.shade({ k: 0 });
+            lights.stutter('strike');
+            fx.dark(0, 0.4);
+            fx.lean(0, 1.5);
+            await ctl.wait(2);
+        },
+    });
 
     return st.built({
         station: st,

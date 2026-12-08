@@ -22,8 +22,8 @@ import { displayRow } from '../kit/display.ts';
 import type { Ctl } from '../kit/dread.ts';
 import { handprint } from '../kit/handprint.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
-import * as sfx from '../kit/sound.ts';
 import { codeRunning, scaresOn } from '../kit/scares.ts';
+import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { ticketBeats } from './room2.ticket.ts';
 

@@ -76,8 +76,9 @@ function moteMaterial(tint: Three): Three {
             uColor: { value: tint },
             uSize: { value: 26 },
             uBoost: { value: 0 },
+            uBase: { value: 0.06 },
         },
-        vertexShader: `uniform float uTime, uSize; uniform vec4 uLamps[${MAX_LAMPS}];
+        vertexShader: `uniform float uTime, uSize, uBase; uniform vec4 uLamps[${MAX_LAMPS}];
             attribute float aSeed; attribute vec3 aSpan; varying float vGlow;
             void main(){
                 float s = aSeed;
@@ -86,7 +87,7 @@ function moteMaterial(tint: Three): Three {
                 p.x += sin(uTime * 0.21 + s * 6.3) * 0.18 + sin(uTime * 0.05 + s) * 0.3;
                 p.z += cos(uTime * 0.17 + s * 4.1) * 0.18;
                 p.y = aSpan.y + mod(p.y - aSpan.y - uTime * (0.025 + fract(s * 7.13) * 0.03), aSpan.x);
-                float g = 0.06;
+                float g = uBase;
                 for (int i = 0; i < ${MAX_LAMPS}; i++) {
                     vec4 L = uLamps[i];
                     float below = clamp((L.y - p.y) / 3.6, 0.0, 1.0);
@@ -262,9 +263,14 @@ export function atmos(stage: Stage, o: AtmosOptions): Atmos {
             t += dt;
             if (!!stage.lowQuality !== low) setLow(!!stage.lowQuality);
             mm.uniforms.uTime.value = t;
+            /* the faint motes everywhere follow the room's light: in the dark only the lamps' own show */
+            let sum = 0;
             lampSlots.forEach((l, i) => {
-                (mm.uniforms.uLamps.value[i] as Three).w = Math.min(1.2, o.level(l));
+                const k = Math.min(1.2, o.level(l));
+                sum += k;
+                (mm.uniforms.uLamps.value[i] as Three).w = k;
             });
+            mm.uniforms.uBase.value = 0.06 * Math.min(1, sum / Math.max(1, lampSlots.length));
             if (!low) {
                 for (const b of beams) {
                     const k = Math.min(1.25, o.level(b.lamp));
