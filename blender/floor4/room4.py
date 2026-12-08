@@ -1,0 +1,164 @@
+# Floor 4 · Room 4 · 失物招领 Lost property (change characters, and count them).
+# The real device: steel shelves of luggage behind a counter; three pieces carry manila luggage labels whose letters
+# are handwritten cells (display.lab0 .. lab2, 8 cells, '#' is an ink blot). When the repair is right the blots fade
+# and the labels read clearly. The clue: the clerk's note on the counter, half under the base of the lit desk lamp
+# (clue.note; pickable.desklamp moves the lamp aside). Moving parts: the school bag on the top shelf (part.schoolbag,
+# slides down when solved) and the suitcase that falls in the fright (part.suitcase).
+import math
+
+import kit
+import props
+from kit import FONT_EN, FONT_ZH, Parts
+from lib.geo import bbox, cylinder, lathe
+from lib.lettering import Line, quad
+from lib.markers import marker
+
+X0, X1, Z0, Z1 = -4.5, 4.5, -5.4, 2.0
+DOOR_X, DOOR_W, DOOR_H = 3.4, 1.1, 2.3
+SH_X0, SH_X1, SH_D = -4.3, 2.3, 0.55
+LEVELS = (0.12, 0.6, 1.08, 1.56, 2.04)
+COUNTER_Z = -2.6                              # the counter's front face
+LAMP = (0.85, -2.92)                          # the desk lamp on the counter (x, z)
+
+
+def shelf_top(i):
+    return LEVELS[i] + 0.0125
+
+
+def luggage(K):
+    """What is on the shelves. Returns Parts; the labelled pieces carry display rows."""
+    P = Parts()
+    zf = Z0 + SH_D                               # the shelves' front edge
+    zc = Z0 + 0.32
+    pieces = []
+    # bottom: a crate, sacks, a big suitcase on end
+    pieces += [bbox("crate", (0.7, 0.42, 0.5), (-3.7, shelf_top(0) + 0.21, zc), K.wood_dark, 0.01, 1),
+               bbox("sack_a", (0.6, 0.4, 0.45), (-2.8, shelf_top(0) + 0.2, zc), K.canvas, 0.12, 3),
+               bbox("sack_b", (0.5, 0.34, 0.42), (-2.2, shelf_top(0) + 0.17, zc + 0.02), K.canvas, 0.1, 3, 0.2)]
+    pieces += props.suitcase(K, "big", 0.9, shelf_top(0), zc, 0.7, 0.45, 0.24, K.leather, standing=True)
+    pieces += props.holdall(K, "hold_low", 1.7, shelf_top(0), zc, 0.55, 0.3, 0.3, K.cloth)
+    pieces += props.suitcase(K, "low_a", -1.35, shelf_top(0), zc, 0.62, 0.42, 0.2, K.leather_blue)
+    pieces += props.suitcase(K, "low_b", -1.3, shelf_top(0) + 0.2, zc, 0.56, 0.38, 0.18, K.leather)
+    pieces += props.holdall(K, "low_c", -0.45, shelf_top(0), zc, 0.5, 0.3, 0.28)
+    # shelf 1
+    pieces += props.suitcase(K, "s1a", -3.7, shelf_top(1), zc, 0.55, 0.38, 0.18, K.leather_red, standing=True)
+    pieces += props.bedroll(K, "roll1", -2.9, shelf_top(1), zc, 0.6, 0.14)
+    pieces += props.suitcase(K, "lab0_case", -1.45, shelf_top(1), zc, 0.62, 0.4, 0.2, K.leather, standing=True)
+    pieces += props.thermos(K, "thermos_a", -0.55, shelf_top(1), zc + 0.05, K.cloth)
+    pieces += props.thermos(K, "thermos_b", -0.38, shelf_top(1), zc - 0.08, K.leather_red)
+    pieces += props.holdall(K, "hold1", 0.6, shelf_top(1), zc, 0.6, 0.3, 0.3)
+    pieces.append(lathe("basin", [(0.0, 0.0), (0.12, 0.0), (0.2, 0.08), (0.21, 0.09), (0.19, 0.09), (0.11, 0.012),
+                                  (0.0, 0.012)], (1.6, shelf_top(1), zc), K.enamel_white, 22))
+    # shelf 2
+    pieces += props.holdall(K, "hold2", -3.5, shelf_top(2), zc, 0.65, 0.32, 0.3, K.cloth)
+    pieces += props.suitcase(K, "lab1_case", -1.2, shelf_top(2), zc, 0.58, 0.36, 0.18, K.leather_blue, standing=True)
+    pieces += props.suitcase(K, "s2b", 0.0, shelf_top(2), zc, 0.6, 0.4, 0.18, K.leather, standing=False)
+    pieces += props.suitcase(K, "s2c", 0.02, shelf_top(2) + 0.18, zc, 0.55, 0.36, 0.16, K.leather_red, standing=False)
+    pieces += props.bedroll(K, "roll2", 1.2, shelf_top(2), zc, 0.7, 0.15, 0.1)
+    pieces += props.suitcase(K, "s2d", -2.45, shelf_top(2), zc, 0.5, 0.34, 0.17, K.leather_red, standing=True)
+    pieces.append(bbox("box2", (0.4, 0.3, 0.38), (1.95, shelf_top(2) + 0.15, zc), K.manila, 0.008, 1, -0.1))
+    # shelf 3
+    pieces += props.suitcase(K, "s3a", -3.6, shelf_top(3), zc, 0.5, 0.34, 0.17, K.leather_blue, standing=True)
+    pieces += props.suitcase(K, "lab2_case", -1.35, shelf_top(3), zc, 0.6, 0.38, 0.2, K.leather_red, standing=True)
+    pieces += props.holdall(K, "hold3", -0.2, shelf_top(3), zc, 0.5, 0.26, 0.28)
+    pieces.append(bbox("box3", (0.5, 0.3, 0.4), (1.0, shelf_top(3) + 0.15, zc), K.manila, 0.008, 1))
+    pieces += props.bedroll(K, "roll3", -2.55, shelf_top(3), zc, 0.6, 0.13, 0.15)
+    pieces.append(bbox("box3b", (0.4, 0.24, 0.35), (1.6, shelf_top(3) + 0.12, zc), K.manila, 0.008, 1, 0.15))
+    # top: boxes and a bedroll (the school bag and the falling suitcase are separate, below)
+    pieces.append(bbox("box4", (0.6, 0.28, 0.42), (-3.6, shelf_top(4) + 0.14, zc), K.manila, 0.008, 1))
+    pieces += props.bedroll(K, "roll4", -2.6, shelf_top(4), zc, 0.65, 0.13, -0.1)
+    pieces.append(bbox("box4b", (0.45, 0.2, 0.4), (1.5, shelf_top(4) + 0.1, zc), K.manila, 0.008, 1))
+    pieces.append(bbox("box4c", (0.42, 0.18, 0.36), (-0.45, shelf_top(4) + 0.09, zc), K.manila, 0.008, 1, 0.1))
+    pieces += props.holdall(K, "hold4", 2.0, shelf_top(4), zc, 0.4, 0.22, 0.26, K.cloth)
+    P.detail.append(props.merged(pieces, "luggage"))
+
+    # the three labels, hung from the handles of the labelled cases, facing the counter
+    texts = ["DON##UAN", "#UIYAN#", "S#ZHO#"]
+    for k, (case_x, lvl, case_h) in enumerate(((-1.45, 1, 0.4), (-1.2, 2, 0.36), (-1.35, 3, 0.38))):
+        tie = (case_x + 0.05, shelf_top(lvl) + case_h + 0.012, zc)
+        at = (case_x + 0.02, shelf_top(lvl) + case_h * 0.55, zc + 0.115)
+        P += props.label_tag(K, f"lab{k}", K.atlas_label, at, texts[k], count=8, rot_y=0.04 * (k - 1), string_to=tie)
+
+    # the school bag on the top shelf (slides down at the end) and the suitcase that falls in the fright
+    bag = [bbox("schoolbag_body", (0.3, 0.34, 0.13), (-1.2, shelf_top(4) + 0.17, zf - 0.12), K.leather_red, 0.04, 3),
+           bbox("schoolbag_flap", (0.28, 0.16, 0.02), (-1.2, shelf_top(4) + 0.25, zf - 0.05), K.leather_red, 0.015, 2),
+           bbox("schoolbag_buckle", (0.04, 0.03, 0.01), (-1.2, shelf_top(4) + 0.18, zf - 0.039), K.brass, 0.004, 1)]
+    P.dynamic.append(props.merged(bag, "schoolbag"))
+    props.part("schoolbag", "schoolbag", (-1.2, shelf_top(4), zf - 0.12), slide_to=[-1.2, 1.02, COUNTER_Z - 0.3])
+    fall = props.suitcase(K, "suitcase_fall", 0.25, shelf_top(4), zf - 0.2, 0.6, 0.4, 0.2, K.leather, standing=False)
+    P.dynamic.append(props.merged(fall, "suitcase_fall"))
+    props.part("suitcase", "suitcase_fall", (0.25, shelf_top(4), zf - 0.2), fall_to=[0.25, 0.0, Z0 + 1.2])
+    return P
+
+
+def counter_top_things(K):
+    """On the counter: the ledger, the stamp and its pad, a bell, a mug; the lamp and the note under it."""
+    P = Parts()
+    y = 1.0
+    zc = COUNTER_Z - 0.3
+    P.detail += [
+        bbox("ledger_cover", (0.5, 0.012, 0.34), (-0.7, y + 0.006, zc), K.leather_blue, 0.004, 1),
+        quad("ledger_l", 0.235, 0.32, (-0.82, y + 0.014, zc), K.paper, rot_y=0.0, tilt=-math.pi / 2),
+        quad("ledger_r", 0.235, 0.32, (-0.58, y + 0.014, zc), K.paper, rot_y=0.0, tilt=-math.pi / 2),
+        cylinder("pen", 0.005, 0.14, (-0.45, y + 0.02, zc + 0.05), K.black, axis="x", verts=6),
+        bbox("stamp_pad", (0.12, 0.02, 0.08), (-0.1, y + 0.01, zc - 0.05), K.leather_red, 0.004, 1),
+        cylinder("stamp", 0.022, 0.08, (0.05, y + 0.04, zc - 0.06), K.wood_dark, verts=10),
+        lathe("bell", [(0.0, 0.0), (0.05, 0.0), (0.05, 0.01), (0.045, 0.035), (0.02, 0.05), (0.008, 0.06), (0.0, 0.062)],
+              (1.7, y, zc + 0.12), K.brass, 16),
+        cylinder("mug", 0.04, 0.09, (1.35, y + 0.045, zc - 0.1), K.enamel_white, verts=14),
+    ]
+    # the desk lamp (lit, warm; moves aside when clicked) and the clerk's note half under its base
+    lx, lz = LAMP
+    P += props.desk_lamp(K, "desklamp", lx, y, lz, rot_y=0.5, watts=45.0, dynamic=True)
+    marker("pickable", "desklamp", (lx, y + 0.2, lz), node="desklamp", w=0.25, h=0.45, move_to=[lx + 0.35, y, lz - 0.05])
+    marker("lamp", "desk", (lx, y + 0.34, lz + 0.2), mesh="desklamp_bulb", flicker=0, state="on", kind="bulb", w=0.1)
+    note = (lx - 0.02, y + 0.0015, lz + 0.07)           # a corner sticks out in front of the base
+    P += props.clue(K, "note", 0.15, 0.1, note, kind="paper", rot_y=0.12, tilt=-math.pi / 2, nudge_after=60,
+                    under="desklamp")
+    return P
+
+
+def build(K):
+    props.materials(K)
+    K.atlas_label = props.label_atlas(K)
+    P = Parts()
+    P += kit.hall(K, X0, X1, Z0, Z1, back_holes=[(DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, 0.0, DOOR_H)])
+    P += props.shelving(K, "shelves", SH_X0, SH_X1, Z0, depth=SH_D, levels=LEVELS, top=2.25, bays=3)
+    P += luggage(K)
+    P += props.counter(K, "counter", X0, 2.3, COUNTER_Z, height=1.0, depth=0.6, front_mat=K.steel)
+    P += counter_top_things(K)
+    P += props.chair(K, "clerk_chair", -0.3, -3.6, rot_y=math.pi + 0.3)
+
+    marker("focus", "labels", (-1.0, 1.32, -1.5), look_at=(-1.3, 1.22, Z0 + 0.45), focus_fov=26.0)
+    marker("focus", "counter", (LAMP[0] - 0.25, 1.65, LAMP[1] + 0.95), look_at=(LAMP[0] - 0.02, 1.0, LAMP[1] + 0.02),
+           focus_fov=34.0)
+
+    # the door to the platform, its sign, the clock; the lost-property sign over the shelves; the claim notice
+    P += kit.doorway(K, DOOR_X, Z0, to=5, w=DOOR_W, h=DOOR_H)
+    P += kit.sign(K, "sign_platform", DOOR_X, 2.76, Z0 + 0.03, 1.3, 0.34, "站台", "PLATFORM  →")
+    P += kit.station_clock(K, DOOR_X, 3.48, Z0, r=0.28, cid="lost")
+    P += kit.sign(K, "sign_lost", -1.0, 2.95, Z0 + 0.03, 3.0, 0.5, "失 物 招 领", "LOST PROPERTY")
+    P.detail.append(K.letters.face("claim_notice", 0.6, 0.8, (X0 + 0.004, 1.95, -0.9), [
+        Line("认领须知", FONT_ZH, 0.07, 0, 0.3),
+        Line("CLAIMS", FONT_EN, 0.035, 0, 0.22),
+        Line("一、凭车票认领。", FONT_ZH, 0.035, -0.25, 0.1, "LEFT"),
+        Line("二、请说明物品特征。", FONT_ZH, 0.035, -0.25, 0.03, "LEFT"),
+        Line("三、保管期三十天。", FONT_ZH, 0.035, -0.25, -0.04, "LEFT"),
+        Line("钟楼站 · 失物招领处", FONT_ZH, 0.03, 0, -0.3),
+    ], bg=(0.82, 0.8, 0.72), ink=(0.14, 0.12, 0.12), rot_y=math.pi / 2, grime=0.35, tex="paper"))
+    P.detail += props.tape_strips(K, "claim", 0.6, 0.8, (X0 + 0.004, 1.95, -0.9), rot_y=math.pi / 2)
+    P += kit.bench(K, "bench_wall", X0 + 0.42, -0.2, 1.8, rot_y=math.pi / 2)
+    P += kit.litter_bin(K, "bin_a", X1 - 0.4, -2.6)
+
+    # light: four fittings, one flickering, one dead; the desk lamp is the warm one
+    grid = [(-2.2, -4.0), (1.4, -4.0), (-2.2, -0.8), (1.4, -0.8)]
+    for k, (x, z) in enumerate(grid):
+        lid = f"L{k + 1}"
+        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L4", off=lid == "L2", rot_y=math.pi / 2)
+    kit.world(0.25)
+
+    marker("camera", "rest", (0.9, 1.6, 1.0), look_at=(-0.6, 1.3, Z0), fov=55.0)
+    return P, [("camera", "rest", "room4-rest.png"), ("focus", "labels", "room4-focus.png"),
+               ("focus", "counter", "room4-counter.png")]
+
+

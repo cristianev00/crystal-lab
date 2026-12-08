@@ -200,5 +200,75 @@
       "role": "lamp",
       "id": "L6"
     }
+  ],
+  "room4": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "clock",
+      "id": "lost"
+    },
+    {
+      "role": "clue",
+      "id": "note"
+    },
+    {
+      "role": "display",
+      "id": "lab0"
+    },
+    {
+      "role": "display",
+      "id": "lab1"
+    },
+    {
+      "role": "display",
+      "id": "lab2"
+    },
+    {
+      "role": "door",
+      "id": "room5"
+    },
+    {
+      "role": "focus",
+      "id": "counter"
+    },
+    {
+      "role": "focus",
+      "id": "labels"
+    },
+    {
+      "role": "lamp",
+      "id": "L1"
+    },
+    {
+      "role": "lamp",
+      "id": "L2"
+    },
+    {
+      "role": "lamp",
+      "id": "L3"
+    },
+    {
+      "role": "lamp",
+      "id": "L4"
+    },
+    {
+      "role": "lamp",
+      "id": "desk"
+    },
+    {
+      "role": "part",
+      "id": "schoolbag"
+    },
+    {
+      "role": "part",
+      "id": "suitcase"
+    },
+    {
+      "role": "pickable",
+      "id": "desklamp"
+    }
   ]
 }
