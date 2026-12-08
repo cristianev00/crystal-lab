@@ -1045,7 +1045,19 @@ class Machine {
             let s;
             if (m[5] === 's') {
                 if (arg.str !== undefined) s = arg.str;
-                else if (arg.arr) { s = ''; for (const c of arg.arr.data) { if (!c) break; s += String.fromCharCode(c & 255); } }
+                else if (arg.arr) {
+                    const a = arg.arr;
+                    let end = 0;        /* stops at 0, or (as before) at a place never given a value */
+                    while (end < a.data.length && a.data[end] !== 0 && a.data[end] !== undefined) end++;
+                    if (end === a.data.length) {      /* real C would print junk after the word: say why instead */
+                        const n = a.data.length;
+                        throw new CError(e.line, `${a.name} has no '\\0' at the end, so %s does not know where to stop (real C would print junk after the word). Make the array one bigger, ${a.name}[${n + 1}], so there is room for the '\\0'.`,
+                            `${a.name} 的结尾没有 '\\0'，所以 %s 不知道在哪里停下（真正的 C 会在后面打印出乱码）。把数组加大一格，写成 ${a.name}[${n + 1}]，留出放 '\\0' 的位置。`,
+                            'error', 'printf %s reads past the end of the array');
+                    }
+                    s = '';
+                    for (let k = 0; k < end; k++) s += String.fromCharCode(a.data[k] & 255);
+                }
                 else throw new CError(e.line, '%s needs text, but this value is a number.', '%s 需要文字，但这个值是数字。');
             } else {
                 const v = this.convert(arg, 'double', e.line);

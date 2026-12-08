@@ -20,3 +20,7 @@ Additive changes in `src/minic.js`; tests in `test/minic-strings.test.js` (`node
   initialiser `char w[4] = "HELLO"` (silently cut to "HELL", no warning), `s[i] = "A"` (run-time "Text in " " cannot
   be stored in a number variable.").
 - Arrays from JS keep element type `int` (as before), even for `char x[]` parameters.
+- `printf("%s", a)` where `a` has no 0 inside its bounds now stops at that line (it used to print up to the end of
+  the array): "password has no '\0' at the end, so %s does not know where to stop (real C would print junk after the
+  word). Make the array one bigger, password[6], so there is room for the '\0'." A place that was never given a value
+  still ends the text silently, as before (`char s[5]; s[0] = 'A';` prints "A").
