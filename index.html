@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>密室逃脱 · 钟表匠的房子</title>
+</head>
+<body>
+    <header class="top">
+        <div class="brand">
+            <span class="zh">密室逃脱 · 钟表匠的房子</span>
+            <span class="en">ESCAPE ROOM · FLOOR 1</span>
+        </div>
+        <nav class="locks" id="locks" aria-label="关卡 Levels"></nav>
+        <button class="plain" id="clear" hidden>清除进度</button>
+        <button class="plain" id="scares" hidden>惊吓 开</button>
+        <button class="plain" id="sound">声音 开</button>
+    </header>
+
+    <main class="desk">
+        <div class="col">
+        <section class="win scene-win">
+            <div class="titlebar"><span id="scene-title">第 1 关</span></div>
+            <div class="scene" id="scene">
+                <div class="wipe" id="wipe"></div>
+            </div>
+        </section>
+
+        <section class="win task-win">
+            <div class="titlebar"><span>任务 · TASK</span></div>
+            <div class="task" id="task"></div>
+        </section>
+        </div>
+        <div class="col">
+
+        <section class="win code-win">
+            <div class="titlebar"><span>student.c</span></div>
+            <div class="toolbar">
+                <button class="plain" id="hint">提示 <small>Hint</small></button>
+                <button class="plain" id="reset">重置 <small>Reset</small></button>
+                <button class="plain" id="answer" hidden>答案 <small>Answer</small></button>
+            </div>
+            <div id="code"></div>
+            <div class="runbar">
+                <button class="run" id="run">▶ 运行 <small>RUN</small></button>
+                <span class="keys">Ctrl + Enter</span>
+            </div>
+        </section>
+
+        <section class="win out-win">
+            <div class="titlebar"><span>输出 · OUTPUT</span></div>
+            <div class="log" id="log"></div>
+        </section>
+        </div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

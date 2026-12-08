@@ -1,0 +1,265 @@
+/* Retro and black-and-white. The only colour on the page is the 3D room. */
+:root {
+    --paper: oklch(95.5% 0.008 95);
+    --paper-2: oklch(92% 0.008 95);
+    --ink: oklch(21% 0.008 95);
+    --mid: oklch(46% 0.008 95);
+    --soft: oklch(62% 0.008 95);
+    --faint: oklch(80% 0.008 95);
+    --cjk: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+    --pixel: "Silkscreen", "IBM Plex Mono", monospace;
+    --shadow: 3px 3px 0 var(--ink);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--cjk);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-image: radial-gradient(var(--faint) 0.6px, transparent 0.6px);
+    background-size: 6px 6px;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+code { font-family: var(--mono); font-size: 0.92em; background: var(--paper-2); padding: 0 4px; }
+small, .en { font-family: var(--mono); color: var(--mid); }
+
+/* ---------------------------------------------------------------- top bar */
+
+.top {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 10px 20px;
+    border-bottom: 2px solid var(--ink);
+    background: var(--paper);
+}
+.brand { display: flex; align-items: baseline; gap: 12px; }
+.brand .zh { font-weight: 700; font-size: 16px; letter-spacing: 0.04em; }
+.brand .en { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.06em; color: var(--mid); }
+
+.locks { display: flex; gap: 8px; margin-left: auto; }
+.locks button {
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    font-family: var(--pixel);
+    font-size: 12px;
+    display: grid;
+    place-items: center;
+    transition: transform 0.08s;
+}
+.locks button.solved { background: var(--ink); color: var(--paper); }
+.locks button.active { box-shadow: var(--shadow); transform: translate(-2px, -2px); }
+.locks button.solved.active { background: var(--ink); }
+.locks button:disabled { border-style: dotted; color: var(--soft); cursor: default; }
+
+.plain { font-size: 13px; }
+.plain small { font-size: 11px; margin-left: 2px; }
+.plain:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.plain:disabled { color: var(--soft); cursor: default; }
+.plain:disabled small { color: var(--faint); }
+
+/* ---------------------------------------------------------------- the desk: one screen, no page scroll */
+
+.desk {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px;
+    padding: 18px 22px 22px;
+    height: calc(100vh - 54px);
+}
+.col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+.scene-win { flex: none; }
+.task-win { flex: 1; }
+.code-win { flex: 1; }
+.out-win { flex: none; height: 36%; }
+
+.win {
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.titlebar {
+    height: 24px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 2px solid var(--ink);
+    background: repeating-linear-gradient(var(--paper) 0 2px, var(--ink) 2px 3px);
+    background-clip: content-box;
+    padding: 4px 6px;
+}
+.titlebar span {
+    background: var(--paper);
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 16px;
+}
+
+/* ---------------------------------------------------------------- the 3D room */
+
+.scene { position: relative; aspect-ratio: 16 / 9; background: #08070d; overflow: hidden; }
+.scene canvas { display: block; width: 100% !important; height: 100% !important; }
+.no-3d {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: 6px;
+    color: var(--paper);
+    font-size: 15px;
+    line-height: 1.7;
+}
+.no-3d span { display: block; margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--soft); }
+.wipe {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleY(0);
+    transform-origin: top;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* ---------------------------------------------------------------- task */
+
+.task { overflow: auto; padding: 10px 16px 12px; }
+.task .level { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.task h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+.task .stars { font-family: var(--mono); letter-spacing: 2px; }
+.task .concept { font-size: 13px; color: var(--mid); }
+.task .line { margin: 6px 0 0; }
+.task .line .en { display: block; font-size: 12px; line-height: 1.45; margin-top: 1px; }
+.note {
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border: 2px dashed var(--ink);
+    font-weight: 700;
+    display: inline-block;
+}
+.note .en { display: block; font-weight: 400; font-size: 11.5px; }
+.cluebook { display: none; margin: 8px 0 0 10px; padding: 6px 12px; border: 2px solid var(--ink); font-weight: 700; }
+.cluebook.on { display: inline-block; }
+.cluebook b { display: block; font-size: 11px; letter-spacing: 0.04em; margin-bottom: 2px; }
+.cluebook .en { display: block; font-weight: 400; font-size: 11.5px; }
+/* subtitles for Clara's spoken lines, at the bottom of the room */
+.caption { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 86%; padding: 6px 14px; background: rgba(0, 0, 0, 0.72); color: #fff; text-align: center; font: 600 16px/1.35 system-ui, sans-serif; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 0.4s; }
+.caption span { display: block; font-weight: 400; font-size: 12px; opacity: 0.8; }
+.caption.on { opacity: 1; }
+.goal { margin: 6px 0 0; font-weight: 600; }
+.calls { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; }
+.calls b { font-size: 13px; }
+.calls code { font-size: 13px; border: 1px solid var(--ink); background: var(--paper); padding: 0 6px; }
+.calls .why { flex-basis: 100%; color: var(--ink); }
+.calls .why .en { display: block; font-size: 12px; }
+.goal .en { display: block; font-weight: 400; font-size: 12px; line-height: 1.45; }
+.task .story { color: var(--mid); margin-top: 10px; padding-top: 8px; border-top: 1px dotted var(--soft); font-size: 14px; }
+.goal b { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.06em; margin-right: 8px; }
+.hints { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.hint { font-size: 14px; animation: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.hint b { font-family: var(--pixel); font-size: 11px; margin-right: 6px; }
+.hint .en { display: block; font-size: 12px; margin-left: 0; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- editor */
+
+.code-win { min-height: 0; }
+.toolbar { display: flex; gap: 18px; padding: 6px 14px; border-bottom: 1px solid var(--ink); flex: none; }
+#code { flex: 1; min-height: 0; overflow: hidden; }
+#code .cm-editor { height: 100%; font-size: 14.5px; background: var(--paper); }
+#code .cm-editor.cm-focused { outline: none; }
+#code .cm-scroller { font-family: var(--mono); line-height: 1.7; }
+#code .cm-gutters { background: var(--paper); border-right: 1px dotted var(--soft); color: var(--soft); }
+#code .cm-lineNumbers .cm-gutterElement { padding: 0 10px 0 14px; }
+#code .cm-content { padding: 10px 0; caret-color: var(--ink); }
+#code .cm-cursor { border-left: 2px solid var(--ink); }
+#code .cm-activeLine, #code .cm-activeLineGutter { background: transparent; }
+#code .cm-selectionBackground, #code .cm-focused .cm-selectionBackground { background: var(--faint) !important; }
+#code .cm-matchingBracket { background: var(--paper-2); outline: 1px solid var(--ink); }
+#code .cm-problem-line { background: repeating-linear-gradient(-45deg, var(--paper-2) 0 4px, var(--paper) 4px 8px); }
+#code .cm-problem-text { text-decoration: underline wavy var(--ink); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+#code .cm-careful-line { background: var(--paper-2); }
+
+.runbar { flex: none; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-top: 2px solid var(--ink); }
+.run {
+    padding: 7px 20px 6px;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--soft);
+    transition: transform 0.06s, box-shadow 0.06s;
+}
+.run small { color: var(--faint); font-family: var(--pixel); font-size: 10px; margin-left: 4px; }
+.run:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--soft); }
+.run:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--soft); }
+.run:disabled { opacity: 0.45; cursor: default; transform: none; }
+.keys { font-family: var(--mono); font-size: 11.5px; color: var(--mid); }
+
+/* ---------------------------------------------------------------- output */
+
+.log { overflow: auto; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; min-height: 0; }
+.log .idle { color: var(--mid); font-size: 14px; }
+.log .idle .en { display: block; font-size: 12px; }
+.log .prologue { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px dotted var(--soft); color: var(--ink); }
+.call { font-family: var(--mono); font-size: 13px; white-space: pre; animation: rise 0.2s ease-out; }
+.call b { font-weight: 700; }
+.call .note2 { color: var(--mid); }
+.printed { font-family: var(--mono); font-size: 13px; white-space: pre-wrap; padding: 4px 8px 6px; background: var(--paper-2); margin-bottom: 4px; }
+.printed .lbl { display: block; font-family: var(--cjk); font-size: 11.5px; color: var(--mid); }
+.verdict {
+    margin-top: 8px;
+    border: 2px solid var(--ink);
+    padding: 8px 12px 10px;
+    animation: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.verdict .head { font-weight: 700; display: flex; gap: 8px; align-items: baseline; }
+.verdict .head .en { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.05em; font-weight: 400; }
+.verdict.solved { background: var(--ink); color: var(--paper); }
+.verdict.solved .en, .verdict.solved small { color: var(--faint); }
+.verdict.careful { border-style: dashed; }
+.verdict .where { font-family: var(--mono); font-weight: 700; margin-right: 6px; }
+.verdict .msg { margin-top: 2px; }
+.verdict .msg .en { display: block; font-size: 12px; }
+.verdict .again { display: block; font-size: 12.5px; color: var(--mid); margin-top: 6px; }
+.next {
+    margin-top: 10px;
+    padding: 5px 14px;
+    border: 2px solid var(--paper);
+    color: var(--paper);
+    font-weight: 700;
+}
+.next:hover { background: var(--paper); color: var(--ink); }
+.next small { color: inherit; opacity: 0.75; }
+
+@media (max-width: 1100px), (max-height: 640px) {
+    .desk { grid-template-columns: 1fr; height: auto; }
+    .task-win { flex: none; }
+    .code-win { flex: none; height: 420px; }
+    .out-win { height: 240px; }
+}
+
+/* look-around hint (Floor 2): quiet, bottom-left of the scene, fades after a few seconds */
+.look-hint { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; background: rgba(0, 0, 0, 0.55); color: #f2f0ea; font: 12px/1.3 'IBM Plex Mono', monospace; pointer-events: none; transition: opacity 1s; z-index: 3; }
+.look-hint span { display: block; font-size: 10px; opacity: 0.7; }
+.look-hint.gone { opacity: 0; }

@@ -1,0 +1,4 @@
+Floor 2 models and textures come from Poly Haven (https://polyhaven.com), released under CC0 (public domain).
+They were slimmed in Blender for the classroom build (fewer triangles, 512 px textures).
+
+hanging_industrial_lamp, wooden_lantern_01, WoodenTable_03, bench_vice_01; textures: metal_plate_02, dark_wooden_planks. The ghost was made in Blender (cloth simulation).

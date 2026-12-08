@@ -1,0 +1,10 @@
+Floor 3 instrument recordings: VSCO 2 Community Edition by Versilian Studios (https://github.com/sgossner/VSCO-2-CE),
+released under CC0 1.0 (public domain). Organ sampled by Simon Dalzell of Ivy Audio. Trimmed and converted to mono MP3.
+  pianoC4/G4/C5  - Keys/Upright Nr1 (mf)        organC2 - Keys/Organ/Quiet
+  boxG6/boxC7    - Percussion/Glock (medium)    bellC4/G4 - Percussion/TB_hit (tubular bells)
+Effects from BigSoundBank (https://bigsoundbank.com), free of rights:
+  winder - "Winder 8" (#2669)   serviceBell - "Bell 2" (#2114)
+Generated with ElevenLabs sound effects (paid account; the output may be used in projects):
+  voiceHum, whisper, mirrorBreath, applause, bellows, pianoKey, bellSet, counterClick, lidCreak, sigh
+Clara speaking (ElevenLabs text-to-speech, voice designed for this game, with a light hall echo added):
+  clara_who, clara_box, clara_tickets, clara_remember, clara_found, clara_almost, clara_thanks

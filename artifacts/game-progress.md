@@ -1,0 +1,106 @@
+# Escape room 3D upgrade — progress
+
+## Intent and constraints
+- Upgrade the 3D look of the 7 rooms (more realistic, colourful, readable; clearer animations).
+- Keep: WebGL (old lab PCs), one offline HTML file, retro black-and-white UI untouched, Chinese-first text, game logic and checks unchanged.
+- No external generation (no API keys requested); procedural Three.js only. CC0 model packs offered, not yet chosen.
+- Skills loaded: threejs-game-director, threejs-aaa-graphics-builder (authoring-recipes, technical-art, visual-scorecard).
+
+## QA method
+- Playwright browser download was blocked by the permission classifier, so the packaged inspector cannot launch.
+- Substitute: built-in browser pane + `window.__THREE_GAME_TEST_HOOKS__` (setState levelN, snapshot) and
+  `window.__THREE_GAME_DIAGNOSTICS__` (renderer calls/triangles/geometries/textures), with metrics computed in-page
+  (artifacts/metrics.js: 4-bit colour entropy, dominant colour share, Sobel edge density, p95-p5 luminance contrast).
+  Close to, not identical with, the inspector's numbers.
+
+## Baseline (2026-11-30, 1366x768, before changes)
+| state | entropy | dominant | edges | contrast | mean lum | calls | tris | geos | tex |
+|---|---|---|---|---|---|---|---|---|---|
+| level0 intercom | 4.47 | 0.207 | 0.060 | 116 | 82 | 51 | 3480 | 32 | 21 |
+| level1 study | 4.89 | 0.240 | 0.047 | 114 | 51 | 82 | 2016 | 59 | 26 |
+| level2 clock | 2.92 | 0.334 | 0.033 | 43 | 17 | 122 | 4988 | 95 | 26 |
+| level3 corridor | 4.65 | 0.158 | 0.101 | 195 | 82 | 77 | 1721 | 41 | 33 |
+| level4 frozen | 4.47 | 0.254 | 0.086 | 184 | 132 | 66 | 1580 | 53 | 31 |
+| level5 safe | 4.19 | 0.333 | 0.039 | 72 | 23 | 67 | 1422 | 48 | 32 |
+| level6 lift | 3.95 | 0.320 | 0.056 | 132 | 70 | 39 | 298 | 23 | 38 |
+
+Budget headroom: worst 122 draw calls vs 300; all well within technical-art.md desktop budgets.
+
+## Plan (graphics-builder order: forms → materials → lighting → effects)
+1. Shared material library + image-based lighting (RoomEnvironment PMREM) so metal, brass, glass, ice read.
+2. Lighting fixes: clock room and safe room crushed dark; key/fill/rim per room; contact shadows.
+3. Authored props: rounded/bevelled focal props (keypad, door, clock, safe, intercom, lift), set dressing per room
+   (shelves, books, rugs, sconces, trim) so rooms are not sparse boxes.
+4. Post: HalfFloat bloom on emissive signals only + subtle vignette (≤2 post passes).
+5. VFX pass (threejs-aaa-vfx-builder) for door-open light, melt, sparks.
+6. Re-measure, score, rebuild, refresh zip.
+
+## Done
+- QA hooks added (setState, snapshot, diagnostics). Baseline measured.
+
+## Next
+- Step 1.
+
+## Update (2026-11-30, later passes)
+- Done: material kit + RoomEnvironment IBL, per-room lighting, authored props and set dressing (dressing.js),
+  rooms behind every door (study, clock room, frozen room, vault, lift car), darker mood (MOOD constants), bloom only on emissive signals.
+- Fixes from user review: door swing angles, lift doors behind jambs, hollow safe with lit interior,
+  safe year display moved to the top band so rivets/handle no longer cover it,
+  corridor window: day sky opaque, night sky fades over it with depthWrite off (no more wall flashing through).
+- Tests: minic 61/61, answers 7/7 rooms, editor Enter 45/45. No console errors.
+- Open: CC0 furniture models (needs the user's OK before downloading); VFX pass.
+
+## Kenney furniture (2026-11-30)
+- Source: Kenney Furniture Kit 2.0, CC0 (src/models/KENNEY-LICENSE.txt). 12 GLBs copied to src/models (164 KB).
+- src/three/furniture.js: loads inlined GLBs once at start (main.js awaits loadFurniture), bottom-centres them,
+  swaps Kenney's flat colours for the shared material roles, adds contact shadows. A missing model is skipped.
+- Placed: L0 coat rack; L1 desk + lamp + books + chair; L2 armchair + radio; L3 bench; L5 two cardboard boxes; L6 bin.
+- Puzzle props stay hand-built (they animate). HTML 1.31 MB -> 1.58 MB. Tests 61/61, 7/7, 45/45; file:// load OK, no warnings.
+
+## Ice break + armchair (2026-11-30)
+- L2 armchair scaled 1.55 -> 2.15 to match the side table and clock.
+- L4 melt: glossy wet surface, drips, spider-web fracture growing from the centre (canvas, white faces + dark step edge),
+  block splits into 30 jittered chunks with real-time sub-stepped physics (gravity, tumble, bounce, friction, walls),
+  ice glints + mist, chunks melt into the puddle, then the door opens. Fixed: chunks froze mid-air on slow frames.
+
+## Darker, scarier (2026-11-30)
+- stage.js MOOD: exposure 0.6, env 0.3, ambient x0.22; default dark FogExp2 haze (#050408, 0.11) in every room.
+- Grade pass (kept on in low-quality mode): stronger vignette, 22% desaturation, cold shadows, deeper blacks, film grain.
+- Random power flicker every 9-23 s (2-3 quick exposure dips). Frozen room hemisphere 1.15 -> 0.75.
+- Lightened a step for projectors: exposure 0.72, env 0.38, ambient 0.3, haze 0.09, vignette 0.82.
+- Lighter again: exposure 0.8, env 0.42, ambient 0.36, haze 0.075, vignette 0.75.
+- Cobwebs (kit.room): one shared canvas web material; big webs in both top back corners, smaller ones at floor level.
+- Dust motes (stage.js makeDust): 220 slowly sinking additive points in every room except the frozen room (room.dust=false).
+- kit.cobweb() helper; webs placed in view in the hall (2 under the ceiling + coat rack) and the lift (2). Thicker, slightly brighter threads so webs read across the room.
+- Cobwebs made natural: no automatic webs; room({webs}) opt-in per corner; 3 irregular torn texture variants, dust film, thinner threads.
+  One web per room where it makes sense: study (above bookcase), clock room, corridor, vault (+ under the shelf), lift lobby. Hall and frozen room: none.
+- Webs toned down (thread alpha 0.62/0.46, emissive 0.45, greyer) and slightly smaller.
+- Cobwebs removed entirely at the user's request (code deleted).
+
+## Camera on the device (2026-11-30)
+- stage.focus(shot) / release(delay) / push hands look back to the room. main.js: focus before level.run, release 1.6 s after a not-yet result.
+- Each level has room.focus {camera, look}: intercom, keypad+note, clock dial+screen, corridor window+lamp+clock, frozen room (gentle, heater/fan stay in view), safe display, lift floor display+buttons.
+
+## Wrong-answer reactions (2026-11-30)
+- kit.js: shake(), smoke(), redFlash(), staticNoise(); sparks() gains additive/opacity. props.door(): rattle().
+- L0 intercom sparks, static, smoke, LED blink; L1 keypad sparks + locked door rattles; L2 clock jolts, dust falls; L3 bulb fizzes in daylight / lamp dies at night + door rattles;
+  L4 heater smokes / fan rattles / ice creaks by mode; L5 handle tried twice and springs back, safe jolts; L6 lift doors judder, button sparks.
+- Fixed: intercom screen was hidden behind its glass panel (z 0.035 -> 0.046). L5 close-up widened to include the handle.
+
+## Sound (2026-11-30)
+- 15 CC0 samples from Kenney RPG Audio / Impact / Interface / Sci-Fi packs, converted to mono 48 kb/s MP3 (58 KB) in src/sounds (+ licence).
+- sound.js: samples with tone fallback, slight random pitch, master on/off; generated ambience per room (house tone+hum, clock ticks, wind, basement drips, lift hum).
+  Unlocks on first click. window.__SOUND_DIAGNOSTICS__ for QA.
+- Wired: door open/rattle, power-flicker crackle, every wrong reaction, ice cracks+shatter, clock strikes, safe clicks+creak, lift ding+doors.
+
+## Key + sound polish (2026-11-30)
+- L2 key: proper brass key (bow, shaft, teeth), emissive + own light, floats to the centre of view and bobs. Fixed stage.push overriding a level's own look tween (getTweensOf) - also affected L5.
+- No generated tones left: clock tick-tock and vault creaks are samples; hums are filtered noise. key/tick/buzz/win replaced by plate tap, wood tick, low thud, small bell. 17 samples, 68 KB.
+- The flicker "beep" was the spark sample (cut from Kenney computerNoise, which contains bleeps). Replaced by a generated noise-burst crackle (no tone). Spectral flatness checked for all samples; only bells (solve only) are tonal.
+- Flicker crackle made subtle: volume 0.1, rate 0.6 (lower, softer). Device sparks 0.4 -> 0.3.
+- Generated crackle removed. Flicker + device sparks now use 3 real CC0 recordings of a faulty flashing bulb (BigSoundBank, Joseph Sardin, IDs 2143/2145/2146), picked at random; licence in src/sounds/BIGSOUNDBANK-LICENSE.txt.
+- Flicker bulb sound volume 0.4 -> 0.08 (barely audible).
+
+## Pre-class check (2026-11-30)
+- Full report: artifacts/final-evidence.md. 7/7 rooms fail with starter and pass with answer in the real game, no page errors, offline file OK, 19/19 sounds, budgets fine.
+- Fixed: slow-PC switch no longer triggered by a hidden/paused tab at start.

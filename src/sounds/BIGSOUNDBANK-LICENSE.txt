@@ -1,0 +1,22 @@
+bulb1.mp3, bulb2.mp3, bulb3.mp3
+"Flashing light bulb" #1 (ID 2143), #3 (ID 2145), #4 (ID 2146) by Joseph SARDIN, BigSoundBank.com
+License: CC0 (public domain). Free and royalty-free, no credit required.
+https://bigsoundbank.com/flashing-light-bulb-1-s2143.html
+Converted to mono 22 kHz MP3 and shortened to 1.6 s with a fade-out.
+
+Floor 2 (the clock tower), all by Joseph SARDIN, BigSoundBank.com, CC0 (public domain), no credit required:
+towerBell.mp3     "Church Bell" (ID 0135)                      https://bigsoundbank.com/church-bell-s0135.html
+tickReal/tockReal "Grandfather clock, ticking" (ID 1567)        https://bigsoundbank.com/detail-1567-grandfather-clock-ticking.html
+chime.mp3         "Grandfather clock, hour #1" (ID 1569)        https://bigsoundbank.com/detail-1569-grandfather-clock-hour-1.html
+coinDrop.mp3      "Coin in cup #1" (ID 0339)                    https://bigsoundbank.com/detail-0339-coin-in-cup-1.html
+coinDrop2/3.mp3   "Coins #2" (ID 0194)                          https://bigsoundbank.com/coins-2-s0194.html
+chain.mp3         "Manual chain hoist, downhill" (ID 1134)      https://bigsoundbank.com/detail-1134-manual-chain-hoist-downhill.html
+ratchet.mp3       "Large ratchet" (ID 0795)                     https://bigsoundbank.com/detail-0795-large-ratchet.html
+step1/2/3.mp3     "Steps on a Wooden Floor #1" (ID 1515)        https://bigsoundbank.com/steps-on-a-wooden-floor-1-s1515.html
+squeak.mp3        "Squeaking parquet #7" (ID 3057)              https://bigsoundbank.com/squeaking-parquet-7-s3057.html
+page.mp3          "Great Page that Turns #1" (ID 0362)          https://bigsoundbank.com/great-page-that-turns-1-s0362.html
+ironDoor.mp3      "Creaking metallic door" (ID 0616)            https://bigsoundbank.com/creaking-metallic-door-s0616.html
+whisper.mp3       "Whisper #1" (ID 3255)                        https://bigsoundbank.com/whisper-1-s3255.html
+wail.mp3          "Ghost #6" (ID 2051)                          https://bigsoundbank.com/ghost-6-s2051.html
+Cut to the useful seconds, mono 22 kHz MP3, peak-normalized.
+The cuckoo's call is not a recording: it is made in sound.js (two little pipes, the way a cuckoo clock sounds).

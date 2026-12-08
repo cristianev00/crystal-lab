@@ -1,0 +1,9 @@
+Floor 2 background music, from OpenGameArt.org. Both are released under CC0 (public domain): no credit required.
+We credit them anyway, with thanks.
+
+musicRooms.mp3   "Mysterious Ambience (song21)" by cynicmusic (The Cynic Project, pixelsphere.org)
+                 https://opengameart.org/content/mysterious-ambience-song21  (offered under CC0, CC-BY 3.0, CC-BY-SA 3.0, GPL 3.0; used under CC0)
+musicBonus.mp3   "Sirens in Darkness" by cynicmusic (The Cynic Project, pixelsphere.org)
+                 https://opengameart.org/content/sirens-in-darkness  (CC0)
+
+Made into seamless loops (song21: its first 35 s; Sirens in Darkness: 1:38 to 2:52), mono 22 kHz MP3, played quietly.

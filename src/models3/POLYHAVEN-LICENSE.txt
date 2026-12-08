@@ -1,0 +1,5 @@
+Floor 3 models and textures come from Poly Haven (https://polyhaven.com), released under CC0 (public domain).
+They were slimmed in Blender for the classroom build (512 px colour textures only).
+
+Chandelier_01, fancy_picture_frame_01, ornate_mirror_01, GothicCabinet_01, sofa_03, ClassicConsole_01;
+texture: dark_wooden_planks. The piano, organ, music box, bells, ticket booth and stage were modelled in Blender.
