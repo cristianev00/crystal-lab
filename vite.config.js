@@ -4,7 +4,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 /* One self-contained index.html per floor: it opens by double-click, offline, from a USB stick.
    VITE_FLOOR picks the floor (unset = Floor 1). Each floor has its own entry, src/entries/floorN.ts, so a build only
    carries that floor's rooms, models and sounds: index.html names Floor 1's entry and this plugin swaps it. */
-const FLOORS = ['1', '2', '3'];
+const FLOORS = ['1', '2', '3', '4'];
 
 function floorEntry() {
     const floor = process.env.VITE_FLOOR || '1';
