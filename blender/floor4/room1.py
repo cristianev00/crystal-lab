@@ -66,7 +66,7 @@ def build(K):
     for k, (x, z) in enumerate(grid):
         lid = f"L{k + 1}"
         P += kit.fluorescent(K, lid, x, z, flicker=lid in ("L6", "L8"), off=lid == "L1", rot_y=math.pi / 2)
-    kit.world(0.5)
+    kit.world(0.25)
 
     # where things are for the game
     marker("camera", "rest", (0.0, 1.6, 1.4), look_at=(-0.55, 2.25, Z0), fov=55.0)

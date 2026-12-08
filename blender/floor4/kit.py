@@ -22,7 +22,8 @@ H = 4.2                 # ceiling height
 TILE = 0.15             # one wall tile
 GREEN_TOP = 1.5         # green tiles up to here (10 tiles)
 WHITE_TOP = 3.0         # white tiles up to here (10 more); painted plaster above
-TILE_REPEAT = 8 * TILE  # the tile texture holds 8 x 8 tiles
+TILE_REPEAT = 8 * TILE  # the white tile texture holds 8 x 8 tiles
+GREEN_REPEAT = GREEN_TOP  # the green one 10 x 10, one band high
 
 FONT_ZH = "/Library/Fonts/Arial Unicode.ttf"                       # has the Chinese characters (macOS)
 FONT_BOARD = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"
@@ -58,9 +59,10 @@ def setup(out_dir):
     os.makedirs(tex, exist_ok=True)
     p = lambda n: os.path.join(tex, n + ".png")  # noqa: E731
     textures.tiles(p("tile_white"), base=(0.86, 0.87, 0.84), grout=(0.62, 0.62, 0.58), seed=11, grime=0.35, chips=0.05, vary=0.03)
-    textures.tiles(p("tile_green"), base=(0.16, 0.33, 0.25), grout=(0.5, 0.5, 0.46), seed=12, grime=0.45, chips=0.08,
-                   vary=0.05)
-    textures.terrazzo(p("terrazzo"), px=1024, seed=13)
+    # the green band is exactly one texture high (10 x 10 tiles = 1.5 m), so the dirt can gather at the floor
+    textures.tiles(p("tile_green"), base=(0.16, 0.33, 0.25), grout=(0.5, 0.5, 0.46), n_tiles=10, px=640, seed=12,
+                   grime=0.45, chips=0.08, vary=0.05, grime_bottom=0.9)
+    textures.terrazzo(p("terrazzo"), px=1024, seed=13, base=(0.46, 0.45, 0.42), wear=0.4)
     textures.plaster(p("plaster"), seed=14, base=(0.74, 0.74, 0.7), stains=0.45)
     textures.plaster(p("paint_upper"), seed=15, base=(0.7, 0.72, 0.68), stains=0.2)
     textures.painted(p("paint_green"), base=(0.14, 0.26, 0.2), seed=16, grime=0.25)
@@ -215,7 +217,7 @@ def wall(K, name, side, at, span, holes=(), t=0.1):
             else:
                 sgn = 1 if side == "left" else -1
                 ob = box(f"{name}_{bi}_{k}", (tt, s1 - s0, a1 - a0), (at - sgn * t / 2 + sgn * proud / 2, (s0 + s1) / 2, (a0 + a1) / 2), mat)
-            world_uvs(ob, TILE_REPEAT if mat is not K.paint else 2.0)
+            world_uvs(ob, {id(K.paint): 2.0, id(K.tile_green): GREEN_REPEAT}.get(id(mat), TILE_REPEAT))
             P.static.append(ob)
     # the bullnose cap on top of the green band (not across holes)
     for k, (a0, a1, s0, s1) in enumerate(_wall_pieces(span, GREEN_TOP - 0.02, GREEN_TOP + 0.02, holes)):
@@ -259,7 +261,7 @@ def pillar(K, name, x, z, w=0.6):
     for bi, (y0, y1, mat, extra) in enumerate([(0, GREEN_TOP, K.tile_green, 0.024), (GREEN_TOP, WHITE_TOP, K.tile_white, 0.0),
                                                (WHITE_TOP, H, K.paint, -0.01)]):
         ob = box(f"{name}_{bi}", (w + extra, y1 - y0, w + extra), (x, (y0 + y1) / 2, z), mat)
-        world_uvs(ob, TILE_REPEAT if mat is not K.paint else 2.0)
+        world_uvs(ob, {id(K.paint): 2.0, id(K.tile_green): GREEN_REPEAT}.get(id(mat), TILE_REPEAT))
         P.static.append(ob)
     P.static.append(bbox(f"{name}_cap", (w + 0.06, 0.045, w + 0.06), (x, GREEN_TOP, z), K.cap, 0.012, 2))
     return P
@@ -300,7 +302,7 @@ def fluorescent(K, lid, x, z, flicker=False, off=False, drop=0.45, length=1.25, 
         ld.shape = "RECTANGLE"
         ld.size, ld.size_y = length - 0.1, 0.12
         ld.energy = watts
-        ld.color = (0.82, 0.92, 1.0)
+        ld.color = (0.76, 0.88, 1.0)
         lo = bpy.data.objects.new(f"bake_{lid}", ld)
         lo.location = T(*at(0, -0.06, 0))
         lo.rotation_euler.z = rot_y
@@ -577,7 +579,7 @@ def departure_board(K, cx, cy, z_wall, rows):
                 ob.location.x += 0.1
         P += tp
         for dy in (0.05, -0.05):
-            P.detail.append(box(f"board_colon_{rid}_{dy}", (0.03, 0.03, 0.006), (x_time0 + 1.5 * PITCH + 0.05, y + dy, zf + 0.013), K.sign_paint))
+            P.detail.append(box(f"board_colon_{rid}_{dy}", (0.022, 0.022, 0.006), (x_time0 + 1.5 * PITCH + 0.05, y + dy, zf + 0.013), K.sign_paint))
     mk = bpy.data.objects.get
     for r, (rid, _, _) in enumerate(rows):
         tid = "t" + rid[1:]
