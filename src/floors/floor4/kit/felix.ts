@@ -24,6 +24,8 @@ export interface Felix {
     readonly shown: number;
     show(hold?: number): Promise<void>;
     hide(fast?: boolean): void;
+    /* there at once at `v` (0 … 1), and he stays even when looked at, until pop(0) or hide(): the scares' cuts */
+    pop(v: number): void;
     /* drive his visits: `away` is false while the student looks his way, `quiet` while he must not come */
     frame(dt: number, look: { away: boolean; quiet: boolean }): void;
     /* turn on the spot to face `yaw` (radians, 0 = +z) */
@@ -330,6 +332,13 @@ export function felix(
             if (holdUntil < 0 && state.v === 0) return;
             holdUntil = -1;
             to(0, fast ? 0.35 : 1.8);
+        },
+        pop(v) {
+            holdUntil = -1;
+            gsap.killTweensOf(state);
+            state.v = v;
+            vis = v;
+            apply();
         },
         turnTo(yaw, seconds = 0.6) {
             /* the short way round, with two small steps */

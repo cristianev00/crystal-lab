@@ -116,7 +116,7 @@ export interface Station {
     /* the room's own fright: set it, read its state, and whether it is still on (check this inside it); it runs as the
        fright 'room' of the director, when the director picks it */
     fright: {
-        set(fn: (ctl: Ctl) => Promise<void>): void;
+        set(fn: (ctl: Ctl) => Promise<void>, o?: Partial<Pick<Fright, 'after' | 'weight' | 'watching' | 'when'>>): void;
         readonly state: FrightState;
         live(): boolean;
         run(): Promise<void>;
@@ -377,7 +377,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         pickables,
         quiet,
         fright: {
-            set(fn) {
+            set(fn, opts = {}) {
                 const i = frights.findIndex((f) => f.id === 'room');
                 if (i >= 0) frights.splice(i, 1);
                 frights.push({
@@ -385,6 +385,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                     tier: o.tier,
                     after: o.frightAfter,
                     weight: 3,
+                    ...opts,
                     async run(ctl) {
                         roomCtl = ctl;
                         roomState = 'playing';

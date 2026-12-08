@@ -13,18 +13,21 @@
    Sound: the recorded platform ambience; now and then after the far chime, the full announcement (announcer-arriving)
    half heard through the old speaker; the carriage door is the recorded train door (kit/sound.ts hiss). */
 import { gsap } from 'gsap';
+import * as THREE from 'three';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
-import { subtitle } from '../../../engine/audio/subtitles.ts';
+import { clearSubtitle, subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Floor4Data } from '../data.ts';
 import { clue, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
+import type { Ctl } from '../kit/dread.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
 import * as sfx from '../kit/sound.ts';
+import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
 import { signBeats } from './room5.sign.ts';
 
@@ -54,7 +57,8 @@ const LOOK = {
     fog: ['#070909', 0.034] as const,
     glow: 1.9,
     bulb: 2.4,
-    frightAfter: 32,
+    /* the jump scare: not before this many quiet seconds in the room */
+    frightAfter: 48,
     /* the carriage windows when the lights come on (brightest channel) */
     windows: 1.25,
 };
@@ -162,35 +166,143 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         },
     });
 
-    /* the fright: the announcer calls the last train; the tubes go out one by one towards you, then come back */
+    /* THE jump scare of the floor (惊吓 on only; the director keeps it out of runs, close-ups and typing, and gives it
+       once a visit after LOOK.frightAfter seconds here, while you are watching the platform).
+       1 the build-up: the chime, the announcer breaking off; the music and the room tone sink away.
+       2 the dark comes down the platform towards you: the tubes die from the far end, one by one, and the dark
+         (field.shade) follows them.
+       3 three times the lights stutter back: Felix stands on the platform, nearer each time, facing you.
+       4 black and silence; a rush rising out of nothing; the hit: the lights flash on, he is right in front of you
+         for a third of a second, the picture tears; a cut to black; then the lights come slowly back, and he is gone. */
     const order = [...st.tubes].sort((a, b) => Number(b.marker.props.order ?? 0) - Number(a.marker.props.order ?? 0));
-    const fright = async () => {
+    const NEARER: [number, number][] = [
+        [-1.7, -13.8],
+        [-2.0, -9.6],
+        [-2.1, -5.6],
+    ];
+    const jump = async (ctl: Ctl) => {
+        const { lights, field, fx, felix: boy, stage } = st;
+        const all = (k: number) => {
+            for (const l of order) lights.set(l, k);
+        };
+        ctl.undo(() => {
+            all(1);
+            lights.shade(1);
+            field.reset();
+            fx.reset();
+            boy.pop(0);
+            boy.group.position.y = 0;
+            clearSubtitle();
+            samples.hush(1, 1.5);
+        });
+        const facing = (x: number, z: number) => {
+            const c = stage.camera.position;
+            boy.group.position.set(x, 0, z);
+            boy.group.rotation.y = Math.atan2(c.x - x, c.z - z);
+        };
+
+        /* 1 */
         sfx.chime({ volume: 0.6 });
         subtitle(
             { zh: '末班车……即将进站……请旅客……', en: 'The last train… is now arriving… passengers please…' },
             { delay: 2, hold: 3.6 },
         );
-        /* the recorded announcer breaking off through the old speaker; without it, a whisper */
         if (!samples.play(SAMPLE.broken, { delay: 2, speaker: 'radio', duck: true }))
             sound('whisper', { volume: 0.25, rate: 0.7, delay: 2 });
-        await wait(5.4);
+        samples.hush(0.3, 4);
+        if (!(await ctl.wait(5.6))) return;
+
+        /* 2 */
+        const edge = { f: 28 };
+        field.shade({ dir: [0, -1], front: 28, soft: 3, k: 0.94 });
+        const creep = gsap.to(edge, {
+            f: -3,
+            duration: order.length * 0.5 + 0.6,
+            ease: 'power1.in',
+            onUpdate: () => field.shade({ front: edge.f }),
+        });
+        ctl.undo(() => creep.kill());
+        fx.lean(0.35, order.length * 0.5);
         let n = 0;
         for (const lamp of order) {
-            if (!st.fright.live()) break;
-            st.lights.set(lamp, 0);
+            lights.set(lamp, 0);
             n++;
-            room.dim(Math.max(0.25, 1 - n * 0.12));
-            sfx.buzz({ volume: 0.35 });
-            await wait(0.45);
+            lights.shade(Math.max(0.2, 1 - n * 0.13));
+            sfx.buzz({ volume: 0.3 + n * 0.04 });
+            if (!(await ctl.wait(0.5))) return;
         }
-        await wait(st.fright.live() ? 1.6 : 0);
+        lights.shade(0.12);
+        fx.tint(0.82, 0.9, 1.05, 2);
+        if (!(await ctl.wait(1.4))) return;
+
+        /* 3 */
+        for (let i = 0; i < NEARER.length; i++) {
+            const [x, z] = NEARER[i] as [number, number];
+            facing(x, z);
+            boy.pop(1);
+            all(1);
+            lights.shade(0.9);
+            field.shade({ k: 0.15 + i * 0.1 });
+            lights.stutter('strike');
+            sfx.buzz({ volume: 0.7 });
+            spook.thump({ volume: 0.7 + i * 0.2 });
+            fx.kick({ split: 0.25 + i * 0.15, fall: 0.5 });
+            fx.lean(0.45 + i * 0.2, 1.2);
+            if (!(await ctl.wait(1.25 - i * 0.2))) return;
+            all(0);
+            lights.shade(0.1);
+            field.shade({ k: 0.97 });
+            boy.pop(0);
+            spook.thump({ volume: 0.5 + i * 0.2, delay: 0.5 });
+            if (!(await ctl.wait(1.5 - i * 0.25))) return;
+        }
+
+        /* 4 */
+        samples.hush(0, 0.4);
+        await fx.dark(0.9, 0.5);
+        if (!(await ctl.wait(1.8))) return;
+        spook.swell({ seconds: 2.3 });
+        fx.lean(1, 2.3);
+        if (!(await ctl.wait(2.3))) return;
+        const c = stage.camera.position;
+        const ahead = new THREE.Vector3();
+        stage.camera.getWorldDirection(ahead);
+        ahead.y = 0;
+        ahead.normalize();
+        /* right in front of you, a little right of the middle: his head against the lit carriage, not the dark pillar */
+        facing(c.x + ahead.x * 1.3 - ahead.z * 0.32, c.z + ahead.z * 1.3 + ahead.x * 0.32);
+        boy.group.position.y = 0.2;
+        boy.pop(1);
+        all(1);
+        lights.shade(1.25);
+        field.shade({ k: 0 });
+        fx.dark(0, 0);
+        spook.hit();
+        fx.kick({ split: 1, warp: 1, flash: 0.55, fall: 0.7 });
+        fx.flinch(1);
+        if (!(await ctl.wait(0.36))) return;
+        all(0);
+        lights.shade(0.05);
+        fx.dark(1, 0);
+        boy.pop(0);
+        boy.group.position.y = 0;
+        if (!(await ctl.wait(1.1))) return;
+
+        /* the release: the lights come back slowly, the station's hum and music with them */
+        fx.dark(0, 2.2);
+        fx.lean(0, 2.5);
+        fx.tint(1, 1, 1, 3);
+        field.shade({ k: 0 });
         for (const lamp of [...order].reverse()) {
-            st.lights.set(lamp, 1);
-            if (st.fright.live()) await wait(0.08);
+            lights.set(lamp, 1);
+            sfx.tink({ volume: 0.5 });
+            if (!(await ctl.wait(0.18))) return;
         }
-        room.dim(1);
+        lights.shade(1);
+        samples.hush(1, 4);
+        await ctl.wait(2);
     };
-    st.fright.set(fright);
+    st.fright.set(jump, { watching: true });
     st.onStop(() => {
         board.stop();
         gsap.killTweensOf(glow);
