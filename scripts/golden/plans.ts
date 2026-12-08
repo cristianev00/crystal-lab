@@ -261,9 +261,9 @@ const hiddenOf = (file: string, seed: number): string | null => {
     }
 };
 
-/* The rooms that are on the room contract, by the name their file had (the record keeps those names), and how they
-   were recorded when they were room modules: rooms 1, 3, 4, 5 call the function with api.call and show its value; rooms
-   2 and 6 capture what it prints (see legacyOrder in harness.ts). */
+/* The rooms that are on the room contract (all six), by the name their file had (the record keeps those names), and how
+   they were recorded when they were room modules: rooms 1, 3, 4, 5 call the function with api.call and show its value;
+   rooms 2 and 6 capture what it prints (see legacyOrder in harness.ts). */
 const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
     'room1.js': { room: contractRooms[0] as AnyRoom, flavor: 'call' },
     'room2.js': { room: contractRooms[1] as AnyRoom, flavor: 'capture' },
@@ -275,12 +275,13 @@ const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
 
 const floor3: FloorPlan = {
     number: 3,
-    dir: '../../src/levels/floor3/',
+    /* no module directory: every room of this floor is on the room contract, and `files` are only the names the record keeps */
+    dir: '',
     files: ['room1.js', 'room2.js', 'room3.js', 'room4.js', 'room5.js', 'room6.js'],
     seeds: FLOOR3_SEEDS,
     contract: (file, instance, teacher) => {
         const ported = FLOOR3_PORTED[file];
-        if (!ported) return null;
+        if (!ported) throw new Error(`Floor 3 has no room called ${file}`);
         const room = playable(ported.room, roomData(instance.params.seed as number), teacher);
         return Object.assign(room, { golden: { flavor: ported.flavor } });
     },

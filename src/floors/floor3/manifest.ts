@@ -1,6 +1,7 @@
 /* manifest.ts  -  Floor 3, the singer's music room: five array rooms from easy to hard, and a bonus.
-   Rooms 1.. are on the room contract (src/floors/floor3/rooms: logic + scene, this PC's numbers from `data`); the others
-   are still today's room objects (src/levels/floor3/room2..6.js), which read this PC's seed themselves (floor3/data.js). */
+   All six rooms are on the room contract (src/floors/floor3/rooms: each room's logic and its scene), with this PC's numbers
+   from `data` (floor3/data.js, one seed per PC). The helper modules the scenes use (hall, music, ghost, scare, assets) are
+   still src/levels/floor3/*.js. */
 import type { AnyRoom, FloorManifest, LegacyRoom } from '../../engine/contract.ts';
 import { loadAssets } from '../../levels/floor3/assets.js';
 import { loadFurniture } from '../../three/furniture.js';
