@@ -140,3 +140,55 @@ test('the whole floor: rooms unlock in order, each answer solves its room, resul
         },
     });
 });
+
+test('the finale reaches the ending card in about 22 s (well under 30 s) and gives the Run button back', async ({
+    game,
+    page,
+    plan,
+}) => {
+    const room = plan.rooms[5];
+    await game.open();
+    await game.jumpTo(5);
+    await game.setCode(room.answer);
+    const ending = page.locator('#scene .f4-ending');
+    const started = Date.now();
+    await page.locator('#run').click();
+    /* the teacher's way out is there while it plays */
+    await expect(page.locator('#scene .f4-skip'), 'the skip button').toBeVisible({ timeout: 15_000 });
+    await expect(ending, 'the ending card').toBeVisible({ timeout: 40_000 });
+    const seconds = (Date.now() - started) / 1000;
+    /* about 22 s on this machine; the bound leaves room for a loaded test run (the beats are timed in real seconds) */
+    expect(seconds, `from Run to the ending card: ${seconds.toFixed(1)} s`).toBeLessThan(30);
+    await expect(page.locator('#scene .f4-skip'), 'the skip button goes with the card').toHaveCount(0);
+    await expect(page.locator('#run'), 'the Run button comes back').toBeEnabled({ timeout: 15_000 });
+    await expect(page.locator('#log .verdict').last()).toContainText(DATA.room6.word);
+});
+
+test('Esc skips the finale straight to the ending card, with FELIX on the gate', async ({ game, page, plan }) => {
+    const room = plan.rooms[5];
+    await game.open();
+    await game.jumpTo(5);
+    await game.setCode(room.answer);
+    await page.locator('#run').click();
+    const skip = page.locator('#scene .f4-skip');
+    await expect(skip, 'the skip button').toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(4000); /* into the finale: the clock, the gate */
+    const asked = Date.now();
+    await page.keyboard.press('Escape');
+    const ending = page.locator('#scene .f4-ending');
+    await expect(ending, 'the ending card, at once').toBeVisible({ timeout: 3_000 });
+    expect(Date.now() - asked, 'the card comes within a second or two').toBeLessThan(3000);
+    await expect(skip).toHaveCount(0);
+    await expect(ending).toContainText('第四层通关！');
+    await expect(page.locator('#run'), 'the Run button comes back').toBeEnabled({ timeout: 10_000 });
+    /* the room's QA state (room6.scene.ts qa.state): the gate's screen and the swing gates */
+    const gate = () =>
+        page.evaluate(() => {
+            const room = window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as unknown as
+                | { qa?: { state(): { pw: string; gateOpen: number } } }
+                | undefined;
+            return room?.qa?.state() ?? null;
+        });
+    await expect.poll(async () => (await gate())?.pw, { message: 'FELIX on the gate' }).toBe('FELIX');
+    expect((await gate())?.gateOpen, 'the gate is open').toBe(1);
+});

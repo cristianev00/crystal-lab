@@ -36,7 +36,7 @@ export const room2: RoomLogic<Floor4Data> = {
             zh: {
                 title: '售票窗口',
                 concept: "字符串 · 一直走到 '\\0'",
-                story: '售票窗口的铜栏后面亮着一盏灯，没有人。票价按站名算：站名有几个字母，就付几份钱。窗口里有一张票价牌，找找看。',
+                story: '售票窗口的铜栏后面亮着一盏灯，没有人。票价按站名的字母数算。窗口里有一张票价牌，找找看。',
                 note: teacher
                     ? `本机：每个字母 ${P} 元（老师可见）　·　字符串在 '\\0' 结束`
                     : "每个字母 ? 元　·　? 写在票价牌上（在房间里找）　·　字符串在 '\\0' 结束",
@@ -46,11 +46,11 @@ export const room2: RoomLogic<Floor4Data> = {
             en: {
                 title: 'The ticket window',
                 concept: "strings · walk to the '\\0'",
-                story: 'Behind the brass grille of the ticket window a lamp is on, but nobody is there. The fare goes by the station name: so much for each letter. There is a rate card somewhere in the window.',
+                story: 'Behind the brass grille a lamp is on, but nobody is there. The fare goes by the letters of the name. A rate card is somewhere in the window.',
                 note: teacher
                     ? `this PC: ${P} yuan per letter (teacher only) · a string ends at '\\0'`
                     : "? yuan per letter · ? is on the rate card (find it in the room) · a string ends at '\\0'",
-                task: "First find the rate card: how much is one letter? Then fix two things: the loop stops only at '\\0', and it returns letters × price.",
+                task: "Find the rate card: how much is one letter? Fix two things: loop until '\\0', and return letters × price.",
                 call: "the station name → s (ends with '\\0')",
             },
             calls: [`fee("${d.room2.tests[0]}")`, '…'],
@@ -59,12 +59,12 @@ export const room2: RoomLogic<Floor4Data> = {
     hints() {
         return [
             {
-                zh: "票价牌贴在铜栏后面，靠近台灯。站名里没有空格，所以 s[i] != ' ' 永远不会停：要等到 '\\0'。",
-                en: "The rate card is behind the brass grille, near the lamp. Station names have no space, so s[i] != ' ' never stops: wait for '\\0'.",
+                zh: "票价牌在铜栏后面，台灯旁边。站名里没有空格，s[i] != ' ' 停不下来：要走到 '\\0'。",
+                en: "The rate card is behind the grille, by the lamp. Names have no space, so s[i] != ' ' never stops: go to '\\0'.",
             },
             {
                 zh: "如果票价牌写着 4 元：<code>while (s[i] != '\\0')</code> …… <code>return count * 4;</code>（用你找到的数）",
-                en: "If the card says 4 yuan: <code>while (s[i] != '\\0')</code> … <code>return count * 4;</code> (use the number you found)",
+                en: 'If the card says 4 yuan (use the number you found).',
             },
         ];
     },
