@@ -5,8 +5,16 @@
       "id": "rest"
     },
     {
-      "role": "focus",
-      "id": "board"
+      "role": "character",
+      "id": "felix"
+    },
+    {
+      "role": "clock",
+      "id": "hall"
+    },
+    {
+      "role": "door",
+      "id": "room2"
     },
     {
       "role": "flapRow",
@@ -25,16 +33,8 @@
       "id": "t1"
     },
     {
-      "role": "character",
-      "id": "felix"
-    },
-    {
-      "role": "door",
-      "id": "room2"
-    },
-    {
-      "role": "clock",
-      "id": "hall"
+      "role": "focus",
+      "id": "board"
     },
     {
       "role": "lamp",
