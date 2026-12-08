@@ -335,6 +335,12 @@ class Parser {
             if (d.isArray && !d.size && !d.list && !(d.init && d.init.k === 'str')) {
                 throw new CError(line, `The array ${name} needs a size, like ${name}[10].`, `数组 ${name} 需要写大小，比如 ${name}[10]。`);
             }
+            if (d.isArray && type === 'char' && d.size && d.size.k === 'num' && d.init && d.init.k === 'str'
+                && d.init.v.length === d.size.v) {     /* legal C, but the string has no end mark */
+                const n = d.size.v;
+                this.warnings.push(new CError(line, `"${d.init.v}" has ${n} letters and ${name}[${n}] has ${n} places, so there is no room for the '\\0' at the end. Make it ${name}[${n + 1}].`,
+                    `"${d.init.v}" 有 ${n} 个字母，${name}[${n}] 只有 ${n} 个位置，放不下结尾的 '\\0'。请写成 ${name}[${n + 1}]。`, 'warning'));
+            }
             decls.push(d);
             if (!this.accept(',')) break;
             name = this.name('variable');
@@ -506,6 +512,15 @@ class Parser {
             if (t.t !== 'op' || !LEVELS[level].includes(t.v)) return left;
             this.p++;
             const right = this.parseBinary(level + 1);
+            if (['==', '!=', '<', '>', '<=', '>='].includes(t.v) && (left.k === 'str' || right.k === 'str')) {
+                const text = (left.k === 'str' ? left : right).v;
+                const ESC = { '\0': '\\0', '\n': '\\n', '\t': '\\t', "'": "\\'", '\\': '\\\\' };
+                const one = text.length === 1 ? `'${ESC[text] || text}'` : "'A'";
+                const shown = `"${[...text].map((ch) => (ch === '"' ? '\\"' : ESC[ch] && ch !== "'" ? ESC[ch] : ch)).join('')}"`;
+                throw new CError(t.line, `${shown} in double quotes is text (a string), not one character. To compare one character, use single quotes, like ${one}.`,
+                    `双引号 ${shown} 是一串文字（字符串），不是一个字符。比较一个字符要用单引号，比如 ${one}。`,
+                    'error', 'comparison between pointer and integer');
+            }
             if (['<', '>', '<=', '>='].includes(t.v) && left.k === 'binary' && ['<', '>', '<=', '>='].includes(left.op)) {
                 this.warnings.push(new CError(t.line, 'C does not understand 0 < x < 10 like maths does. Write 0 < x && x < 10.',
                     'C 不能像数学那样写 0 < x < 10，要写成 0 < x && x < 10。', 'warning'));
@@ -719,6 +734,12 @@ class Machine {
         fn.params.forEach((p, i) => {
             const a = args[i];
             if (p.isArray) {
+                if (a.str !== undefined && p.type === 'char') {      /* "hi" passed to char s[]: a read-only array with its '\0' */
+                    const data = [...a.str].map((ch) => ch.charCodeAt(0));
+                    data.push(0);
+                    local.vars.set(p.name, { type: p.type, arr: { type: 'char', data, name: p.name, readOnly: true } });
+                    return;
+                }
                 if (!a.arr) throw new CError(line, `${name}() expects an array for "${p.name}".`, `${name}() 的参数 "${p.name}" 应该是数组。`);
                 local.vars.set(p.name, { type: p.type, arr: a.arr });
             } else {
@@ -862,7 +883,15 @@ class Machine {
                     }
                     return arr.data[i];
                 },
-                set: (v) => { arr.data[i] = toType(v, arr.type); return arr.data[i]; },
+                set: (v) => {
+                    if (arr.readOnly) {
+                        throw new CError(e.line, `${arr.name} is text written in " " (a string literal), and that text cannot be changed. Copy it into your own char array first, like char t[20] = "...";`,
+                            `${arr.name} 是双引号里的文字（字符串常量），不能修改。请先把它复制到你自己的 char 数组里，比如 char t[20] = "...";`,
+                            'error', 'Segmentation fault (writing to a string literal)');
+                    }
+                    arr.data[i] = toType(v, arr.type);
+                    return arr.data[i];
+                },
             };
         }
         throw new CError(e.line, 'This must be a variable.', '这里必须是变量。');
@@ -1061,9 +1090,32 @@ function compile(source) {
                 ? { arr: { type: 'int', data: a.slice(), name: fn?.params?.[i]?.name || `arg${i}` }, type: 'array' }   /* errors name it as the student wrote it */
                 : { v: a, type: Number.isInteger(a) ? 'int' : 'double' }));
             const result = m.call(name, values, program.functions.has(name) ? program.functions.get(name).line : 1, null);
-            return { value: result.v, output: m.output, steps: m.steps };
+            /* args after the call: arrays show what the function wrote into them (copies, the caller's arrays are untouched) */
+            const after = args.map((a, i) => (Array.isArray(a) ? values[i].arr.data.slice() : a));
+            return { value: result.v, output: m.output, steps: m.steps, args: after };
         },
     };
 }
 
-export { compile, CError };
+/* "HI" -> [72, 73, 0]. With a size the array has exactly that many places: padded with 0,
+   or cut short (cstr("HELLO", 5) has no '\0', like char w[5] = "HELLO"). */
+function cstr(text, size) {
+    const codes = [...String(text)].map((ch) => ch.charCodeAt(0) & 255);
+    codes.push(0);
+    if (size === undefined) return codes;
+    const out = codes.slice(0, size);
+    while (out.length < size) out.push(0);
+    return out;
+}
+
+/* [72, 73, 0, 88] -> "HI": the text up to the first 0 (all of it if there is no 0), like %s */
+function jsstr(codes) {
+    let s = '';
+    for (const c of codes) {
+        if (c === 0) break;
+        s += String.fromCharCode(c & 255);
+    }
+    return s;
+}
+
+export { compile, CError, cstr, jsstr };
