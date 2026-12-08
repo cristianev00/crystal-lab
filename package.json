@@ -28,9 +28,16 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@gltf-transform/cli": "^4.5.1",
     "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "jsdom": "^31.0.1",
     "pngjs": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }
