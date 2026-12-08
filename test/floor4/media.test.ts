@@ -4,9 +4,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { roomData, STATIONS } from '../../src/floors/floor4/data.ts';
+import { roomData, SAID, STATIONS } from '../../src/floors/floor4/data.ts';
 import { allSampleNames, LEVEL, SAMPLE, stationSample } from '../../src/floors/floor4/kit/sampleNames.ts';
-import { knownStations } from '../../src/floors/floor4/kit/stations.ts';
+import { knownStations, recordedStations } from '../../src/floors/floor4/kit/stations.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MEDIA = path.join(ROOT, 'src/floors/floor4/media');
@@ -55,11 +55,12 @@ describe('Floor 4 media', () => {
             Object.keys(LEVEL).filter((n) => !files.includes(n)),
             'levels for no file',
         ).toEqual([]);
-        expect(files.length).toBe(53);
+        expect(files.length).toBe(24);
     });
 
     it('every station room 1 can show has its voice, on every PC', () => {
         expect([...STATIONS].sort()).toEqual([...knownStations()].sort());
+        expect([...SAID].sort()).toEqual([...recordedStations()].sort());
         for (let seed = 1; seed < 400; seed += 7) {
             for (const t of roomData(seed).room1.tests)
                 expect(files, `station ${t.word} (seed ${seed})`).toContain(stationSample(t.word));

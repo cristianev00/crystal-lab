@@ -40,12 +40,17 @@ cheerful.*
 | `announcer-departing.mp3` | 末班车就要开了，请送亲友的同志下车。 | bonus finale, before the train leaves |
 | `station-<PINYIN>.mp3` | each station name below, said alone, e.g. 北京 | room 1, when the board settles on a new name |
 
-Station names, one file each (`station-BEIJING.mp3` = 北京, and so on):
-北京 BEIJING · 南京 NANJING · 西安 XIAN · 武汉 WUHAN · 成都 CHENGDU · 天津 TIANJIN · 厦门 XIAMEN · 兰州 LANZHOU ·
-青岛 QINGDAO · 苏州 SUZHOU · 桂林 GUILIN · 昆明 KUNMING · 哈尔滨 HARBIN · 大连 DALIAN · 海口 HAIKOU · 济南 JINAN ·
-合肥 HEFEI · 福州 FUZHOU · 南宁 NANNING · 长沙 CHANGSHA · 上海 SHANGHAI · 杭州 HANGZHOU · 开封 KAIFENG ·
-洛阳 LUOYANG · 大同 DATONG · 包头 BAOTOU · 拉萨 LHASA · 珠海 ZHUHAI · 太原 TAIYUAN · 延安 YANAN · 贵阳 GUIYANG ·
-东莞 DONGGUAN · 周口 ZHOUKOU · 昭通 ZHAOTONG · 南昌 NANCHANG
+Station names, one file each (`station-XIAN.mp3` = 西安, and so on). Floor 4 is set in 郑州站 (Zhengzhou station), so
+the names are mostly Henan and the Longhai and Jingguang lines; room 1 says only names of 6 letters or fewer.
+In the game now (recorded): 西安 XIAN · 武汉 WUHAN · 济南 JINAN · 合肥 HEFEI · 延安 YANAN · 大同 DATONG
+
+Wanted next (not recorded yet; with them room 1 can say Henan names. When they are in, add each to
+src/floors/floor4/kit/stations.ts RECORDED and data.ts SAID):
+巩义 GONGYI · 安阳 ANYANG · 漯河 LUOHE · 鹤壁 HEBI · 濮阳 PUYANG · 偃师 YANSHI · 兰考 LANKAO · 卫辉 WEIHUI ·
+徐州 XUZHOU · 宝鸡 BAOJI · 渭南 WEINAN · 邯郸 HANDAN
+
+(The 29 earlier names, 北京 BEIJING … 南昌 NANCHANG, were removed with the move to Henan; they are in git history,
+commit e383730, src/floors/floor4/media/.)
 
 ### 1b. Felix (`felix-*.mp3`)
 **Voice prompt:** *A boy of about 11, speaking Mandarin softly and shyly, a little out of breath, as if he has
@@ -128,7 +133,7 @@ If you only make a few, make these, in this order:
 4. `photo-felix-clara.png`
 5. `sfx-flapboard.mp3`
 6. `amb-hall.mp3`
-7. The 35 `station-*.mp3` names.
+7. The `station-*.mp3` names (6 in the game, 12 more wanted: see 1a).
 
 The first five make the ending land. The last two make every room feel like a station.
 

@@ -1,6 +1,6 @@
 /* data.ts  -  Floor 4's strings, different on every PC (pure: no DOM, no interpreter, so the tests use it too).
    One seed per PC makes every room's station names and every hidden clue, so a neighbour's answer does not work here.
-   Strings are short uppercase ASCII station names (pinyin, 3–8 letters); the game passes them to C as zero-terminated
+   Strings are short uppercase ASCII station names (pinyin, 3–8 letters, mostly Henan: the floor is 郑州站); the game passes them to C as zero-terminated
    char-code arrays (see strings.ts cstr).
 
    room 1  tape rows (new name over an old, longer one)  end_tape(s, n)     puts '\0' at s[n]
@@ -28,58 +28,90 @@ export function rng(seed: number): () => number {
     return next;
 }
 
-/* station names (pinyin, real Chinese stations), 3–8 letters, no spaces */
+/* Felix's last train: from 郑州站 (Zhengzhou station, where the floor is) home to 巩义南 (Gongyi South). Only the finale
+   shows these two (the train's destination board, his ticket): they are drawn on canvas, not on the baked flap rows,
+   so their 9 letters need no flap cell. */
+export interface Trip {
+    from: { zh: string; pinyin: string };
+    to: { zh: string; pinyin: string };
+}
+export const HOME: Trip = {
+    from: { zh: '郑州', pinyin: 'ZHENGZHOU' },
+    to: { zh: '巩义南', pinyin: 'GONGYINAN' },
+};
+
+/* station names (pinyin, real stations), 3–8 letters, no spaces: mostly Henan (郑州 is the floor's station) and the
+   Longhai and Jingguang lines that cross there. 8 is the limit because every baked row has 8 cells (room 1's flaps,
+   room 2's ticket, room 3's timetable, room 4's labels), so the 9-letter ZHENGZHOU, GONGYINAN and SANMENXIA stay out.
+   Several carry a G, O, U, H, N or I two or more times, for rooms 3 and 4. kit/stations.ts has their Chinese names. */
 export const STATIONS = [
-    'BEIJING',
-    'NANJING',
+    /* Henan */
+    'GONGYI',
+    'XINGYANG',
+    'YANSHI',
+    'LUOYANG',
+    'MIANCHI',
+    'LINGBAO',
+    'KAIFENG',
+    'LANKAO',
+    'MINQUAN',
+    'SHANGQIU',
+    'XINXIANG',
+    'WEIHUI',
+    'HEBI',
+    'TANGYIN',
+    'ANYANG',
+    'PUYANG',
+    'JIAOZUO',
+    'CHANGGE',
+    'XUCHANG',
+    'LUOHE',
+    'QUESHAN',
+    'MINGGANG',
+    'XINYANG',
+    'NANYANG',
+    'ZHOUKOU',
+    /* along the Longhai line */
+    'XUZHOU',
+    'WEINAN',
     'XIAN',
-    'WUHAN',
-    'CHENGDU',
-    'TIANJIN',
-    'XIAMEN',
+    'BAOJI',
+    'TIANSHUI',
     'LANZHOU',
-    'QINGDAO',
-    'SUZHOU',
-    'GUILIN',
-    'KUNMING',
-    'HARBIN',
-    'DALIAN',
-    'HAIKOU',
+    /* along the Jingguang line */
+    'BEIJING',
+    'HANDAN',
+    'WUHAN',
+    'XIANNING',
+    'CHANGSHA',
+    'ZHUZHOU',
+    'HENGYANG',
+    'NANNING' /* (on past Hengyang; its four N let rooms 3 and 4 give 4) */,
+    /* farther off (their names are recorded for room 1's voice) */
     'JINAN',
     'HEFEI',
-    'FUZHOU',
-    'NANNING',
-    'CHANGSHA',
-    'SHANGHAI',
-    'HANGZHOU',
-    'KAIFENG',
-    'LUOYANG',
-    'DATONG',
-    'BAOTOU',
-    'LHASA',
-    'ZHUHAI',
-    'TAIYUAN',
     'YANAN',
-    'GUIYANG',
-    'DONGGUAN',
-    'ZHOUKOU',
-    'ZHAOTONG',
-    'NANCHANG' /* (these carry a G, O or U twice, for rooms 3 and 4) */,
+    'DATONG',
 ];
 
+/* room 1's new names, the one name the floor says aloud: only the ones with a recorded voice (kit/stations.ts
+   RECORDED, src/floors/floor4/media/station-*.mp3). 6 letters at most, so an old name 2 longer still fits 8 flaps. */
+export const SAID = ['XIAN', 'WUHAN', 'JINAN', 'HEFEI', 'YANAN', 'DATONG'];
+
 /* room 5's tickets: pairs of real places where the short name is the long one without its first letter
-   (南阳 NANYANG / 安阳 ANYANG). Every ticket is 2 random letters + a long name, so it reads as either
-   [2-letter number][NANYANG] or [3-letter number][ANYANG]: only the pillar notice (K) tells which. */
+   (南阳 NANYANG / 安阳 ANYANG, both in Henan, so they come up most). Every ticket is 2 random letters + a long name,
+   so it reads as either [2-letter number][NANYANG] or [3-letter number][ANYANG]: only the pillar notice (K) tells
+   which. A wrong K still gives a real place, so the ticket alone never gives K away. */
 export const TICKET_PAIRS: [string, string][] = [
-    ['NANNING', 'ANNING'],
-    ['WANNING', 'ANNING'],
-    ['NANPING', 'ANPING'],
+    ['NANYANG', 'ANYANG'] /* 南阳 / 安阳, both Henan: four entries, so most tickets are these */,
     ['NANYANG', 'ANYANG'],
-    ['DANYANG', 'ANYANG'],
-    ['LANXI', 'ANXI'],
-    ['YANJI', 'ANJI'],
-    ['LANSHAN', 'ANSHAN'],
-    ['YANSHAN', 'ANSHAN'],
+    ['NANYANG', 'ANYANG'],
+    ['NANYANG', 'ANYANG'],
+    ['DANYANG', 'ANYANG'] /* 丹阳 / 安阳 */,
+    ['NANNING', 'ANNING'] /* 南宁 / 安宁 */,
+    ['WANNING', 'ANNING'] /* 万宁 / 安宁 */,
+    ['LANSHAN', 'ANSHAN'] /* 蓝山 / 鞍山 */,
+    ['YANJI', 'ANJI'] /* 延吉 / 安吉 */,
 ];
 
 /* the bonus passwords: one per PC, each a word Felix left behind; `zh`/`en` are the ending line */
@@ -103,7 +135,11 @@ export const PASSWORDS: { word: string; zh: string; en: string }[] = [
         zh: '星星：等车的时候，他一颗一颗地数。',
         en: 'stars: he counted them one by one while he waited.',
     },
-    { word: 'NORTH', zh: '北：家在北边，坐末班车就能到。', en: 'north: home is north, one last train away.' },
+    {
+        word: 'TRACK',
+        zh: '铁轨：从郑州一直铺到巩义，铺到家门口。',
+        en: 'track: the rails from Zhengzhou all the way home to Gongyi.',
+    },
 ];
 
 export const PRICES = [3, 4, 5, 6];
@@ -162,8 +198,9 @@ export function roomData(seed: number): Floor4Data {
        The old name is at least 2 longer, so s[n] and s[n+1] are both old letters (both off-by-one fixes show). */
     const tape = (): TapeTest => {
         for (;;) {
-            const word = pick(STATIONS);
-            const longer = STATIONS.filter((o) => o.length >= word.length + 2);
+            const word = pick(SAID);
+            /* (not one that starts with the new name, XIANNING for XIAN: the board would not change) */
+            const longer = STATIONS.filter((o) => o.length >= word.length + 2 && !o.startsWith(word));
             if (!longer.length)
                 continue; /* (pick the old name from the longer ones, so short names are not favoured) */
             const old = pick(longer);
@@ -205,12 +242,15 @@ export function roomData(seed: number): Floor4Data {
        The first label (the room's result) has 2–4 smudges, the others 1–3. */
     const FIX = pick(FIXES);
     const smudge = (lo: number, hi: number): RepairTest => {
-        for (;;) {
-            const word = pick(STATIONS);
-            const c = countOf(word, FIX);
-            if (c < lo || c > hi || c === word.length) continue;
-            return { word, smudged: word.split(FIX).join('#') };
-        }
+        /* the number of smudges first (of those some name has), then a name with that many: a 4 is rare in pinyin
+           (NANNING), so picking the name first would hardly ever give one */
+        const fits = (w: string, c: number) => countOf(w, FIX) === c && c < w.length;
+        const counts = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).filter((c) =>
+            STATIONS.some((w) => fits(w, c)),
+        );
+        const c = pick(counts);
+        const word = pick(STATIONS.filter((w) => fits(w, c)));
+        return { word, smudged: word.split(FIX).join('#') };
     };
     const room4 = { fix: FIX, tests: [smudge(2, 4), smudge(1, 3), smudge(1, 3)] };
 

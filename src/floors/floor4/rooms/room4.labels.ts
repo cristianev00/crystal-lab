@@ -2,7 +2,7 @@
    test/floor4/devices.test.ts). The scene (room4.scene.ts) only animates these beats.
 
    The three labels hang on the shelves, smudged ('#' is an ink blot). A step's got is what repair() left in the
-   label and what it returned, written like `"DONGGUAN" 2` (strings.ts shown(), with '…' when the array lost its
+   label and what it returned, written like `"XINXIANG" 2` (strings.ts shown(), with '…' when the array lost its
    '\0'), or '—' when the program stopped. For each test the check ran, the cells that changed turn (a blot fades into
    the letter written there), then the label's tag shows the number repair() returned. */
 import type { CheckResult } from '../../../engine/contract.ts';
@@ -21,7 +21,7 @@ export interface LabelBeat {
     finale: boolean;
 }
 
-/* `"DONGGUAN" 2` → { text: 'DONGGUAN', count: 2 }; null for '—' */
+/* `"XINXIANG" 2` → { text: 'XINXIANG', count: 2 }; null for '—' */
 export function parseGot(got: string): { text: string; count: number } | null {
     const m = /^"(.*?)…?"\s+(-?\d+)$/s.exec(got.trim());
     if (!m) return null;

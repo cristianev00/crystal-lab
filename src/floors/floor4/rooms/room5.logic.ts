@@ -1,6 +1,7 @@
-/* Floor 4 · Room 5 ★★★  The platform. The last carriage waits with one light on, its destination sign blank. Felix's
-   ticket says where he was going, but it starts with the train number, K characters (2 or 3, per PC; the platform's
-   wall chart says how long a train number is). Concept: copy a string, then end it with '\0'.
+/* Floor 4 · Room 5 ★★★  The platform. The last carriage waits with one light on, its destination sign blank. An old
+   ticket left on the bench says where the carriage goes, but it starts with the train number, K characters (2 or 3,
+   per PC; the notice on the platform pillar says how long a train number is). (It is not Felix's ticket: his says
+   郑州 → 巩义南, data.ts HOME, and shows in the finale.) Concept: copy a string, then end it with '\0'.
    The starter starts at 0 and forgets the '\0'. Fix 2 things. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import type { Floor4Data } from '../data.ts';
@@ -43,7 +44,7 @@ export const room5: RoomLogic<Floor4Data> = {
             zh: {
                 title: '站台',
                 concept: "字符串 · 复制，再加 '\\0'",
-                story: '最后一节车厢亮着一盏灯，目的地牌是空的。长椅上的车票写着他要去的地方，前几个字符是车次。',
+                story: '最后一节车厢亮着一盏灯，目的地牌是空的。长椅上落着一张旧车票：前几个字符是车次，后面是车厢开往的地方。',
                 note: teacher
                     ? `本机：K = ${K}，站名从 src[${K}] 开始（老师可见）　·　抄完加 '\\0'`
                     : "车次占前 ? 个字符　·　? 写在站台的柱子上（在房间里找）　·　抄完加 '\\0'",
@@ -53,7 +54,7 @@ export const room5: RoomLogic<Floor4Data> = {
             en: {
                 title: 'The platform',
                 concept: "strings · copy, then add '\\0'",
-                story: 'The last carriage waits, one light on, its sign blank. The ticket on the bench says where he was going, after the train number.',
+                story: 'The last carriage waits, one light on, its sign blank. An old ticket on the bench says where it goes, after the train number.',
                 note: teacher
                     ? `this PC: K = ${K}, the station starts at src[${K}] (teacher only) · end with '\\0'`
                     : "the train number is the first ? characters · ? is on the platform pillar (find it in the room) · end with '\\0'",

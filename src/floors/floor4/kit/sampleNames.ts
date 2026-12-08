@@ -8,7 +8,7 @@
    announcement in room 5 ≈ -30, effects ≈ -21…-26 (the footsteps -33, soft), the finale's music ≈ -27.5, the rooms'
    music ≈ -32 (-40 while ducked; Floor 2's music plays at ≈ -29.5), the ambience bed ≈ -39.5. Three effects came out
    of the converter quieter than -18 because their peaks were limited (flapboard -24.4, footsteps -27.4, gate -20.1). */
-import { knownStations } from './stations.ts';
+import { recordedStations } from './stations.ts';
 
 export const SAMPLE = {
     /* room 1 */
@@ -41,8 +41,9 @@ export type SampleName = (typeof SAMPLE)[keyof typeof SAMPLE] | `station-${strin
 /* the voice saying a station name on room 1's board, e.g. station-YANAN */
 export const stationSample = (pinyin: string): `station-${string}` => `station-${pinyin.toUpperCase()}`;
 
-/* every name the floor can ask for */
-export const allSampleNames = (): string[] => [...Object.values(SAMPLE), ...knownStations().map(stationSample)].sort();
+/* every name the floor can ask for (the station voices: only the recorded names, kit/stations.ts RECORDED) */
+export const allSampleNames = (): string[] =>
+    [...Object.values(SAMPLE), ...recordedStations().map(stationSample)].sort();
 
 /* the gain each plays at (see the top of this file) */
 export const LEVEL: Record<string, number> = {

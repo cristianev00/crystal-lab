@@ -18,6 +18,7 @@
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Trip } from '../data.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -53,8 +54,9 @@ function glowTexture(): Three {
     return t;
 }
 
-/* the destination board: white enamel, black characters, like the boards hung on the side of old carriages */
-function boardTexture(to: string): Three {
+/* the destination board (水牌): white enamel, black characters, like the boards hung on the side of old carriages:
+   郑州 → 巩义南 large, the pinyin small under it; with no trip, just 末班车 → 家 */
+function boardTexture(trip: Trip | null): Three {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 96;
@@ -67,8 +69,16 @@ function boardTexture(to: string): Three {
     g.fillStyle = '#1c1c1a';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '700 46px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
-    g.fillText(`末班车 → ${to}`, 256, 50, 480);
+    const CJK = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+    if (!trip) {
+        g.font = `700 46px ${CJK}`;
+        g.fillText('末班车 → 家', 256, 50, 480);
+    } else {
+        g.font = `700 44px ${CJK}`;
+        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 256, 39, 480);
+        g.font = '700 21px "DIN Condensed","Arial Narrow",Arial,sans-serif';
+        g.fillText(`${trip.from.pinyin}  —  ${trip.to.pinyin}`, 256, 75, 470);
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -145,13 +155,13 @@ export function train({
     length = 16,
     width = 3.0,
     side = 1,
-    sign = '',
+    trip = null,
 }: {
     length?: number;
     width?: number;
     side?: 1 | -1;
     /* where the destination board says it goes */
-    sign?: string;
+    trip?: Trip | null;
 } = {}): Train {
     const group = new THREE.Group();
     group.name = 'last_train';
@@ -348,14 +358,15 @@ export function train({
     group.add(leaf);
     const leafAt = leaf.position.x;
 
-    /* the destination board, hung on the side between the middle windows */
+    /* the destination board, hung on the side under the middle windows (where the old green carriages carry it), in
+       the finale camera's view */
     const boardMat = new THREE.MeshBasicMaterial({
-        map: boardTexture(sign || '家'),
+        map: boardTexture(trip),
         color: new THREE.Color(0.85, 0.85, 0.82),
     });
     const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.32), boardMat);
     if (side < 0) board.rotation.y = Math.PI;
-    board.position.set(L * 0.5, 2.3, side * (hw + 0.02));
+    board.position.set(L * 0.5, 0.47, side * (hw + 0.02));
     group.add(board);
 
     /* the halos: one sprite for the headlamp, one for the pair of tail lamps */

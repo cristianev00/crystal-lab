@@ -1,6 +1,6 @@
 /* Floor 4 · Room 1 ★  The split-flap board. The board clacks a new station name over an old, longer one, and the old
    flaps after it still show. Concept: a string ends at '\0'. The starter writes the digit '0' instead. Fix 1 thing.
-   main writes the tape as a string literal ("ZHUHAING": the new name, then the old name's last flaps); the literal's
+   main writes the tape as a string literal ("WUHANANG": WUHAN over LUOYANG, the new name, then the old name's last flaps); the literal's
    own '\0' sits after the old flaps, at board[tape length], so the new name still needs its own stop at s[n]. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import type { Floor4Data } from '../data.ts';
@@ -37,7 +37,7 @@ export const room1: RoomLogic<Floor4Data> = {
             zh: {
                 title: '翻牌显示屏',
                 concept: "字符串 · 用 '\\0' 结尾",
-                story: '大厅里的翻牌屏咔嗒咔嗒地翻出一个新站名。新名字比旧的短，后面还露着旧站名的几块牌子。',
+                story: '郑州站的大厅里，翻牌屏咔嗒咔嗒地翻出一个新站名。新名字比旧的短，后面还露着旧站名的几块牌子。',
                 note: "'\\0' 是终点：printf 读到它就停　·　'0' 只是数字 0",
                 task: `新站名有 n 个字母（s[0] 到 s[n-1]）。在 s[n] 放上终点 '\\0'，后面的旧牌子就不显示了。`,
                 call: `屏上的一排牌子 → s，新站名有几个字母 → n（这里是 "${t.word}"，n = ${t.word.length}）`,
@@ -45,7 +45,7 @@ export const room1: RoomLogic<Floor4Data> = {
             en: {
                 title: 'The split-flap board',
                 concept: "strings · end with '\\0'",
-                story: 'The split-flap board in the hall clacks to a new station name. The new name is shorter, so old flaps still show after it.',
+                story: 'In the hall of Zhengzhou station, the split-flap board clacks to a new station name. The new name is shorter, so old flaps still show after it.',
                 note: "'\\0' is the stop: printf stops when it reads it · '0' is just the digit 0",
                 task: "The new name has n letters (s[0] to s[n-1]). Put the stop '\\0' at s[n], and the old flaps disappear.",
                 call: `the row of flaps → s, letters in the new name → n (here "${t.word}", n = ${t.word.length})`,
