@@ -1,0 +1,55 @@
+/* steps.ts  -  small pure helpers Floor 3's room checks share (no DOM, no three.js: the tests import them).
+
+   A room's check() runs the student's program once on each of the room's test rows and writes down one step per row:
+   the call line the student sees, what came back, whether it was right. It stops at the first wrong row, like the room
+   always did, so the steps are exactly the call lines of today's rooms, in order. */
+import type { Arg, Bilingual, CheckResult, CheckStep, Program, RunResult } from '../../engine/contract.ts';
+
+export const sum = (a: number[]): number => a.reduce((s, v) => s + v, 0);
+
+/* the call line: first_note({3,1,4}, 3) */
+export const callText = (name: string, arr: number[]): string => `${name}({${arr.join(',')}}, ${arr.length})`;
+
+/* what a function printed, line by line, without blank lines: "8\n 8\n\n6\n" -> ["8", "8", "6"] */
+export const lines = (text: string): string[] =>
+    String(text)
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+/* a result that keeps what the scene needs besides the engine's fields */
+export interface Floor3Result<S extends CheckStep = CheckStep> extends CheckResult {
+    steps: S[];
+    /* The program stopped with a C runtime error (an index off the end, a loop that never ends) on this row. The rooms
+       always showed that as PROBLEM IN YOUR CODE with the line marked, after playing the rows before it. check() cannot
+       throw it (nothing would be played), so the scene shows the row and then throws `error`: see stopIfErred(). */
+    stopped?: { arr: number[]; error: unknown };
+}
+
+export const verdict = <S extends CheckStep>(ok: boolean, steps: S[], message: Bilingual): Floor3Result<S> => ({
+    ok,
+    steps,
+    message,
+});
+
+export type Tried = { ok: true; r: RunResult } | { ok: false; error: unknown };
+
+/* one run of the program; a C runtime error (the interpreter's CError: it has zh and en) comes back as a value */
+export function attempt(program: Program, name: string, args: Arg[]): Tried {
+    try {
+        return { ok: true, r: program.run(name, args) };
+    } catch (e) {
+        const err = e as { zh?: unknown; en?: unknown } | null;
+        if (typeof err?.en === 'string' && typeof err?.zh === 'string') return { ok: false, error: e };
+        throw e;
+    }
+}
+
+/* the check ends here: the program stopped with a C error on `arr` */
+export function stoppedOn<S extends CheckStep>(steps: S[], arr: number[], error: unknown): Floor3Result<S> {
+    const err = error as { zh: string; en: string };
+    return { ok: false, steps, message: { zh: err.zh, en: err.en }, stopped: { arr, error } };
+}
+
+/* The step's output, only when there is some: the engine prints it before the call line. */
+export const printedBy = (r: RunResult): { output?: string } => (r.output ? { output: r.output } : {});

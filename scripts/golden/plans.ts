@@ -1,7 +1,14 @@
+import type { AnyRoom } from '../../src/engine/contract.ts';
+import { playable } from '../../src/engine/rooms.ts';
+import { contractRooms } from '../../src/floors/floor3/rooms/index.ts';
 import { roomData } from '../../src/levels/floor3/data.js';
+import type { Flavor, GoldenRoom } from './harness';
 
-/* The adapter to TODAY's code: where each floor's room modules are, in play order, and which wrong-but-plausible
+/* The adapter to the floors' code: where each floor's room modules are, in play order, and which wrong-but-plausible
    fixes to run through each room. After the architecture migration this is the one file that points at the new floors.
+   A room that is ported to the room contract is not imported from a file: `contract(file, ...)` hands out its playable
+   form, made by the engine's own adapter (src/engine/rooms.ts) for this PC's seed and the teacher flag, the way the game
+   makes it at the start. The harness plays it through the engine's real path.
 
    The near-misses come from two places: `legacy-near-miss` ones are the lists in test/floor2.test.js and
    test/floor3.test.js, `near-miss` ones were added here so that every "not yet" message of every room is reached at
@@ -36,6 +43,8 @@ export interface FloorPlan {
     seeds: number[] | null;
     instances(file: string): InstanceDef[];
     variants(file: string, instance: InstanceDef): VariantDef[];
+    /* a room that is already on the room contract, or null when `file` is still an old room module */
+    contract?(file: string, instance: InstanceDef, teacher: boolean): GoldenRoom | null;
 }
 
 /* a stable key from a description; operators are spelled out so "uses <" and "uses <=" stay different keys */
@@ -252,11 +261,24 @@ const hiddenOf = (file: string, seed: number): string | null => {
     }
 };
 
+/* The rooms that are on the room contract, by the name their file had (the record keeps those names), and how they
+   were recorded when they were room modules: rooms 1, 3, 4, 5 call the function with api.call and show its value; rooms
+   2 and 6 capture what it prints (see legacyOrder in harness.ts). */
+const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
+    'room1.js': { room: contractRooms[0] as AnyRoom, flavor: 'call' },
+};
+
 const floor3: FloorPlan = {
     number: 3,
     dir: '../../src/levels/floor3/',
     files: ['room1.js', 'room2.js', 'room3.js', 'room4.js', 'room5.js', 'room6.js'],
     seeds: FLOOR3_SEEDS,
+    contract: (file, instance, teacher) => {
+        const ported = FLOOR3_PORTED[file];
+        if (!ported) return null;
+        const room = playable(ported.room, roomData(instance.params.seed as number), teacher);
+        return Object.assign(room, { golden: { flavor: ported.flavor } });
+    },
     instances: () =>
         FLOOR3_SEEDS.map((seed) => ({
             key: String(seed),

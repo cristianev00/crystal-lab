@@ -10,6 +10,8 @@
    room 5  bell rows + SOUR (mirror, 2|3|4)    out_of_tune(...)       how many bells == SOUR
    bonus   the programme: one result per room  sing(song, n)          prints it backwards; then a character riddle */
 
+import { pcSeed } from '../../engine/flags.ts';
+
 export function rng(seed) {
     let s = (Math.abs(Math.floor(seed)) * 2654435761) % 2147483647 || 1;     /* spread nearby seeds apart */
     const next = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -17,16 +19,11 @@ export function rng(seed) {
     return next;
 }
 
-/* this PC's seed (kept, so a student sees the same numbers next time). A room's #seed=… in the URL overrides it (tests) */
+/* this PC's seed, kept under the save key escape3.seed so a student sees the same numbers next time. #seed=N in the URL
+   overrides it (tests, screenshots). The rule (and the fallback for a private window, where nothing can be saved) is the
+   engine's: src/engine/flags.ts pcSeed. The game itself asks it once at the start (manifest.data); this is the same call. */
 export function floorSeed() {
-    try {
-        const m = /seed=(\d+)/.exec(location.hash);
-        if (m) return Number(m[1]);
-        const key = 'escape3.seed';
-        let v = Number(localStorage.getItem(key));
-        if (!v) { v = 1 + Math.floor(Math.random() * 2e9); localStorage.setItem(key, String(v)); }
-        return v;
-    } catch { return 20261203; }
+    return pcSeed('escape3.');
 }
 
 const sum = (a) => a.reduce((s, v) => s + v, 0);

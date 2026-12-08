@@ -1,0 +1,8 @@
+/* logic.ts  -  Floor 3's rooms in play order, pure logic only (no three.js, no DOM): what the tests import.
+   The scenes that animate them are in rooms/roomN.scene.ts; rooms/index.ts puts the two together for the game. */
+import type { RoomLogic } from '../../engine/contract.ts';
+import type { Floor3Data } from './data.ts';
+import { room1 } from './rooms/room1.logic.ts';
+
+export const rooms: readonly RoomLogic<Floor3Data>[] = [room1];
+export { type Floor3Data, roomData } from './data.ts';
