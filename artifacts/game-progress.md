@@ -178,3 +178,17 @@ Budget headroom: worst 122 draw calls vs 300; all well within technical-art.md d
 - engine-core (Opus medium): src/engine/**, src/ui/**, entries, main.js/stage.js split, adapter for legacy rooms.
 - blender-pipeline (Opus medium): blender/**, scripts/assets/**, src/engine/assets/markers.ts; Floor 4 station kit + room 1.
 - e2e (Sonnet max): test/e2e/** playthroughs for Floors 1–3 against the built files.
+- Wave 2 merged: engine core (243a885, squashed): src/engine/**, src/ui/**, entries per floor, legacy adapter;
+  builds now carry only their own floor (F1 5.6→3.1 MB, F2 15.1→12.6 MB, F3 14.9→14.8 MB). Golden JSON identical;
+  F1/F2 shots re-recorded (random-stream shift from removed cross-floor imports; proven, frost/snow only).
+- Blender pipeline (f09f9ec): blender/lib (markers, bake, add_markers), blender/floor4 kit + room 1 (793 KB GLB,
+  18 markers), scripts/assets (build-floor, check), src/engine/assets/markers.ts, renders in artifacts/blender-floor4/.
+- State: typecheck ✓, lint ✓, pnpm test 10 files / 40 tests ✓, 3 builds ✓, shots 19/19 ✓.
+  assets:check needs `pnpm blender:floor4` first (reads blender/out/floor4/opt, not committed).
+- Decision kept: scares switch is NOT kept across the 6-hour reset (today's behaviour).
+- Open from engine agent: pcSeed() not yet used by Floor 3; look-hint timer starts before models load.
+
+## Wave 3 (started 2026-12-08)
+- floor4-room1 (Opus medium): game scene for Floor 4 room 1 on the new contract, build:floor4, lightmap materials.
+- floor3-port (Sonnet max): Floor 3 rooms onto the room contract (logic + scene), golden must stay identical.
+- e2e (Sonnet max, from wave 2) still running.
