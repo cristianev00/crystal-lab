@@ -17,6 +17,7 @@
     "test:floor2": "node test/floor2.test.js",
     "test:floor3": "node test/floor3.test.js",
     "test:editor": "node test/editor-enter.test.js",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
     "golden:record": "GOLDEN_MODE=record vitest run --project golden --reporter=verbose",
