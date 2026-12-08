@@ -1,13 +1,16 @@
-import { CError, compile } from '../../src/minic.js';
+import type { LegacyBuiltRoom } from '../../src/engine/contract.ts';
+import type { PlayableRoom } from '../../src/engine/rooms.ts';
+import { runProgram } from '../../src/engine/run.ts';
+import { CError } from '../../src/minic.js';
 import { plain } from './sink';
 import type { GoldenEvent, LegacyApi, LegacyRoom, Outcome, ProblemInfo, Verdict } from './types';
 
-/* Runs one student program through a room the way src/main.js `run()` does, but with a recording fake `api` and a
+/* Runs one student program through a room with the game's own pipeline, src/engine/run.ts `runProgram()` (compile,
+   warnings, "the function must exist", the student's own main, then room.run), but with a recording fake `api` and a
    stub room whose methods do nothing. Everything the room calls is written down in order.
 
-   THIS REPLICATES src/main.js `run()` (compile, warnings, "the function must exist", the student's own main, then
-   room.run). When the engine core is moved out of main.js (architecture step 1), point this at the engine's real runner
-   so the golden record keeps testing the code that ships. */
+   Until step 1 of the migration this file kept a copy of src/main.js `run()`; now it drives the engine's real runner,
+   so the golden record tests the code that ships. Only the page around it (the output window, the camera) is left out. */
 
 interface Program {
     warnings: { line: number; zh: string; en: string }[];
@@ -124,24 +127,19 @@ export async function play(
     let stage: ProblemInfo['at'] = 'compile';
     globalThis.__goldenSink = emit;
     try {
-        const program = compile(source) as Program;
-        for (const w of program.warnings) verdict.warnings.push({ line: w.line, zh: w.zh, en: w.en });
-        stage = 'function';
-        for (const name of ([] as string[]).concat(room.fn)) {
-            if (!program.has(name)) {
-                throw new CError(
-                    1,
-                    `student.c must contain the function ${name}(). Did you delete or rename it? Reset brings it back.`,
-                    `student.c 里必须有函数 ${name}()。是不是删掉或改了名字？点“重置”可以恢复。`,
-                );
-            }
-        }
-        stage = 'main';
-        if (room.fn !== 'main' && program.has('main')) {
-            verdict.mainPrinted = program.run('main', []).output;
-        }
-        stage = 'room';
-        await room.run(recordingApi(program, emit), stubRoom(emit, options.riddleOpen ?? false));
+        await runProgram(room as unknown as PlayableRoom, source, {
+            stage: (name) => {
+                stage = name;
+            },
+            warning: (w) => {
+                verdict.warnings.push({ line: w.line, zh: w.zh, en: w.en });
+            },
+            mainPrinted: (output) => {
+                verdict.mainPrinted = output;
+            },
+            prepareRoom: async () => stubRoom(emit, options.riddleOpen ?? false) as LegacyBuiltRoom,
+            api: (program) => recordingApi(program as Program, emit),
+        });
     } catch (e) {
         if (e instanceof CError) {
             verdict.problem = problemOf(e, stage);
