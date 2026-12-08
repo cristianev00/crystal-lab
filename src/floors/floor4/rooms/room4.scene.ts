@@ -301,7 +301,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
     }) as Room4Built;
 }
 
-async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): Promise<void> {
+async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {
     const r = built as Room4Built & { tags: Tag[]; rest(): void; slideBag(): Promise<void> };
     const st = r.station;
     if (!st) return;
@@ -310,7 +310,8 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
     await wait(0.3);
     const beats = labelBeats(result, r.data.room4.tests);
     for (const beat of beats) {
-        /* (once the engine has PlayContext.reveal: ctx.reveal(beat.row) here, as the label starts to change) */
+        /* its line in OUTPUT as the label starts to change */
+        ctx.reveal(beat.row);
         const label = r.labels[beat.row];
         const t = r.tags[beat.row];
         if (!label || !t) continue;

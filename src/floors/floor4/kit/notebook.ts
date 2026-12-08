@@ -124,6 +124,7 @@ export function withResult<B extends object>(
         markers: readonly string[];
         build(ctx: SceneContext, d: Floor4Data): B;
         play(result: CheckResult, built: B, ctx: PlayContext): Promise<void>;
+        verdictMessage?(result: CheckResult, built: B): Bilingual | undefined;
     },
 ): RoomScene<Floor4Data> {
     const data = new WeakMap<object, Floor4Data>();
@@ -139,5 +140,8 @@ export function withResult<B extends object>(
             const d = data.get(built as object);
             if (result.ok && d) jotRoom(room, d, true);
         },
+        verdictMessage: scene.verdictMessage
+            ? (result, built) => scene.verdictMessage?.(result, built as unknown as B)
+            : undefined,
     };
 }

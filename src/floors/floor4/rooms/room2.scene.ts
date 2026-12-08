@@ -212,7 +212,7 @@ interface Room2Play extends Room2Built {
     shutterUp(): Promise<void>;
 }
 
-async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): Promise<void> {
+async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {
     const r = built as Room2Play;
     const st = r.station;
     if (!st) return;
@@ -220,7 +220,9 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
     await r.shutterUp();
     const beats = ticketBeats(result, r.data.room2.tests);
     for (const beat of beats) {
-        /* (once the engine has PlayContext.reveal: ctx.reveal(beat.step) here, as the ticket prints) */
+        /* its line in OUTPUT as the ticket prints (all of them when solved: only the first ticket prints) */
+        if (beat.finale) for (let i = 0; i < result.steps.length; i++) ctx.reveal(i);
+        else ctx.reveal(beat.step);
         await r.print(beat.name, beat.fare, beats.length > 1 && beat.good && !beat.finale);
         await wait(0.25);
         if (beat.finale) {

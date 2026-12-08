@@ -123,7 +123,7 @@ export const room6: RoomLogic<Floor4Data> = {
         const typed = lastLine(m.r.output);
         const door = tryRun(p, 'same', [cstr(typed), cstr(W)]);
         const good = door.ok && door.r.value === 1 && typed === W;
-        steps.push({ call: 'main() → 闸门 gate', got: typed || '—', want: W, good, output: m.r.output });
+        steps.push({ call: 'main() → 闸门 gate', got: typed || '—', want: W, good, output: m.r.output || undefined });
         if (good)
             return result(true, steps, {
                 zh: `闸门认出了这个词：${W}。它慢慢打开，远处传来火车进站的声音。`,

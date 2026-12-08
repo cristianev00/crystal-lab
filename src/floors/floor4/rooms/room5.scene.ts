@@ -217,7 +217,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
     }) as Room5Built;
 }
 
-async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): Promise<void> {
+async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {
     const r = built as Room5Built & { lightCarriage(): Promise<void>; openCarDoor(): Promise<void> };
     const st = r.station;
     const board = r.board;
@@ -226,7 +226,9 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
     await board.idle();
     const count = board.row.cells.length;
     for (const beat of signBeats(result, r.data.room5.tests, count, board.row.atlas.chars)) {
-        /* (once the engine has PlayContext.reveal: ctx.reveal(beat.step) here, as the sign starts to turn) */
+        /* its line in OUTPUT as the sign starts to turn (all of them when solved: only the first ticket shows) */
+        if (beat.finale) for (let i = 0; i < result.steps.length; i++) ctx.reveal(i);
+        else ctx.reveal(beat.step);
         board.set('#'.repeat(count));
         await wait(0.2);
         if (beat.finale) {

@@ -21,7 +21,7 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
-import type { Floor4Data } from '../data.ts';
+import { type Floor4Data, LOCKOUT } from '../data.ts';
 import { padRow } from '../kit/board.ts';
 import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
 import { type Ending, endingLines, showEnding } from '../kit/ending.ts';
@@ -93,6 +93,8 @@ export interface Room6Built extends BuiltRoom {
 }
 
 interface Inner {
+    /* what the last run did to the gate, for the verdict (null: the check's own message) */
+    note: { zh: string; en: string } | null;
     finale(): Promise<void>;
     wrong(typed: string, flaps: boolean[]): Promise<void>;
     lock(which: 1 | 2): Promise<void>;
@@ -314,6 +316,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
 
     const W = d.room6.word;
     const inner: Inner = {
+        note: null,
         gate,
         async wrong(typed, flaps) {
             await board.spell(padRow(typed, 5, chars));
@@ -445,7 +448,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     }) as Room6Built;
 }
 
-async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): Promise<void> {
+async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {
     const r = built as Room6Built & { inner?: Inner };
     const st = r.station;
     const board = r.board;
@@ -454,9 +457,26 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
     await st.settle();
     await board.idle();
     const run = gateRun(result);
-    /* (once the engine has PlayContext.reveal: ctx.reveal(i) for each same() step as the flaps turn, and for the
-       last step as the gate answers) */
+    /* OUTPUT: the same() lines one after the other at once; the gate's own line (main → gate) as the gate answers */
+    const lastIdx = result.steps.length - 1;
+    const gateStep = lastIdx >= 0 && /^main\(\)/.test(result.steps[lastIdx]?.call ?? '') ? lastIdx : -1;
+    for (let i = 0; i < result.steps.length; i++) {
+        if (i === gateStep) continue;
+        ctx.reveal(i);
+        await wait(0.12);
+    }
+    const answer = () => {
+        if (gateStep >= 0) ctx.reveal(gateStep);
+    };
+    inner.note = null;
+    const leftBefore = lockLeft(inner.gate.state, Date.now());
     if (await inner.lockedRun()) {
+        answer();
+        if (run !== 'right')
+            inner.note = {
+                zh: `闸门还锁着（还要 ${leftBefore} 秒），这次不算。等卷帘门升起来，再看看密码本上的提示。`,
+                en: `The gate is still locked (${leftBefore} s), so this try does not count. When the shutter is up, read the hint on the codebook.`,
+            };
         if (run !== 'right') return;
         /* right while locked: the shutter lifts first */
         while (lockLeft(inner.gate.state, Date.now()) > 0) await wait(0.25);
@@ -466,10 +486,12 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
         const { state } = afterRun(inner.gate.state, run, Date.now());
         inner.gate.state = state;
         saveGate(state);
+        answer();
         await inner.finale();
         return;
     }
     if (run === 'notCounted') {
+        answer();
         const last = result.steps[result.steps.length - 1];
         if (last && /^main\(\)/.test(last.call) && last.got)
             await board.spell(padRow(last.got, 5, board.row.atlas.chars));
@@ -485,15 +507,28 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
     inner.gate.state = state;
     saveGate(state);
     const word = r.data.room6.word;
+    answer();
     await inner.wrong(
         typed,
         [...word].map((c, k) => typed[k] === c),
     );
-    if (lock) await inner.lock(lock);
+    if (lock) {
+        inner.note = {
+            zh: `连错 ${LOCKOUT.wrongInARow} 次：闸门锁 ${LOCKOUT.seconds} 秒。密码本上出现了提示 ${lock}。`,
+            en: `${LOCKOUT.wrongInARow} wrong in a row: the gate locks for ${LOCKOUT.seconds} s. Hint ${lock} is now on the codebook.`,
+        };
+        await inner.lock(lock);
+    }
 }
 
 export const room6Scene: RoomScene<Floor4Data> = {
     markers: ROOM6_MARKERS,
     build: (ctx, d) => build(ctx, d),
     play,
+    /* a run while the gate is locked, or the run that locks it, says so (after the check's own message) */
+    verdictMessage(result, built) {
+        const note = (built as Room6Built & { inner?: Inner }).inner?.note;
+        if (!note || result.ok) return undefined;
+        return { zh: `${result.message.zh} ${note.zh}`, en: `${result.message.en} ${note.en}` };
+    },
 };

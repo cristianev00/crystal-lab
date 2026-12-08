@@ -205,7 +205,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room3Built {
     }) as Room3Built;
 }
 
-async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): Promise<void> {
+async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Promise<void> {
     const r = built as Room3Built & { rest(): void };
     const st = r.station;
     if (!st) return;
@@ -214,7 +214,8 @@ async function play(result: CheckResult, built: BuiltRoom, _ctx: PlayContext): P
     await wait(0.3);
     const beats = timetableBeats(result, r.data.room3.tests, r.data.room3.code);
     for (const beat of beats) {
-        /* (once the engine has PlayContext.reveal: ctx.reveal(beat.row) here, as the row starts counting) */
+        /* its line in OUTPUT as the row starts counting */
+        ctx.reveal(beat.row);
         const row = r.rows[beat.row];
         if (!row) continue;
         for (const k of beat.cells) {
