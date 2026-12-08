@@ -12,7 +12,7 @@ Nothing under `src/` was changed; the three builds are byte-identical to builds 
 | `pnpm golden:record` | Captures the three floors **twice** (it fails if the two JSON texts differ), then writes `test/golden/floor1.json`, `floor2.json`, `floor3.json`. |
 | `pnpm golden:check` | Captures again and compares with the saved files. Exit 1 and the first 20 differences, as paths such as `$.rooms[room1.js].instances.default.verdicts[answer].events[6][1]`, on any change. |
 | `pnpm golden:shots` | Builds the three floors, serves them on `127.0.0.1`, and saves `test/golden/shots/floorN-roomM.png` (M is the room id; 1366x768, `#teacher`). About 1 minute. |
-| `pnpm golden:shots:check` | Takes the shots again and compares them with the saved ones (exit 1 if a room moved too many pixels; the new shot and a red diff image are kept in a temp folder that is printed). Options: `--floor=1,3`, `--no-build`, `--threshold=0.003`, `--tolerance=24`. |
+| `pnpm golden:shots:check` | Takes the shots again and compares them with the saved ones (exit 1 if a room moved too many pixels; the new shot and a red diff image are kept in a temp folder that is printed). Options: `--floor=1,3`, `--no-build`, `--threshold=0.003`, `--tolerance=24`, `--shift-limit=0.25`. |
 | `pnpm golden:coverage` | Runs the golden check with V8 coverage and lists what no recorded program reaches inside each room's `run()`. Exit 1 if a whole statement is never reached. Used to choose the near-misses; rerun it when the lists change. |
 | `pnpm typecheck` / `pnpm lint` | `tsc --noEmit` and `biome check`. |
 | `pnpm test:minic`, `test:floor1`, `test:floor2`, `test:floor3`, `test:editor` | The old runners, directly with `node`, unchanged. |
@@ -93,7 +93,14 @@ canonical JSON (sorted keys, short arrays inline), so a change shows as a few li
   `shots.ts` switches the flicker off through the QA hook `__THREE_GAME_TEST_HOOKS__.stage()`, waits for the hint to be
   gone, pins `Math.random` with a fixed generator, pins Floor 3 with `#seed=1`, and pins the Floor 2 cuckoo number to 4.
   Without that, Floor 3 rooms 2 and 3 differed by 2-4% of the pixels between runs; with it, repeated runs differ by at
-  most 0.07% (pixels that moved by more than 24/255).
+  most 0.09% of the pixels (those that moved by more than 24/255) and by at most 0.12/255 in average brightness.
+- What the screenshot check can see (`png-compare.ts`): a room matches if at most 0.3% of its pixels moved by more than
+  24/255 **and** the average colour channel of the whole picture moved by at most 0.25/255. The second test exists
+  because a room that is a little lighter or darker everywhere hardly moves any single pixel (grain and flicker cancel
+  out in a signed average, a real exposure change does not). Measured on a copy of the code: lowering
+  `MOOD.exposure` in `stage.js` from 0.8 to 0.72 (10% darker) gives an average shift of -0.4 to -0.5 and fails every
+  Floor 3 room; a missing prop or a moved camera fails the pixel test. A change smaller than about 5% brightness, or a
+  detail smaller than about 0.3% of the screen (3,000 pixels), is not seen: the JSON is what guards those.
 
 ## Limits of this record
 

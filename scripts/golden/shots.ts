@@ -15,6 +15,7 @@ import type { FloorRecord } from './types';
    Options: --floor=1,3 (only these floors)  --no-build (use dist, dist-floor2, dist-floor3 as they are)
             --threshold=0.003 (check: the largest share of different pixels that still counts as a match)
             --tolerance=24 (check: how far a colour channel may move, out of 255, before a pixel counts as different)
+            --shift-limit=0.25 (check: how far the average colour channel of the whole picture may move, out of 255)
 
    It uses the Chrome that is installed on this machine (no browser is downloaded) and serves each build from a tiny
    static server on 127.0.0.1. The room ids come from the golden JSON (test/golden/floorN.json), so record that first. */
@@ -30,6 +31,8 @@ const SETTLE_MS = 2500;
 const DEFAULT_THRESHOLD = 0.003;
 /** Out of 255. Antialiasing and film grain move a pixel a little; a changed light or a moved prop moves it a lot. */
 const DEFAULT_TOLERANCE = 24;
+/** Out of 255, for the whole picture. A room that is a little lighter or darker everywhere changes no single pixel by much. */
+const DEFAULT_SHIFT_LIMIT = 0.25;
 /** Floor 2, room 6: the cuckoo number is random per PC; the shots pin it (the golden JSON covers 3, 4 and 5). */
 const CUCKOO_EVERY = '4';
 
@@ -73,6 +76,7 @@ interface Options {
     floors: number[];
     threshold: number;
     tolerance: number;
+    shiftLimit: number;
 }
 
 function parseArgs(args: string[]): Options {
@@ -82,6 +86,7 @@ function parseArgs(args: string[]): Options {
         floors: [1, 2, 3],
         threshold: DEFAULT_THRESHOLD,
         tolerance: DEFAULT_TOLERANCE,
+        shiftLimit: DEFAULT_SHIFT_LIMIT,
     };
     for (const arg of args) {
         if (arg === '--check') options.check = true;
@@ -89,6 +94,7 @@ function parseArgs(args: string[]): Options {
         else if (arg.startsWith('--floor=')) options.floors = arg.slice(8).split(',').map(Number);
         else if (arg.startsWith('--threshold=')) options.threshold = Number(arg.slice(12));
         else if (arg.startsWith('--tolerance=')) options.tolerance = Number(arg.slice(12));
+        else if (arg.startsWith('--shift-limit=')) options.shiftLimit = Number(arg.slice(14));
         else throw new Error(`Unknown option ${arg}. See the comment at the top of scripts/golden/shots.ts.`);
     }
     if (options.floors.some((n) => !FLOORS.some((f) => f.number === n))) throw new Error('--floor takes 1, 2 and 3.');
@@ -207,24 +213,26 @@ async function shootFloor(
                 result = { name, status: 'missing', detail: 'no saved shot (run pnpm golden:shots)' };
             } else {
                 const d = comparePng(fs.readFileSync(file), png, options.tolerance);
-                const percent = `${(d.ratio * 100).toFixed(2)}% of pixels differ (largest change ${d.maxChannelChange}/255)`;
+                const measured = `${(d.ratio * 100).toFixed(2)}% of pixels differ (largest change ${d.maxChannelChange}/255), average shift ${d.meanShift.toFixed(2)}/255`;
+                const over = [
+                    d.ratio > options.threshold ? `over the ${(options.threshold * 100).toFixed(2)}% pixel limit` : '',
+                    Math.abs(d.meanShift) > options.shiftLimit
+                        ? `over the ${options.shiftLimit}/255 average shift limit`
+                        : '',
+                ].filter(Boolean);
                 if (!d.sameSize) {
                     result = {
                         name,
                         status: 'different',
                         detail: `size is ${d.width}x${d.height}, not ${VIEWPORT.width}x${VIEWPORT.height}`,
                     };
-                } else if (d.ratio <= options.threshold) {
-                    result = { name, status: 'match', detail: percent };
+                } else if (over.length === 0) {
+                    result = { name, status: 'match', detail: measured };
                 } else {
                     fs.writeFileSync(path.join(scratch, name), png);
                     if (d.diffImage)
                         fs.writeFileSync(path.join(scratch, name.replace('.png', '.diff.png')), d.diffImage);
-                    result = {
-                        name,
-                        status: 'different',
-                        detail: `${percent}, over the ${(options.threshold * 100).toFixed(2)}% limit`,
-                    };
+                    result = { name, status: 'different', detail: `${measured}, ${over.join(' and ')}` };
                 }
             }
             results.push(result);
@@ -275,7 +283,7 @@ async function main(): Promise<number> {
         return 0;
     }
     console.log(
-        `${results.length - bad.length} of ${results.length} screenshots match the saved ones (${(options.threshold * 100).toFixed(2)}% limit).`,
+        `${results.length - bad.length} of ${results.length} screenshots match the saved ones (limits: ${(options.threshold * 100).toFixed(2)}% of pixels, ${options.shiftLimit}/255 average shift).`,
     );
     if (bad.length > 0) {
         console.log(`Different: ${bad.map((r) => r.name).join(', ')}`);

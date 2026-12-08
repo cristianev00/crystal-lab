@@ -105,6 +105,21 @@ describe('png compare', () => {
         expect(d.diffImage).not.toBeNull();
     });
 
+    it('reports the average shift of a picture that got lighter everywhere, though no pixel moved far', () => {
+        const d = comparePng(base, solid(40, 25, [110, 110, 110]));
+        expect(d.differing).toBe(0);
+        expect(d.meanShift).toBeCloseTo(10, 10);
+        expect(comparePng(base, solid(40, 25, [90, 90, 90])).meanShift).toBeCloseTo(-10, 10);
+    });
+
+    it('lets changes that go up and down cancel in the average shift', () => {
+        const png = new PNG({ width: 40, height: 25 });
+        for (let i = 0; i < 40 * 25; i++) png.data.set(i % 2 === 0 ? [120, 120, 120, 255] : [80, 80, 80, 255], i * 4);
+        const d = comparePng(base, PNG.sync.write(png));
+        expect(d.differing).toBe(0);
+        expect(d.meanShift).toBeCloseTo(0, 10);
+    });
+
     it('reports a different size as a complete difference', () => {
         const d = comparePng(base, solid(41, 25, [100, 100, 100]));
         expect(d).toMatchObject({ sameSize: false, ratio: 1, diffImage: null });
