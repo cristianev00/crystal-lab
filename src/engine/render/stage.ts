@@ -149,6 +149,7 @@ export class Stage {
     declare vignette: Three;
     declare lowQuality: boolean;
     declare lowStep: number;
+    declare lowWatch: { frames: number; time: number; wait: number };
     declare nextFlicker: number;
     declare dust: Three;
     declare stepPhase?: number;
@@ -231,11 +232,13 @@ export class Stage {
         /* On a slow PC, drop shadows, glow and resolution once, after watching a few seconds. */
         this.lowQuality = false;
         this.lowStep = 0;
+        this.lowWatch = { frames: 0, time: 0, wait: 1.5 };
         this.nextFlicker = 6;
         this.dust = makeDust();
         this.scene.add(this.dust);
         const watch = { frames: 0, time: 0 };
-        const step = { frames: 0, time: 0, wait: 1.5 }; /* the low tier's own watch (the switch itself recompiles) */
+        /* the low tier's own watch; it waits out the switch itself and every room change (both compile shaders) */
+        const step = this.lowWatch;
         renderer.setAnimationLoop(() => {
             const raw = this.clock.getDelta();
             const dt = Math.min(raw, 0.05);
@@ -429,6 +432,7 @@ export class Stage {
             this.renderer.toneMappingExposure = own.exposureAtOnce ? this.exposure : MOOD.exposure;
         }
         this.sway = 1;
+        if (this.lowWatch) Object.assign(this.lowWatch, { frames: 0, time: 0, wait: 2 }); /* a new room compiles */
         for (const fn of room.frames || []) this.updaters.add(fn);
     }
 
