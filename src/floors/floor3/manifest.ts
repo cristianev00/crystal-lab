@@ -2,7 +2,7 @@
    All six rooms are on the room contract (src/floors/floor3/rooms: each room's logic and its scene), with this PC's numbers
    from `data` (floor3/data.js, one seed per PC). The helper modules the scenes use (hall, music, ghost, scare, assets) are
    still src/levels/floor3/*.js. */
-import type { AnyRoom, FloorManifest, LegacyRoom } from '../../engine/contract.ts';
+import type { FloorManifest } from '../../engine/contract.ts';
 import { loadAssets } from '../../levels/floor3/assets.js';
 import { loadFurniture } from '../../three/furniture.js';
 import { type Floor3Data, roomData } from './data.ts';
@@ -23,5 +23,5 @@ export const floor3: FloorManifest<Floor3Data> = {
     prepare: [loadFurniture, loadAssets],
     /* this PC's numbers: the engine asks pcSeed('escape3.') once at the start (#seed=N, else the saved seed, else a new one) */
     data: (seed) => roomData(seed),
-    rooms: [...contractRooms] as unknown as (AnyRoom | LegacyRoom)[],
+    rooms: contractRooms,
 };
