@@ -19,6 +19,9 @@ async function loadRoom(plan: FloorPlan, file: string, instance: InstanceDef, te
     localStorage.clear();
     for (const [key, value] of Object.entries(instance.storage)) localStorage.setItem(key, value);
     window.location.hash = instance.hash(teacher);
+    /* a room on the room contract has no module to import: the engine's adapter makes it (see plans.ts) */
+    const ported = plan.contract?.(file, instance, teacher);
+    if (ported) return ported as unknown as LegacyRoom;
     const tag = `${plan.number}-${instance.key}-${teacher ? 'teacher' : 'student'}`;
     const mod = (await import(/* @vite-ignore */ `${plan.dir}${file}?golden=${tag}`)) as { default: LegacyRoom };
     return mod.default;
@@ -112,7 +115,7 @@ async function floorMeta(plan: FloorPlan): Promise<FloorRecord['floor']> {
             done: { zh: string; en: string };
             prepare?: unknown;
         };
-        LEVELS: { id: number }[];
+        LEVELS: { id?: number; logic?: { id: number } }[];
     };
     vi.unstubAllEnvs();
     const { FLOOR, LEVELS } = mod;
@@ -122,7 +125,7 @@ async function floorMeta(plan: FloorPlan): Promise<FloorRecord['floor']> {
         title: FLOOR.title,
         done: FLOOR.done,
         hasPrepare: typeof FLOOR.prepare === 'function',
-        order: LEVELS.map((l) => l.id),
+        order: LEVELS.map((l) => (l.id ?? l.logic?.id) as number),
     };
 }
 

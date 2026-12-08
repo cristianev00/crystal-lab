@@ -29,8 +29,8 @@ export interface PipelineHooks {
     prepareRoom(): Promise<LegacyBuiltRoom>;
     /* the api handed to the room's run(api, room) */
     api(program: CompiledProgram): LegacyApi;
-    /* for ported rooms: what their scene's play() gets */
-    playContext?(): PlayContext;
+    /* for ported rooms: what their scene's play() gets (the engine adds reveal and revealOutput) */
+    playContext?(): Omit<PlayContext, 'reveal' | 'revealOutput'>;
 }
 
 export async function runProgram(level: PlayableRoom, source: string, hooks: PipelineHooks): Promise<void> {
@@ -59,7 +59,11 @@ export async function runProgram(level: PlayableRoom, source: string, hooks: Pip
     else await level.run(api, room);
 }
 
-/* a ported room: the one check, then the scene animates its steps, then the verdict */
+/* A ported room: the one check, then the scene animates its steps, then the verdict.
+   The OUTPUT window is filled while the scene plays: the scene calls ctx.reveal(i) where its room shows the result of
+   test i (ctx.revealOutput(i) first, for a room whose function printed before the animation), so lines appear one by one
+   as the room shows them. A step the scene never reveals is printed when play() has ended. After that: the C error the
+   check stopped on (the page shows PROBLEM IN YOUR CODE), else the verdict, whose text the scene may supply. */
 async function playContract(
     contract: NonNullable<PlayableRoom['contract']>,
     program: Program,
@@ -69,14 +73,33 @@ async function playContract(
 ): Promise<CheckResult> {
     const { logic, scene } = contract.room;
     const result = logic.check(program, contract.data);
-    for (const s of result.steps) {
-        if (s.output) api.printed(s.output);
-        api.line(s.call, s.got, s.good, s.note);
+    const outputDone = new Set<number>();
+    const lineDone = new Set<number>();
+    const revealOutput = (i: number): void => {
+        const step = result.steps[i];
+        if (!step || outputDone.has(i)) return;
+        outputDone.add(i);
+        if (step.output !== undefined) api.printed(step.output);
+    };
+    const reveal = (i: number): void => {
+        const step = result.steps[i];
+        if (!step || lineDone.has(i)) return;
+        revealOutput(i);
+        lineDone.add(i);
+        api.line(step.call, step.got, step.good, step.note);
+    };
+    const base = hooks.playContext?.() ?? { stage: null, teacher: contract.teacher, sound: api.sound };
+    try {
+        await scene.play(result, room, { ...base, reveal, revealOutput });
+    } finally {
+        result.steps.forEach((_, i) => {
+            reveal(i);
+        });
     }
-    const ctx = hooks.playContext?.() ?? { stage: null, teacher: contract.teacher, sound: api.sound };
-    await scene.play(result, room, ctx);
-    if (result.ok) api.solved(result.message);
-    else api.notYet(result.message);
+    if (result.error !== undefined) throw result.error;
+    const message = scene.verdictMessage?.(result, room) ?? result.message;
+    if (result.ok) api.solved(message);
+    else api.notYet(message);
     return result;
 }
 

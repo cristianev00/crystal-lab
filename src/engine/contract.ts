@@ -42,11 +42,15 @@ export interface Program {
     run(name: string, args: Arg[]): RunResult;
 }
 
+/* One test the program was run on. The engine prints a step in the OUTPUT window when the scene reveals it (see
+   PlayContext.reveal): first what the function printed, then the call line `call → got ✓/✗`. */
 export interface CheckStep {
     call: string;
     got: string;
     want?: string;
     good: boolean;
+    /* What the function printed. Leave the key out and nothing is printed; an empty string is printed as the "nothing
+       printed" note (a room that always shows what its function printed sets it for every step). */
     output?: string;
     note?: Bilingual;
 }
@@ -55,6 +59,10 @@ export interface CheckResult {
     ok: boolean;
     steps: CheckStep[];
     message: Bilingual; // the exact NOT YET / SOLVED text
+    /* The program stopped with a C runtime error (an index off the end, a loop that never ends, a missing function)
+       after the steps above. The scene plays those steps; then the engine prints any it did not reveal and throws this
+       error, so the page shows PROBLEM IN YOUR CODE and marks the line. `message` is not shown in that case. */
+    error?: unknown;
 }
 
 export interface NearMiss<D> {
@@ -88,6 +96,14 @@ export interface SceneContext {
 
 export interface PlayContext extends SceneContext {
     sound(name: string, options?: SoundOptions): void;
+    /* Put step i in the OUTPUT window now: what its function printed (if the step has `output` and it is not out yet),
+       then its call line. A scene calls this at the moment its room would show the result of that test, so the window
+       fills line by line while the room animates. Each step is printed once; the steps a scene never reveals are
+       printed in order when play() has ended. */
+    reveal(i: number): void;
+    /* Only what step i's function printed, now: for a room whose function printed before the test was animated.
+       reveal(i) then prints just the call line. */
+    revealOutput(i: number): void;
 }
 
 /* what a scene's build() returns: today's built room object (group, camera, look, focus, pickables, frames ...) */
@@ -96,7 +112,12 @@ export type BuiltRoom = LegacyBuiltRoom;
 export interface RoomScene<D> {
     markers: readonly string[];
     build(ctx: SceneContext, d: D): BuiltRoom;
+    /* animate the steps, revealing each one's lines where the room shows its result; the engine shows the verdict */
     play(result: CheckResult, room: BuiltRoom, ctx: PlayContext): Promise<void>;
+    /* Optional. The text of the verdict, asked for once play() has ended (and the error, if any, is thrown): return
+       undefined to show result.message. For the one room whose message depends on the state of its scene (the bonus
+       room: is the riddle solved yet?). Pure: it must not change the result. */
+    verdictMessage?(result: CheckResult, room: BuiltRoom): Bilingual | undefined;
 }
 
 /* a ported room: its logic and its scene, plus the room-level fields the page shows */
