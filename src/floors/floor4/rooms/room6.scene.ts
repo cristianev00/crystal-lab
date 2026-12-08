@@ -15,7 +15,6 @@
    (kit/ending.ts).
    Fright: in the dark the station clock ticks backwards once, 23:59 → 23:58. */
 import { gsap } from 'gsap';
-import * as THREE from 'three';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
@@ -24,14 +23,14 @@ import type { Stage } from '../../../engine/render/stage.ts';
 import { type Floor4Data, LOCKOUT } from '../data.ts';
 import { padRow } from '../kit/board.ts';
 import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
-import { type Ending, endingLines, showEnding } from '../kit/ending.ts';
+import { type Ending, endingLines, type SkipControl, showEnding, skipControl } from '../kit/ending.ts';
 import { felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { afterRun, GATE_HINTS, type GateState, gateRun, loadGate, lockLeft, saveGate } from '../kit/gate.ts';
 import { isFound, jot, markFound, resultsLine, solvedRooms } from '../kit/notebook.ts';
 import * as sfx from '../kit/sound.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
-import { train } from '../kit/train.ts';
+import { train, tunnelMouth } from '../kit/train.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -59,6 +58,22 @@ const LOOK = {
     bulb: 2.4,
     frightAfter: 40,
 };
+
+/* the finale's camera: the clock over the gate, the passage, out onto the platform, close on Felix, after him to the
+   door, the gate's screen, and along the track as the train leaves */
+const SHOTS = {
+    clock: { camera: { x: 0.3, y: 1.55, z: 0.9 }, look: { x: 1.9, y: 2.3, z: -6 }, fov: 50 },
+    passage: { camera: { x: 1.1, y: 1.6, z: -8.9 }, look: { x: 1.6, y: 1.4, z: -13 }, fov: 50 },
+    platform: { camera: { x: 2.9, y: 1.55, z: -10.45 }, look: { x: 9, y: 1.1, z: -14.2 }, fov: 52 },
+    felix: { camera: { x: 2.5, y: 1.45, z: -10.6 }, look: { x: 0.6, y: 1.05, z: -12.6 }, fov: 44 },
+    board: { camera: { x: 2.6, y: 1.5, z: -10.5 }, look: { x: -0.6, y: 1.1, z: -13.1 }, fov: 48 },
+    gate: { camera: { x: -0.15, y: 1.45, z: -4.45 }, look: { x: -0.15, y: 1.42, z: -5.6 }, fov: 40 },
+    leave: { camera: { x: 4.2, y: 1.6, z: -10.4 }, look: { x: -2.5, y: 1.1, z: -14.2 }, fov: 56 },
+};
+/* how far to his left (−x) the door stops from where Felix waits: he walks to it */
+const DOOR_ASIDE = 2.0;
+/* the platform's far (left) end wall, where the tunnel mouth goes (blender/floor4/room6.py, passage(): px0) */
+const PLATFORM = { leftEnd: -9.0 };
 
 /* each letter of the finale with the sound of the room it came from */
 const ROOM_SOUND: (() => void)[] = [
@@ -246,21 +261,20 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         }
     });
 
-    /* the finale's train, Felix (his own figure: the station's one fades when looked at) and his ticket */
+    /* the finale's train, Felix (his own figure: the station's one fades when looked at) with his ticket, and the
+       tunnel mouth at the platform's far end the train leaves into */
     const p0 = room.markers.require('path', 'train0').position;
     const p1 = room.markers.require('path', 'train1').position;
     const fm = room.markers.get('character', 'felix') ?? null;
-    const last = train({ side: 1 });
+    const home = d.room5.tests[0]?.want ?? '';
+    const last = train({ side: 1, sign: home });
     room.group.add(last.group);
-    const boy = felix(fm);
+    room.group.add(tunnelMouth({ x: PLATFORM.leftEnd + 0.06, z: p1.z - 0.1, width: 3.7, top: 3.6, facing: 1 }));
+    const boy = felix(fm, { ticket: home });
     room.group.add(boy.group);
-    const ticket = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.14, 0.07),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.9, 0.78), transparent: true, opacity: 0 }),
-    );
-    ticket.position.set(0.17, 1.02, 0.16);
-    boy.group.add(ticket);
+    const boyAt = { x: boy.group.position.x, z: boy.group.position.z, yaw: boy.group.rotation.y };
     let ending: Ending | null = null;
+    let skip: SkipControl | null = null;
 
     /* the fright: the lights go out, the clock ticks back a minute in the dark, the lights come back */
     st.fright.set(async () => {
@@ -283,11 +297,11 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     st.onStop(() => {
         board.stop();
         ending?.remove();
+        skip?.remove();
         gsap.killTweensOf(swing);
         gsap.killTweensOf(shutter.position);
-        gsap.killTweensOf(ticket.material);
-        gsap.killTweensOf(boy.group.position);
-        gsap.killTweensOf(boy.group.rotation);
+        boy.still();
+        last.gone();
     });
 
     /* the camera by hand (the finale), like a door shot */
@@ -356,66 +370,121 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             return true;
         },
         async finale() {
+            /* about 22 s from Run to the ending card (story doc: "about 25 s"); the teacher can skip to the card */
+            skip = skipControl();
+            const sk = skip;
+            const SKIPPED = Symbol('skipped');
+            /* every beat waits through this, so a skip stops the sequence where it is */
+            const at = async <T>(p: Promise<T> | T): Promise<T> => {
+                const r = await Promise.race([Promise.resolve(p), sk.asked.then(() => SKIPPED)]);
+                if (sk.used) throw SKIPPED;
+                return r as T;
+            };
+            const pause = (seconds: number) => at(wait(seconds));
+            const cut = (
+                cam: { x: number; y: number; z: number },
+                look: { x: number; y: number; z: number },
+                fov: number,
+            ) => {
+                gsap.killTweensOf(s.rest);
+                gsap.killTweensOf(s.look);
+                gsap.killTweensOf(s.camera);
+                Object.assign(s.rest, cam);
+                s.look.set(look.x, look.y, look.z);
+                s.camera.fov = fov;
+                s.camera.updateProjectionMatrix();
+            };
+            const midnight = () => {
+                clock.set(0, 0);
+                for (const lamp of st.tubes) st.lights.set(lamp, 1.15);
+            };
+            const gateShot = () => cut(SHOTS.gate.camera, SHOTS.gate.look, SHOTS.gate.fov);
             st.lights.calm(9999);
-            /* 1. the flaps spell the word, each letter with its room's sound */
-            board.set('     ');
-            for (let k = 0; k < 5; k++) {
-                ROOM_SOUND[k]?.();
-                await board.spell(padRow(W.slice(0, k + 1), 5, chars), { volume: 0.6 });
-                await wait(0.55);
+            try {
+                /* 1. the flaps spell the word, each letter with its room's sound */
+                board.set('     ');
+                for (let k = 0; k < 5; k++) {
+                    ROOM_SOUND[k]?.();
+                    await at(board.spell(padRow(W.slice(0, k + 1), 5, chars), { volume: 0.6, maxFlips: 2 }));
+                    await pause(0.06);
+                }
+                await pause(0.3);
+                /* 2. the clock clicks to 00:00 (the bell, the view jolts); every tube comes on steady */
+                take();
+                await at(move(SHOTS.clock.camera, SHOTS.clock.look, SHOTS.clock.fov, 1.1));
+                sound('tickReal', { volume: 0.9 });
+                midnight();
+                sound('towerBell', { volume: 0.35, rate: 0.9, delay: 0.15 });
+                s.trauma = 0.55;
+                await pause(0.55);
+                /* the gate opens; far off, the train is coming */
+                sound('latch', { volume: 0.7 });
+                sound('creak', { volume: 0.6, delay: 0.2 });
+                gsap.to(swing, { k: 1, duration: 1.3, ease: 'power2.inOut', onUpdate: applySwing });
+                sfx.rumble({ volume: 1, seconds: 6 });
+                sfx.brakes({ volume: 0.8, delay: 3 });
+                const stopX = boyAt.x - DOOR_ASIDE - last.doorX;
+                const arriving = last.arrive({ x: p0.x + 8, z: p1.z }, { x: stopX, z: p1.z }, 5.0);
+                await pause(0.2);
+                /* 3. through the gate, out onto the platform: the headlamp in the dark on the right */
+                s.walking = 1;
+                await at(move(SHOTS.passage.camera, SHOTS.passage.look, SHOTS.passage.fov, 2.0, 'power1.inOut'));
+                boy.show(9999);
+                await at(move(SHOTS.platform.camera, SHOTS.platform.look, SHOTS.platform.fov, 1.2, 'power1.out'));
+                s.walking = 0;
+                await at(move(SHOTS.platform.camera, SHOTS.felix.look, SHOTS.platform.fov, 1.6, 'sine.inOut'));
+                await at(arriving);
+                sfx.hiss({ volume: 1 });
+                await at(last.openDoor(0.8));
+                /* 4. Felix turns round, holds up his ticket, thanks you */
+                const closer = move(SHOTS.felix.camera, SHOTS.felix.look, SHOTS.felix.fov, 1.4, 'sine.inOut');
+                const cam = SHOTS.felix.camera;
+                await at(boy.turnTo(Math.atan2(cam.x - boyAt.x, cam.z - boyAt.z), 0.8));
+                await at(boy.holdTicket(true, 0.5));
+                await at(closer);
+                subtitle({ zh: '谢谢你，我可以回家了。', en: 'Thank you. I can go home now.' }, { hold: 2.6 });
+                sound('whisper', { volume: 0.3, rate: 0.9 });
+                await pause(2.0);
+                /* he walks to the door with his ticket and gets on */
+                const door = { x: boyAt.x - DOOR_ASIDE, z: p1.z + last.halfWidth };
+                const follow = move(SHOTS.board.camera, SHOTS.board.look, SHOTS.board.fov, 2.2, 'sine.inOut');
+                await at(boy.walkTo(door.x, door.z + 0.42, 1.1));
+                await at(boy.walkTo(door.x, door.z - 0.25, 0.9));
+                boy.hide(true);
+                await at(follow);
+                sfx.hiss({ volume: 0.7 });
+                await at(last.closeDoor(0.6));
+                /* 5. at the gate the board finishes his name */
+                gateShot();
+                await at(board.spell(padRow('FELIX', 5, chars), { volume: 0.6, maxFlips: 3 }));
+                await pause(0.45);
+                /* 6. the train pulls out into the tunnel, its tail lamps going away in the dark; the ending */
+                cut(SHOTS.leave.camera, SHOTS.leave.look, SHOTS.leave.fov);
+                sfx.rumble({ volume: 0.9, seconds: 5, out: true });
+                const going = last.leave(30, 4.2);
+                gsap.to(s.look, { x: SHOTS.leave.look.x - 2.5, duration: 4.2, ease: 'sine.inOut' });
+                await pause(1.8);
+                sk.remove();
+                ending = showEnding(endingLines(d), { gap: 1.1 });
+                await at(going);
+            } catch (e) {
+                if (e !== SKIPPED) throw e;
+                /* skipped: everything at its end at once, the view on the gate with FELIX on the screen */
+                boy.still();
+                boy.hide(true);
+                last.gone();
+                gsap.killTweensOf(swing);
+                swing.k = 1;
+                applySwing();
+                midnight();
+                s.walking = 0;
+                take();
+                gateShot();
+                board.spell(padRow('FELIX', 5, chars), { volume: 0.3, maxFlips: 2 });
+                if (!ending) ending = showEnding(endingLines(d), { gap: 0.5 });
+            } finally {
+                sk.remove();
             }
-            await wait(0.6);
-            /* 2. the clock clicks to 00:00; every tube comes on steady */
-            take();
-            await move({ x: 0.3, y: 1.55, z: 0.9 }, { x: 1.9, y: 2.3, z: -6 }, 50, 1.6);
-            await wait(0.4);
-            sound('tickReal', { volume: 0.9 });
-            clock.set(0, 0);
-            sound('towerBell', { volume: 0.35, rate: 0.9, delay: 0.3 });
-            for (const lamp of st.tubes) st.lights.set(lamp, 1.15);
-            await wait(1.4);
-            /* the gate opens */
-            sound('latch', { volume: 0.7 });
-            sound('creak', { volume: 0.6, delay: 0.2 });
-            await gsap.to(swing, { k: 1, duration: 1.8, ease: 'power2.inOut', onUpdate: applySwing });
-            /* 3. through the gate to the platform; the train comes in */
-            s.walking = 1;
-            await move({ x: 0.9, y: 1.6, z: -5.6 }, { x: 1.2, y: 1.35, z: -12 }, 48, 2.2, 'power1.inOut');
-            await move({ x: 0.5, y: 1.6, z: -8.6 }, { x: 2.2, y: 1.05, z: -13.6 }, 50, 2.4, 'power1.out');
-            s.walking = 0;
-            boy.show(9999);
-            const stopX = (fm?.position.x ?? p1.x) - last.doorX;
-            sfx.rumble({ volume: 1, seconds: 6 });
-            sfx.brakes({ volume: 0.8, delay: 3.6 });
-            await last.arrive(p0, { x: stopX, y: p1.y, z: p1.z }, 6);
-            sfx.hiss({ volume: 1 });
-            await last.openDoor();
-            /* 4. Felix turns round, holds up his ticket, thanks you, and gets on */
-            await wait(0.6);
-            await gsap.to(boy.group.rotation, { y: boy.group.rotation.y + Math.PI, duration: 1.6, ease: 'sine.inOut' });
-            gsap.to(ticket.material, { opacity: 1, duration: 0.6 });
-            gsap.to(ticket.position, { y: 1.18, duration: 0.8, ease: 'sine.out' });
-            subtitle({ zh: '谢谢你，我可以回家了。', en: 'Thank you. I can go home now.' }, { hold: 3.6 });
-            sound('whisper', { volume: 0.3, rate: 0.9 });
-            await wait(3.4);
-            gsap.to(ticket.material, { opacity: 0, duration: 0.6 });
-            await gsap.to(boy.group.rotation, { y: boy.group.rotation.y - Math.PI, duration: 1.2, ease: 'sine.inOut' });
-            await gsap.to(boy.group.position, { z: p1.z + 1.5, duration: 1.4, ease: 'sine.inOut' });
-            boy.hide();
-            await wait(1.6);
-            /* the doors close; the board finishes his name; the train pulls out, its last light down the tunnel */
-            sfx.hiss({ volume: 0.7 });
-            await last.closeDoor();
-            board.spell(padRow('FELIX', 5, chars), { volume: 0.5 });
-            sfx.rumble({ volume: 0.9, seconds: 7, out: true });
-            await move({ x: 0.5, y: 1.6, z: -9.0 }, { x: -2.5, y: 1.0, z: -14 }, 54, 5, 'sine.inOut');
-            const going = last.leave(40, 7);
-            await wait(5);
-            /* back at the gate: FELIX on the screen, the clock at 00:00 */
-            await move({ x: 0.2, y: 1.6, z: -1.4 }, { x: 0.3, y: 1.6, z: -5.6 }, 44, 3, 'power2.inOut');
-            await going;
-            ending = showEnding(endingLines(d));
-            await wait(2);
         },
     };
 

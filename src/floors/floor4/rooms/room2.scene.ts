@@ -4,10 +4,13 @@
    it, nobody there. The rate card taped behind the grille (clue.ratecard) shows this PC's price per letter; click it
    to read it close up (it glows now and then until found). The door to room 3 is shut.
    play(): the printer prints a ticket per test, the station name letter by letter, then the fare (ticket.beats).
-   Good tickets slide out and back. Wrong: the fare it charged, the printer jams (or the name runs off the ticket when
-   the loop never stops), the lights falter. Right: the first ticket clicks out and slides towards you, then the
-   door shot. Fright: the window's shutter drops by itself; behind it the printer runs; it rises on a blank ticket. */
+   Good tickets slide out and back. Wrong: a close look at the fare it charged, then the printer jams (or the name
+   runs off the ticket when the loop never stops), the lights falter. Right: the first ticket clicks out and slides
+   towards you, the camera leans over it (ticketShot: the ticket fills most of the 3D window, so the name and the fare read at 1280x720), then
+   the door shot. The printed letters are drawn darker than the atlas (inkier(): thin dot-matrix strokes would go grey
+   at this size). Fright: the window's shutter drops by itself; behind it the printer runs; it rises on a blank ticket. */
 import { gsap } from 'gsap';
+import * as THREE from 'three';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
@@ -87,6 +90,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
     const fare = displayRow(room, 'ticket_fare');
     name.set('');
     fare.set('');
+    inkier(name.mesh, fare.mesh);
     ticket.visible = false;
 
     /* the shutter of the window (up at rest) */
@@ -183,10 +187,29 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
         gsap.killTweensOf(ticket.scale);
     });
 
+    /* the close-up of the ticket on the counter: from above and a little in front, the ticket across most of the view */
+    const ticketShot = () => {
+        ticket.updateWorldMatrix(true, true);
+        const box = new THREE.Box3().setFromObject(ticket);
+        const c = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const fov = 30;
+        const aspect = Math.max(1, st.stage.camera?.aspect ?? 2);
+        const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect);
+        /* the ticket's width at 80 % of the view's width */
+        const dist = Math.max(size.x, 0.12) / 0.8 / (2 * Math.tan(hfov / 2));
+        return {
+            camera: { x: c.x, y: c.y + dist * 0.86, z: c.z + dist * 0.5 },
+            look: { x: c.x, y: c.y, z: c.z + 0.012 } /* a little low: the subtitle bar takes the bottom */,
+            fov,
+        };
+    };
+
     const built = st.built({
         station: st,
         data: d,
         print,
+        closeUp: (hold: number) => st.lens.focus(ticketShot(), hold, 0.8),
         slide: (where: 'in' | 'out', duration: number) => slide(where === 'in' ? inside : out, duration),
         shutterUp: () => gsap.to(shutter.position, { y: shutterUp, duration: 0.5 }),
         qa: {
@@ -208,6 +231,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
 
 interface Room2Play extends Room2Built {
     print(name: string, fare: string, quick?: boolean): Promise<void>;
+    closeUp(hold: number): Promise<void>;
     slide(where: 'in' | 'out', duration: number): Promise<void>;
     shutterUp(): Promise<void>;
 }
@@ -228,14 +252,16 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
         if (beat.finale) {
             /* right: the ticket clicks out and slides towards you */
             sound('click', { volume: 0.6 });
-            await r.slide('out', 1.3);
+            await r.slide('out', 1.1);
             st.lights.calm(12);
             sfx.chime({ volume: 0.55 });
+            /* lean over the ticket: the name and the fare it printed, large */
+            await r.closeUp(2.6);
             subtitle(
                 { zh: '……一张去往远方的票。', en: '…a ticket for somewhere far away.' },
-                { delay: 0.4, hold: 3.2 },
+                { delay: 0.2, hold: 2.6 },
             );
-            await wait(2.6);
+            await wait(2.8);
             await st.openDoor();
             return;
         }
@@ -246,15 +272,34 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
             await r.slide('in', 0.35);
             continue;
         }
-        /* wrong: the printer jams on the ticket it printed */
+        /* wrong: the printer jams on the ticket it printed; a close look at what it charged */
         await r.slide('out', 0.7);
-        await wait(0.3);
+        await r.closeUp(1.4);
+        await wait(0.9);
         sfx.buzz({ volume: 0.7 });
         await st.lights.dip();
         if (beat.ranOff) subtitle({ zh: '打印机停不下来……', en: 'The printer will not stop…' }, { hold: 2.6 });
         await wait(0.6);
         return;
     }
+}
+
+/* The printed letters, darker: the atlas's thin dot-matrix strokes go grey when filtered down, so anything darker than
+   the card is pushed towards the ink (one cloned material for both rows of the ticket, nothing else changes). */
+function inkier(...meshes: Three[]): void {
+    const src = meshes[0]?.material;
+    if (!src) return;
+    const mat = src.clone();
+    mat.onBeforeCompile = (shader: { fragmentShader: string }) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            float f4ink = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+            diffuseColor.rgb *= mix(0.22, 1.0, smoothstep(0.07, 0.24, f4ink));`,
+        );
+    };
+    mat.customProgramCacheKey = () => 'f4-ticket-ink';
+    for (const m of meshes) m.material = mat;
 }
 
 export const room2Scene: RoomScene<Floor4Data> = {
