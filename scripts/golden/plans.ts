@@ -267,6 +267,7 @@ const hiddenOf = (file: string, seed: number): string | null => {
 const FLOOR3_PORTED: Record<string, { room: AnyRoom; flavor: Flavor }> = {
     'room1.js': { room: contractRooms[0] as AnyRoom, flavor: 'call' },
     'room2.js': { room: contractRooms[1] as AnyRoom, flavor: 'capture' },
+    'room3.js': { room: contractRooms[2] as AnyRoom, flavor: 'call' },
 };
 
 const floor3: FloorPlan = {

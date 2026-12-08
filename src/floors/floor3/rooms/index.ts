@@ -6,9 +6,15 @@ import { room1 } from './room1.logic.ts';
 import { room1Scene } from './room1.scene.ts';
 import { room2 } from './room2.logic.ts';
 import { room2Scene } from './room2.scene.ts';
+import { room3 } from './room3.logic.ts';
+import { room3Scene } from './room3.scene.ts';
 
 /* the engine's rooms are typed for any floor's data (`unknown`); this floor's data is Floor3Data */
 const hall = (logic: RoomLogic<Floor3Data>, scene: RoomScene<Floor3Data>): ContractRoom =>
     ({ kind: 'contract', logic, scene, ambience: 'hall' }) as unknown as ContractRoom;
 
-export const contractRooms: ContractRoom[] = [hall(room1, room1Scene), hall(room2, room2Scene)];
+export const contractRooms: ContractRoom[] = [
+    hall(room1, room1Scene),
+    hall(room2, room2Scene),
+    hall(room3, room3Scene),
+];
