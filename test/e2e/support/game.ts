@@ -296,6 +296,21 @@ export class Game {
         return message;
     }
 
+    /* ------------------------------------------------------------------ the clue notebook */
+
+    get cluebook(): Locator {
+        return this.page.locator('#cluebook');
+    }
+
+    /**
+     * Fire the event the game's own clue spots fire when a student finds a clue (`jot()` in src/levels/floor3/hall.js):
+     * a CustomEvent 'clue-found' on window whose detail is { zh, en }. This is NOT 3D picking: nothing here clicks the
+     * object in the room. It tests the other half, that the page writes a found clue into the notebook and keeps it.
+     */
+    async clueFound(clue: { zh: string; en: string }): Promise<void> {
+        await this.page.evaluate((detail) => window.dispatchEvent(new CustomEvent('clue-found', { detail })), clue);
+    }
+
     /* ------------------------------------------------------------------ saved state */
 
     /** What the floor's save slot holds for `key` (the game stores JSON), or null. */

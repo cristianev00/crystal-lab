@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import type { Game } from './game';
+import type { Game, Verdict } from './game';
 import { htmlText, type RoomPlan } from './golden';
 
 /* The journeys all three floors share. A floor's spec calls these with its own particulars (the wrong fix to try, what
@@ -130,6 +130,8 @@ export async function expectSixHourReset(game: Game): Promise<void> {
 export interface PlayHooks {
     /** The student stands in the room and has not solved it yet (the editor shows the starter, or the draft). */
     beforeSolve?: (room: RoomPlan) => Promise<void>;
+    /** The room is solved: its SOLVED verdict, before the student walks on. */
+    afterSolved?: (room: RoomPlan, verdict: Verdict) => Promise<void>;
     /** Stars the room's SOLVED verdict and lock tooltip show on a floor that charges stars. Default: all of the room's. */
     earnedStars?: (room: RoomPlan) => number;
     /** Extra checks right after the page was reloaded in the middle of the floor. */
@@ -168,6 +170,7 @@ export async function playFloor(game: Game, hooks: PlayHooks = {}): Promise<void
             await game.expectLocks(room.index + 1, room.index);
             await expect(game.lock(room.index)).toHaveAttribute('title', room.lockTitle(stars));
             await game.expectNextButton(room.index);
+            await hooks.afterSolved?.(room, verdict);
             if (room.index < last) await game.nextButton.click();
         });
 
