@@ -8,12 +8,16 @@
 # Felix stands near the carriage at the edge of the light.
 import math
 
+import dressing
 import kit
 import props
 from kit import FONT_EN, FONT_ZH, Parts
+from lib import atmos
 from lib.geo import bbox, box, cylinder, world_uvs
 from lib.lettering import Line, quad
 from lib.markers import marker
+
+LIGHTMAP = 2048
 
 XW, XE = -3.5, 2.0              # the building wall, the platform edge
 Z1, ZE = 2.0, -26.0             # the near end wall, the platform's far end
@@ -154,13 +158,72 @@ def carriage(K):
     dz = zr - 0.9
     door = [bbox("car_door", (0.04, 1.9, 0.78), (xs - 0.015, 1.12, dz), K.carriage, 0.01, 1),
             box("car_door_win", (0.01, 0.5, 0.45), (xs - 0.038, 1.65, dz), K.window_dark)]
-    P.dynamic.append(props.merged(door, "car_door"))
+    car_door = props.merged(door, "car_door")
+    car_door.visible_shadow = False                          # it slides open at the end: no shadow or footprint in the lightmap
+    car_door.visible_diffuse = False
+    P.dynamic.append(car_door)
     props.part("cardoor", "car_door", (xs, 0.0, dz), slide=[0.0, 0.0, -0.8], w=0.78, h=1.9)
     P.detail.append(box("car_step", (0.3, 0.04, 0.8), (x0 - 0.05, 0.1, dz), K.iron))
     P.detail.append(K.letters.face("car_plate", 1.3, 0.3, (xs - 0.002, 2.4, zr - 2.6), [
-        Line("钟楼 — 北京", FONT_ZH, 0.11, 0, 0.05), Line("YZ 25B  345678  硬座车", FONT_EN, 0.06, 0, -0.08)],
+        Line("郑州 — 巩义南", FONT_ZH, 0.11, 0, 0.05), Line("YZ 25B  345678  硬座车", FONT_EN, 0.06, 0, -0.08)],
         bg=(0.07, 0.19, 0.12), ink=(0.72, 0.62, 0.28), rot_y=-math.pi / 2, grime=0.35))
     return P, (xc, by, ze + 0.11)
+
+
+def dress(K):
+    """The platform at midnight: a luggage barrow with its trunk, a forgotten case by the bench, a child's red shoe at the
+    edge of the yellow line, an umbrella, wet-floor sign, litter, notice boards, station signs, pipes, speakers."""
+    dressing.materials(K)
+    P = Parts()
+    # on the platform
+    P += dressing.barrow(K, "barrow", -1.55, -9.0, rot_y=0.25)
+    case = props.suitcase(K, "case_pf", -2.35, 0.0, -7.0, 0.5, 0.7, 0.22, K.leather_blue, rot_y=0.5, standing=True)
+    P.detail.append(props.merged(case, "case_pf"))
+    P += dressing.child_shoe(K, "shoe", 0.82, -9.6, rot_y=1.3)
+    P += dressing.umbrella(K, "umbrella", -3.3, -8.9, lean=(-0.12, 0.05), y=0.0, length=0.86, mat=K.black)
+    P += dressing.wet_sign(K, "wetsign", -0.2, -2.4, rot_y=0.25)
+    P += dressing.thermos_on(K, "thermos", XW + 0.4, 0.45, -4.85, K.cloth)
+    P += dressing.newspaper(K, "news", XW + 0.42, 0.452, -6.2, rot_y=1.2, w=0.34, d=0.24)
+    P += dressing.cable_run(K, "cable_floor", [(XW + 0.2, 0.008, -12.5), (XW + 0.8, 0.008, -13.2), (XW + 1.5, 0.008, -14.6), (XW + 1.4, 0.008, -16.5), (XW + 0.6, 0.008, -17.4)], 0.01)
+    avoid = [(COL_X, z, 0.5) for z in COLS] + [(XW + 0.42, -5.5, 1.3), (XW + 0.35, -8.2, 0.4), (-1.55, -9.0, 0.9), (-2.35, -7.0, 0.4), (-1.0, -1.9, 1.0)]
+    P += dressing.litter(K, "litter", 12, 44, (XW + 0.3, XE - 0.5, ZE + 0.6, Z1 - 0.6), avoid)
+    P += dressing.litter(K, "litter_bin", 13, 8, (XW + 0.2, XW + 0.9, -8.8, -7.6))
+    # the building wall
+    P += dressing.board_with_notes(K, "board_a", XW + 0.025, 1.8, -10.6, 1.0, 0.7, [
+        (0.4, 0.5, -0.24, 0.02, 0.03, [Line("乘车须知", FONT_ZH, 0.055, 0, 0.19), Line("PASSENGER NOTICE", FONT_EN, 0.02, 0, 0.12),
+                                        Line("请在黄线内候车", FONT_ZH, 0.03, 0, 0.04), Line("待列车停稳后上车", FONT_ZH, 0.03, 0, -0.03),
+                                        Line("末班车不再返回", FONT_ZH, 0.03, 0, -0.1)]),
+        (0.3, 0.38, 0.25, 0.1, -0.06, [Line("临时调整", FONT_ZH, 0.05, 0, 0.1), Line("列车时刻", FONT_ZH, 0.03, 0, 0.02), Line("以广播为准", FONT_ZH, 0.03, 0, -0.04)]),
+    ], rot_y=math.pi / 2)
+    P.detail.append(K.letters.face("poster_a", 0.9, 1.25, (XW + 0.008, 1.9, -15.0), [
+        Line("注意安全", FONT_ZH, 0.16, 0, 0.38), Line("SAFETY FIRST", FONT_EN, 0.05, 0, 0.2),
+        Line("请勿跨越", FONT_ZH, 0.1, 0, 0.02), Line("站台边缘", FONT_ZH, 0.1, 0, -0.14),
+        Line("郑州站 · 1996", FONT_ZH, 0.04, 0, -0.5)], bg=(0.7, 0.55, 0.08), ink=(0.08, 0.07, 0.06), rot_y=math.pi / 2, grime=0.6, tex="paper"))
+    P += dressing.board_with_notes(K, "board_b", XW + 0.025, 1.8, -19.6, 0.9, 0.7, [
+        (0.34, 0.46, -0.2, 0.0, -0.03, [Line("车站公告", FONT_ZH, 0.05, 0, 0.15), Line("本站夜间", FONT_ZH, 0.03, 0, 0.06), Line("停止办理", FONT_ZH, 0.03, 0, 0.0),
+                                        Line("行李寄存", FONT_ZH, 0.03, 0, -0.06)]),
+        (0.24, 0.3, 0.25, 0.08, 0.06, [Line("寻人启事", FONT_ZH, 0.04, 0, 0.06), Line("男孩 九岁", FONT_ZH, 0.025, 0, -0.03)]),
+    ], rot_y=math.pi / 2)
+    P += kit.sign(K, "sign_name_b", XW + 0.03, 2.5, -15.0 - 1.6, 1.5, 0.38, "郑州", "ZHENGZHOU", facing="x")
+    P += kit.sign(K, "sign_name_c", XW + 0.03, 3.3, -14.0, 2.0, 0.44, "1 站台", "PLATFORM 1", facing="x")
+    P += dressing.extinguisher(K, "ext", XW + 0.07, 0.85, -12.8, rot_y=math.pi / 2)
+    # lamps on the building wall: one by the gate door, one half way down (a warm bulb in a cage)
+    P += dressing.pendant(K, "pend_a", XW + 0.8, -2.0, drop=0.95, watts=55.0)
+    P += dressing.bulkhead(K, "bulk_b", XW + 0.0, 2.6, -16.0, rot_y=math.pi / 2, watts=40.0)
+    P += dressing.fuse_box(K, "fuse", XW, 1.2, -3.6, rot_y=math.pi / 2, open_door=0.55)
+    # overhead
+    for k, z in enumerate((-6.5, -13.0, -20.0)):
+        P += dressing.horn_speaker(K, f"horn{k}", -1.4, 3.75, z, aim=(0.35, -0.2, -1.0))
+    P += dressing.cctv(K, "cctv_a", -1.9, 4.04, -1.4, aim=(0.35, -0.3, -1.0))
+    P += dressing.cctv(K, "cctv_b", -1.9, 4.04, -16.0, aim=(0.3, -0.3, 1.0))
+    P += dressing.pipes_along(K, "pipe_wall", [(XW + 0.13, 3.88, ZE + 0.1), (XW + 0.13, 3.88, Z1 - 0.1)], 0.04)
+    P += dressing.pipes_along(K, "pipe_mid", [(-2.0, 4.05, ZE + 0.1), (-2.0, 4.05, Z1 - 0.1)], 0.028)
+    P += dressing.cable_run(K, "cable_sag", [(-2.2, 3.9, -6.0), (-1.6, 3.62, -7.5), (-0.8, 3.5, -9.0), (0.0, 3.58, -10.5), (0.9, 3.74, -12.0)], 0.008)
+    # the far end of the platform: a wall with a dark corridor leading off and, beyond the track, a red signal in the dark
+    P += kit.wall(K, "endwall_far", "back", ZE, (XW, XE), holes=[(-1.8, -0.6, 0.0, 2.2)])
+    P += dressing.open_corridor(K, "farcor", -1.2, ZE, w=1.2, h=2.2, length=7.0, watts=22.0)
+    P += dressing.signal(K, "signal", 5.6, 2.2, -44.0)
+    return dressing.consolidate(K, P)
 
 
 def build(K):
@@ -196,8 +259,8 @@ def build(K):
     P.detail.append(bbox("name_board", (0.05, 0.62, 2.3), (NX, 3.15, NZ), K.enamel_white, 0.01, 2))
     for side, sgn in (("w", -1), ("e", 1)):
         P.detail.append(K.letters.face(f"name_face_{side}", 2.24, 0.56, (NX + sgn * 0.026, 3.15, NZ), [
-            Line("钟 楼", FONT_ZH, 0.24, 0, 0.08), Line("ZHONGLOU", FONT_EN, 0.08, 0, -0.17),
-            Line("← 末站", FONT_ZH, 0.06, -0.9, -0.17), Line("北京 →", FONT_ZH, 0.06, 0.9, -0.17)],
+            Line("郑 州", FONT_ZH, 0.24, 0, 0.08), Line("ZHENGZHOU", FONT_EN, 0.08, 0, -0.17),
+            Line("巩义南 →", FONT_ZH, 0.06, 0.88, -0.17)],
             bg=(0.82, 0.82, 0.78), ink=(0.08, 0.08, 0.1), grime=0.3, rot_y=sgn * math.pi / 2))
     P += kit.sign(K, "sign_pf", XW + 0.03, 3.3, -7.0, 2.0, 0.44, "1 站台", "PLATFORM 1", facing="x")
 
@@ -222,14 +285,27 @@ def build(K):
     # light: six fittings down the canopy, L1 nearest; the fright puts them out from the far end towards you
     for k in range(6):
         lid = f"L{k + 1}"
-        P += kit.fluorescent(K, lid, COL_X + 1.3, -0.6 - k * 4.4, flicker=lid == "L5", rot_y=math.pi / 2, watts=50.0)
+        P += kit.fluorescent(K, lid, COL_X + 1.3, -0.6 - k * 4.4, flicker=lid == "L5", rot_y=math.pi / 2, watts=82.0, spread=118.0, up=0.25)
         kit.bpy.data.objects[f"M.lamp.{lid}"]["order"] = k
     # one more over the track, lighting the carriage's end and its route box
-    P += kit.fluorescent(K, "L7", TRACK_X - 0.6, CAR_Z + 1.6, rot_y=0.0, watts=40.0)
+    P += kit.fluorescent(K, "L7", TRACK_X - 0.6, CAR_Z + 1.6, rot_y=0.0, watts=55.0, spread=100.0)
     kit.bpy.data.objects["M.lamp.L7"]["order"] = 2
     kit.world(0.18)
+    atmos.configure(bounds=(XW, XE, ZE, Z1), grime=1.1, wet=0.85, shine=1.4, bounces=2,
+                    paths=[(-1.0, 1.6, -1.0, -24.0, 1.1), (-2.6, -2.0, -1.0, -2.2, 0.6)],
+                    puddles=[(0.2, -5.0, 0.7, 0.95), (-0.6, -9.6, 0.5, 0.9), (0.5, -14.6, 0.9, 0.95), (-1.2, -19.5, 0.6, 0.9), (0.9, -23.0, 0.8, 0.9)],
+                    drips=[("x", XW, -6.0, 3.2, 2.0, 0.08, 0.5), ("x", XW, -12.0, 3.2, 1.8, 0.08, 0.45), ("x", XW, -17.5, 3.4, 2.2, 0.08, 0.55),
+                           ("x", XW, -22.0, 3.4, 1.6, 0.07, 0.5), ("x", XW, -2.2, 3.4, 1.6, 0.06, 0.4)])
+    P += dress(K)
 
     marker("character", "felix", (1.25, 0.0, -12.2), look_at=(CAR_X0, 0.0, -12.0), who="felix", height=1.45)
     marker("camera", "rest", (-1.3, 1.6, 0.9), look_at=(0.9, 1.45, -16.0), fov=55.0)
+    # where Felix may stand when nobody looks: half behind the second column, at the platform's dark far end, at the edge
+    # looking at the carriage
+    marker("scare", "column", (-0.15, 0.0, -11.6), look_at=(-0.15, 0.0, -26.0), note="half behind the second column, facing down the platform")
+    marker("scare", "far_end", (-0.8, 0.0, -24.2), look_at=(-0.8, 0.0, -30.0), note="at the dark far end of the platform, facing the dark")
+    marker("scare", "edge", (1.55, 0.0, -15.5), look_at=(CAR_X0, 0.0, -15.5), note="at the platform edge, looking at the carriage")
+    marker("fx", "leak", (-2.6, 3.9, -17.5), kind="drip", radius=0.1, note="water falling from the canopy near the far notice board")
+    marker("fx", "steam", (TRACK_X, -0.6, -9.5), kind="steam", radius=0.6, note="a thread of steam under the carriage")
     return P, [("camera", "rest", "room5-rest.png"), ("focus", "sign", "room5-focus.png"),
                ("focus", "ticket", "room5-ticket.png")]

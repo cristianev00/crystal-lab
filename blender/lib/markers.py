@@ -30,6 +30,9 @@ ROLES = {
     "display",     # a row of letter cells in one mesh (timetable, ticket, label). props: node, count, cell, pitch, text,
                    #   atlas, atlas_chars, atlas_cols, atlas_rows, lit_rows, axis, normal
     "part",        # a node the game moves (shutter, ticket, falling suitcase). props: node, and how it moves
+    "scare",       # a spot on the floor where Felix may appear (kit/apparition.ts reads these). props: look_at (the way he
+                   #   faces), note
+    "fx",          # a place for an effect the game may add (drip, dust, steam, spark ...). props: kind, radius, note
 }
 
 _made = []

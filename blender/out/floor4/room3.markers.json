@@ -50,6 +50,16 @@
     "name": "M.focus.timetable"
   },
   {
+    "role": "fx",
+    "id": "boiler_drip",
+    "name": "M.fx.boiler_drip"
+  },
+  {
+    "role": "fx",
+    "id": "dust_pool",
+    "name": "M.fx.dust_pool"
+  },
+  {
     "role": "lamp",
     "id": "L1",
     "name": "M.lamp.L1"
@@ -78,5 +88,20 @@
     "role": "lamp",
     "id": "L6",
     "name": "M.lamp.L6"
+  },
+  {
+    "role": "scare",
+    "id": "aisle",
+    "name": "M.scare.aisle"
+  },
+  {
+    "role": "scare",
+    "id": "corner",
+    "name": "M.scare.corner"
+  },
+  {
+    "role": "scare",
+    "id": "door",
+    "name": "M.scare.door"
   }
 ]

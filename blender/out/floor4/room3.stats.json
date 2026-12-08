@@ -1,7 +1,7 @@
 {
-  "objects": 39,
+  "objects": 44,
   "meshes": 19,
-  "triangles": 27320,
-  "draw_calls": 39,
-  "materials": 27
+  "triangles": 33680,
+  "draw_calls": 55,
+  "materials": 43
 }

@@ -18,7 +18,7 @@ sys.path.insert(0, HERE)                        # blender/floor4  (for kit, room
 
 import bpy  # noqa: E402
 
-from lib import bake, geo, markers  # noqa: E402
+from lib import atmos, bake, geo, markers  # noqa: E402
 
 
 def args():
@@ -26,8 +26,8 @@ def args():
     ap = argparse.ArgumentParser(prog="build.py")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(HERE), "out", "floor4"))
     ap.add_argument("--room", type=int, action="append", help="room number; repeat for several; default all")
-    ap.add_argument("--samples", type=int, default=512)
-    ap.add_argument("--lightmap", type=int, default=1024)
+    ap.add_argument("--samples", type=int, default=256)
+    ap.add_argument("--lightmap", type=int, default=0, help="static lightmap px; 0 = each room's LIGHTMAP (default 2048)")
     ap.add_argument("--render", default=None, help="folder for the still renders (skipped if not given)")
     return ap.parse_args(argv)
 
@@ -36,17 +36,24 @@ def build_room(n, a, required):
     t0 = time.time()
     geo.reset()
     markers.reset()
+    atmos.reset()
     import kit
     kit = importlib.reload(kit)
     mod = importlib.reload(importlib.import_module(f"room{n}"))
     name = f"room{n}"
     K = kit.setup(a.out, name)
+    print(f"TIME {name} setup {time.time() - t0:.0f} s")
     parts, shots = mod.build(K)
+    print(f"TIME {name} geometry {time.time() - t0:.0f} s")
     K.letters.finish(K.tex_dir)                 # paint the room's lettering atlas, before the bake
+    print(f"TIME {name} lettering {time.time() - t0:.0f} s")
     bad = markers.check_required(required.get(name, []))
     if bad:
         raise SystemExit(f"{name}: " + "; ".join(bad))
-    bake.finish(parts.static, parts.detail, parts.dynamic, parts.unbaked, a.out, name, px=a.lightmap, samples=a.samples)
+    bake.finish(parts.static, parts.detail, parts.dynamic, parts.unbaked, a.out, name,
+                px=a.lightmap or getattr(mod, "LIGHTMAP", 2048), samples=a.samples,
+                detail_px=getattr(mod, "DETAIL_LIGHTMAP", None), cull=getattr(mod, "CULL", True))
+    print(f"TIME {name} bake {time.time() - t0:.0f} s")
     if a.render:
         stills = []
         for role, mid, file in shots:

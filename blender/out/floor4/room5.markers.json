@@ -45,6 +45,16 @@
     "name": "M.focus.ticket"
   },
   {
+    "role": "fx",
+    "id": "leak",
+    "name": "M.fx.leak"
+  },
+  {
+    "role": "fx",
+    "id": "steam",
+    "name": "M.fx.steam"
+  },
+  {
     "role": "lamp",
     "id": "L1",
     "name": "M.lamp.L1"
@@ -98,5 +108,20 @@
     "role": "pickable",
     "id": "ticket",
     "name": "M.pickable.ticket"
+  },
+  {
+    "role": "scare",
+    "id": "column",
+    "name": "M.scare.column"
+  },
+  {
+    "role": "scare",
+    "id": "edge",
+    "name": "M.scare.edge"
+  },
+  {
+    "role": "scare",
+    "id": "far_end",
+    "name": "M.scare.far_end"
   }
 ]

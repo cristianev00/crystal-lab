@@ -8,12 +8,16 @@
 # wall hangs the codebook (clue.codebook, a blank card the game draws the five rows on).
 import math
 
+import dressing
 import kit
 import props
 from kit import FONT_EN, FONT_ZH, Parts
+from lib import atmos
 from lib.geo import bbox, box, cylinder, empty, lathe, world_uvs
 from lib.lettering import Line, quad
 from lib.markers import marker
+
+LIGHTMAP = 2048
 
 X0, X1, Z0, Z1 = -5.2, 5.0, -6.0, 2.0
 GATE_X, GATE_W, GATE_H = 0.9, 2.6, 2.6
@@ -43,6 +47,8 @@ def gate(K):
         for k in range(4):
             tubes.append(cylinder(f"gate_{nm}_bar{k}", 0.012, 0.6, (sgn * (0.03 + k * (lw - 0.06) / 3), 0.65, 0), K.chrome, verts=6))
         leaf = props.merged(tubes, f"gate_{nm}_leaf")
+        leaf.visible_shadow = False                    # the gates swing: no shadow or footprint in the lightmaps
+        leaf.visible_diffuse = False
         leaf.parent = hinge
         P.dynamic.append(leaf)
     props.part("gate", "gate_l_hinge", (GATE_X, 0.0, zg), right="gate_r_hinge", axis="y", open=1.4, w=span, h=0.95)
@@ -63,6 +69,8 @@ def gate(K):
         sl = bbox(f"gsh_slat{s}", (GATE_W + 0.1, 0.075, 0.016), (GATE_X, GATE_H + 0.06 + s * 0.08, Z0 - 0.16), K.grey, 0.006, 1)
         slats.append(sl)
     sh = props.merged(slats, "gate_shutter")
+    sh.visible_shadow = False                          # it comes down in the fright: no shadow in the lightmaps
+    sh.visible_diffuse = False
     P.dynamic.append(sh)
     # rolled up behind the wall over the opening (hidden); it comes down just behind the opening
     props.part("shutter", "gate_shutter", (GATE_X, GATE_H + sh_h / 2, Z0 - 0.16), axis="y", down=-sh_h, w=GATE_W, h=sh_h)
@@ -105,8 +113,9 @@ def passage(K):
     P.static.append(box("pf2_wl", (0.1, kit.H + 1.0, 4.3 + (zb - PF_EDGE)), (px0, kit.H / 2 - 0.5, (zb + PF_EDGE - 4.2) / 2), K.dark))
     # the right end stays open: the dark the train comes out of
     # the passage front wall above the gate's passage ceiling is part of the back wall; dim fittings beyond
-    P += kit.fluorescent(K, "P1", GATE_X, Z0 - 3.0, drop=kit.H - 3.0, rot_y=0.0, watts=25.0)
-    P += kit.fluorescent(K, "P2", GATE_X + 0.5, PF_EDGE + 0.6, rot_y=0.0, watts=22.0, flicker=True)
+    P += kit.fluorescent(K, "P0", GATE_X - 0.3, Z0 - 1.3, drop=kit.H - 3.0, rot_y=0.0, watts=48.0, spread=120.0, up=0.3)
+    P += kit.fluorescent(K, "P1", GATE_X, Z0 - 3.4, drop=kit.H - 3.0, rot_y=0.0, watts=62.0, spread=122.0, up=0.3)
+    P += kit.fluorescent(K, "P2", GATE_X + 0.5, PF_EDGE + 0.6, rot_y=0.0, watts=70.0, spread=124.0, flicker=True)
     marker("path", "train0", (13.0, 1.4, tz), index=0, t=0.0)
     marker("path", "train1", (GATE_X, 1.4, tz), index=1, t=1.0)
     return P
@@ -194,6 +203,47 @@ def partition(K):
     return P
 
 
+def dress(K):
+    """The concourse after the last train was called: tickets and litter by the gate, a thermos on the booth, notices and a
+    route map, a station-name sign far across the track, pipes, speakers, a dead fan, cables."""
+    dressing.materials(K)
+    P = Parts()
+    P += dressing.thermos_on(K, "thermos", -0.2, 1.04, Z0 + 0.11, K.cloth)
+    P += dressing.umbrella(K, "umbrella", X1 - 0.3, -4.55, lean=(0.14, 0.0), y=0.0, length=0.86, mat=K.black)
+    P += dressing.child_shoe(K, "shoe", 2.4, -3.2, rot_y=2.0)
+    P += dressing.wet_sign(K, "wetsign", -1.8, -1.6, rot_y=-0.3)
+    P += dressing.cable_run(K, "cable_floor", [(X0 + 0.3, 0.008, -2.0), (X0 + 1.0, 0.008, -2.6), (X0 + 1.8, 0.008, -3.4), (X0 + 2.2, 0.008, -4.6)], 0.01)
+    avoid = [(-0.15, -5.65, 0.6), (1.95, -5.65, 0.6), (X1 - 0.42, -2.6, 1.4), (GATE_X + 1.9, Z0 + 0.45, 0.4)]
+    P += dressing.litter(K, "litter", 15, 34, (X0 + 0.4, X1 - 0.4, Z0 + 0.5, Z1 - 0.4), avoid)
+    P += dressing.litter(K, "litter_gate", 16, 16, (-1.2, 3.0, -5.3, -3.2), avoid)
+    # walls
+    P.detail.append(K.letters.face("poster_map", 1.0, 0.7, (X1 - 0.008, 1.9, -4.6), [
+        Line("全国铁路线路示意图", FONT_ZH, 0.07, 0, 0.25), Line("郑 州 — 巩 义 南", FONT_ZH, 0.055, 0, 0.1),
+        Line("●───────●───────●───────●", FONT_EN, 0.04, 0, -0.04), Line("郑州   荥阳   巩义   巩义南", FONT_ZH, 0.03, 0, -0.12),
+        Line("末班车 23:59", FONT_ZH, 0.045, 0, -0.26, "CENTER", (0.5, 0.08, 0.06))], bg=(0.8, 0.78, 0.68), ink=(0.12, 0.12, 0.14),
+        rot_y=-math.pi / 2, grime=0.55, tex="paper"))
+    P += dressing.board_with_notes(K, "board_left", X0 + 0.025, 1.8, 0.2, 0.8, 0.6, [
+        (0.3, 0.4, -0.16, 0.0, 0.04, [Line("乘车须知", FONT_ZH, 0.05, 0, 0.14), Line("请提前检票", FONT_ZH, 0.03, 0, 0.05),
+                                       Line("停止检票后", FONT_ZH, 0.03, 0, -0.01), Line("不得进站", FONT_ZH, 0.03, 0, -0.07)]),
+        (0.22, 0.3, 0.22, 0.05, -0.06, [Line("停运", FONT_ZH, 0.08, 0, 0.04), Line("今晚", FONT_ZH, 0.03, 0, -0.08)]),
+    ], rot_y=math.pi / 2)
+    P += dressing.fuse_box(K, "fuse", X1, 1.2, -0.6, rot_y=-math.pi / 2, open_door=0.5)
+    P += dressing.extinguisher(K, "ext", X0 + 0.07, 0.85, -0.9, rot_y=math.pi / 2)
+    P += kit.sign(K, "sign_far", 1.0, 2.3, PF_EDGE - 4.2 + 0.03, 2.4, 0.5, "郑 州", "ZHENGZHOU")
+    # overhead
+    P += dressing.ceiling_fan(K, "fan", -1.0, -2.8, rod=0.55, blade=0.62)
+    P += dressing.horn_speaker(K, "horn_a", X0 + 0.1, 3.6, -2.8, aim=(1.0, -0.25, 0.2))
+    P += dressing.horn_speaker(K, "horn_b", X1 - 0.1, 3.6, -0.3, aim=(-1.0, -0.25, 0.1))
+    P += dressing.cctv(K, "cctv_a", X1 - 0.3, 3.5, Z0 + 0.3, aim=(-0.7, -0.4, 0.9))
+    P += dressing.cctv(K, "cctv_b", X0 + 0.3, 3.5, Z1 - 0.3, aim=(0.6, -0.4, -0.9))
+    P += dressing.pipes_along(K, "pipe_left", [(X0 + 0.12, 3.85, Z0 + 0.12), (X0 + 0.12, 3.85, Z1 - 0.1)], 0.035)
+    P += dressing.pipes_along(K, "pipe_back", [(X0 + 0.1, 3.9, Z0 + 0.12), (X1 - 0.1, 3.9, Z0 + 0.12)], 0.03)
+    P += dressing.cable_run(K, "cable_sag", [(-3.4, 3.7, -3.6), (-2.2, 3.5, -3.6), (-0.8, 3.45, -3.7), (0.6, 3.5, -3.6), (2.0, 3.7, -3.6)], 0.008)
+    # beyond the gate: a signal in the dark on the far side of the track, where the train comes from
+    P += dressing.signal(K, "signal", 9.2, 2.0, -16.1)
+    return dressing.consolidate(K, P)
+
+
 def build(K):
     props.materials(K)
     K.atlas_flap = props.flap_atlas(K)
@@ -226,11 +276,24 @@ def build(K):
     grid = [(-2.6, -4.2), (1.6, -4.2), (-2.6, -0.8), (1.6, -0.8)]
     for k, (x, z) in enumerate(grid):
         lid = f"L{k + 1}"
-        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L3", rot_y=math.pi / 2)
+        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L3", rot_y=math.pi / 2, watts=84.0, spread=118.0, up=0.28)
     kit.world(0.2)
+    atmos.configure(bounds=(X0, X1, Z0, Z1), grime=1.15, wet=0.55, bounces=2,
+                    paths=[(0.3, 1.8, 0.9, -5.4, 1.2), (0.9, -5.6, 0.9, -11.0, 0.9)],
+                    puddles=[(0.5, -3.0, 0.6, 0.9), (2.6, -0.9, 0.4, 0.8)],
+                    drips=[("z", Z0, 3.2, 2.9, 1.2, 0.07, 0.5), ("z", Z0, -0.9, 3.4, 1.0, 0.06, 0.4), ("x", X1, -2.6, 3.0, 1.6, 0.07, 0.5),
+                           ("x", X0, -2.2, 2.9, 1.4, 0.06, 0.45), ("z", Z0, 4.5, 2.2, 1.2, 0.05, 0.4)])
+    P += dress(K)
 
     marker("character", "felix", (GATE_X + 0.2, 0.0, PF_EDGE + 0.55), look_at=(GATE_X + 0.2, 0.0, PF_EDGE - 6.0),
            who="felix", height=1.45)
     marker("camera", "rest", (0.3, 1.6, 1.4), look_at=(-0.9, 1.55, Z0), fov=55.0)
+    # where Felix may stand when nobody looks: at the desk inside the dark glazed office, down the passage beyond the gate, and
+    # in the dark corner right of the gate
+    marker("scare", "office", (-4.0, 0.0, -6.85), look_at=(-3.8, 0.0, -9.6), note="at the desk behind the glazed partition, his back to the window")
+    marker("scare", "passage", (GATE_X, 0.0, -8.6), look_at=(GATE_X, 0.0, PF_EDGE), note="in the passage beyond the gate, facing the platform")
+    marker("scare", "corner", (4.4, 0.0, -5.3), look_at=(X1, 0.0, Z0), note="in the dark right-hand corner by the gate, facing the corner")
+    marker("fx", "shutter_dust", (GATE_X, GATE_H + 0.15, Z0 + 0.2), kind="dust", radius=0.8, note="dust shaken loose as the roller shutter comes down")
+    marker("fx", "draft", (GATE_X, 0.15, -9.0), kind="draft", radius=0.6, note="a draught from the track side stirring the litter in the passage")
     return P, [("camera", "rest", "room6-rest.png"), ("focus", "gate", "room6-focus.png"),
                ("focus", "codebook", "room6-codebook.png")]

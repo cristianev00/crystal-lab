@@ -45,6 +45,16 @@
     "name": "M.focus.board"
   },
   {
+    "role": "fx",
+    "id": "drip",
+    "name": "M.fx.drip"
+  },
+  {
+    "role": "fx",
+    "id": "dust_hall",
+    "name": "M.fx.dust_hall"
+  },
+  {
     "role": "lamp",
     "id": "L1",
     "name": "M.lamp.L1"
@@ -88,5 +98,20 @@
     "role": "lamp",
     "id": "L9",
     "name": "M.lamp.L9"
+  },
+  {
+    "role": "scare",
+    "id": "door",
+    "name": "M.scare.door"
+  },
+  {
+    "role": "scare",
+    "id": "pillar",
+    "name": "M.scare.pillar"
+  },
+  {
+    "role": "scare",
+    "id": "wall_bench",
+    "name": "M.scare.wall_bench"
   }
 ]

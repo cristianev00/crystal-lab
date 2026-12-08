@@ -39,7 +39,7 @@ def materials(K):
     textures.paper(p("card_ticket"), base=(0.82, 0.7, 0.68), seed=23, foxing=0.08)
     textures.painted(p("paint_cream"), base=(0.66, 0.65, 0.58), seed=24, grime=0.25)
     textures.painted(p("paint_grey"), base=(0.42, 0.44, 0.43), seed=25, grime=0.3)
-    textures.painted(p("carriage"), base=(0.07, 0.19, 0.12), seed=26, grime=0.12)
+    textures.painted(p("carriage"), base=(0.11, 0.29, 0.19), seed=26, grime=0.14)
     textures.painted(p("leather"), base=(0.22, 0.12, 0.06), seed=27, grime=0.35)
     textures.painted(p("canvas"), base=(0.36, 0.34, 0.24), seed=28, grime=0.3)
     textures.tinted(wood_src, p("wood_dark"), (0.62, 0.45, 0.32), px=512)
@@ -70,6 +70,7 @@ def materials(K):
     K.window_lit = material("window_lit", color=(1.0, 0.82, 0.55), emit=((1.0, 0.74, 0.44), 2.2), unbaked=1, emissive=1)
     K.window_dark = material("window_dark", color=(0.2, 0.16, 0.12), emit=((1.0, 0.74, 0.44), 0.05), unbaked=1, emissive=1)
     K.enamel_white = material("enamel_white", color=(0.75, 0.75, 0.72), rough=0.25)
+    K.enamel_navy = material("enamel_navy", color=(0.1, 0.16, 0.3), rough=0.3)      # a mug by a lit lamp: white would clip
     K.cloth = material("cloth_blue", tex=p("canvas"), rough=0.9, tint=(0.45, 0.6, 1.2))
     K.tape = material("tape_old", color=(0.7, 0.63, 0.42), rough=0.5)
     # a ticket that moves (room 2's printed ticket, Felix's ticket in room 5): not baked, an even light level

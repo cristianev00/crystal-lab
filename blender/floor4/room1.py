@@ -6,15 +6,73 @@
 # Felix stands, the clock over the door to the ticket hall (room 2) stopped at 23:59.
 import math
 
+import dressing
 import kit
-from kit import Parts
+from kit import FONT_EN, FONT_ZH, Parts
+from lib import atmos
 from lib.geo import box, world_uvs
+from lib.lettering import Line
 from lib.markers import marker
+
+LIGHTMAP = 2048
 
 X0, X1, Z0, Z1 = -6.0, 6.0, -7.0, 2.5         # hall: 12 m wide, 9.5 m deep, 4.2 m high
 DOOR_X, DOOR_W, DOOR_H = 4.2, 1.1, 2.3
 ENTRY_X, ENTRY_W, ENTRY_H = 0.0, 1.6, 2.4    # the stair down from Floor 3's roof door, behind the player
 BOARD_X, BOARD_Y = -0.9, 3.05
+
+
+def dress(K):
+    """What is left in the hall: litter, a wet-floor sign, an umbrella, a child's shoe, notices, pipes and cables."""
+    dressing.materials(K)
+    P = Parts()
+    # the floor
+    P += dressing.umbrella(K, "umbrella", -3.2, -3.17, lean=(0.04, -0.11))
+    P += dressing.child_shoe(K, "shoe", 1.15, -1.42, rot_y=0.8)
+    P += dressing.child_shoe(K, "shoe_b", 1.34, -1.5, rot_y=-2.2)
+    P += dressing.wet_sign(K, "wetsign", -0.35, -3.9, rot_y=0.35)
+    P += dressing.mop_bucket(K, "mop", 3.1, -5.2, rot_y=-0.5)
+    P += dressing.cable_run(K, "cable_floor", [(-3.2, 0.008, -6.9), (-3.0, 0.008, -5.8), (-2.2, 0.008, -5.2), (-1.4, 0.008, -5.5), (-0.6, 0.008, -6.3), (0.4, 0.008, -6.9)], 0.01)
+    avoid = [(-3.4, -3.6, 0.7), (3.4, -3.6, 0.7), (-1.75, -3.0, 1.6), (1.75, -3.0, 1.6), (-1.75, -1.3, 1.6), (1.75, -1.3, 1.6),
+             (-5.4, -5.0, 1.5), (-3.0, -6.4, 0.9)]
+    P += dressing.litter(K, "litter", 4, 46, (-5.6, 5.6, -6.6, 1.8), avoid)
+    P += dressing.litter(K, "litter_bin", 5, 8, (-3.5, -2.6, -2.7, -2.0))
+    # on the benches
+    P += dressing.newspaper(K, "news", 1.2, 0.447, -2.95, rot_y=0.15)
+    P += dressing.thermos_on(K, "thermos", -2.4, 0.45, -1.35, K.cloth)
+    # the walls
+    P += dressing.extinguisher(K, "ext", -5.92, 0.85, -1.2, rot_y=math.pi / 2)
+    P += dressing.boiler(K, "boiler", 5.45, -0.7, rot_y=-math.pi / 2)
+    P += kit.sign(K, "sign_water", X1 - 0.03, 1.75, -0.7, 0.9, 0.3, "开水", "HOT WATER", facing="-x")
+    P += dressing.fuse_box(K, "fuse", -2.3, 1.2, Z1 - 0.2 - 0.0, rot_y=math.pi)
+    P += dressing.board_with_notes(K, "board_rules", -4.5, 1.95, Z0 + 0.025, 1.1, 0.8, [
+        (0.38, 0.5, -0.27, 0.06, 0.03, [Line("旅客须知", FONT_ZH, 0.05, 0, 0.19), Line("NOTICE", FONT_EN, 0.025, 0, 0.13),
+                                          Line("请勿携带易燃易爆物品", FONT_ZH, 0.022, 0, 0.04), Line("请勿倚靠车门", FONT_ZH, 0.022, 0, -0.02),
+                                          Line("遗失物品请到失物招领处", FONT_ZH, 0.02, 0, -0.1)]),
+        (0.3, 0.38, 0.2, 0.1, -0.06, [Line("临时停运", FONT_ZH, 0.05, 0, 0.1), Line("TEMPORARILY", FONT_EN, 0.025, 0, 0.0),
+                                      Line("CLOSED", FONT_EN, 0.025, 0, -0.04)]),
+        (0.2, 0.26, 0.36, -0.21, 0.1, [Line("寻人启事", FONT_ZH, 0.04, 0, 0.06)]),
+    ])
+    P += dressing.board_with_notes(K, "board_pillar", 3.4, 1.75, -3.3 + 0.025, 0.46, 0.62, [
+        (0.34, 0.2, 0.0, 0.17, 0.02, [Line("请排队候车", FONT_ZH, 0.055, 0, 0.0)]),
+        (0.3, 0.22, 0.02, -0.12, -0.04, [Line("郑州站", FONT_ZH, 0.05, 0, 0.03), Line("ZHENGZHOU", FONT_EN, 0.02, 0, -0.04)]),
+    ])
+    P.detail.append(K.letters.face("poster_safe", 0.8, 1.05, (2.15, 2.0, Z0 + 0.008), [
+        Line("安全第一", FONT_ZH, 0.14, 0, 0.3), Line("SAFETY FIRST", FONT_EN, 0.05, 0, 0.12),
+        Line("预防为主", FONT_ZH, 0.09, 0, -0.08), Line("ALWAYS CAREFUL", FONT_EN, 0.035, 0, -0.22),
+        Line("郑州站 · 1996", FONT_ZH, 0.04, 0, -0.4)], bg=(0.6, 0.12, 0.1), ink=(0.9, 0.86, 0.74), grime=0.6, tex="paper"))
+    P += dressing.horn_speaker(K, "horn_a", -5.3, 3.65, Z0 + 0.1, aim=(0.25, -0.25, 1.0))
+    P += dressing.horn_speaker(K, "horn_b", 5.5, 3.65, Z0 + 0.1, aim=(-0.25, -0.25, 1.0))
+    P += dressing.horn_speaker(K, "horn_c", X0 + 0.1, 3.6, 0.2, aim=(1.0, -0.25, 0.2))
+    P += dressing.cctv(K, "cctv_a", 5.75, 3.5, Z0 + 0.25, aim=(-0.7, -0.35, 1.0))
+    P += dressing.cctv(K, "cctv_b", -5.75, 3.5, 2.2, aim=(0.7, -0.4, -1.0))
+    # pipes and cables under the ceiling
+    P += dressing.pipes_along(K, "pipe_back", [(-5.95, 3.88, Z0 + 0.12), (5.95, 3.88, Z0 + 0.12)], 0.035)
+    P += dressing.pipes_along(K, "pipe_left", [(X0 + 0.12, 3.88, Z0 + 0.12), (X0 + 0.12, 3.88, 2.4)], 0.035)
+    sag = [(-3.6, 3.7, -5.6), (-2.7, 3.55, -5.6), (-1.8, 3.5, -5.6), (-0.9, 3.55, -5.6), (0.0, 3.7, -5.6)]
+    P += dressing.cable_run(K, "cable_sag", sag, 0.008)
+    P += dressing.cable_run(K, "cable_sag2", [(0.0, 3.7, -3.0), (1.1, 3.52, -3.0), (2.4, 3.46, -3.1), (3.6, 3.7, -3.0)], 0.008)
+    return dressing.consolidate(K, P)
 
 
 def build(K):
@@ -65,13 +123,27 @@ def build(K):
     grid = [(-3.6, -5.6), (0.0, -5.6), (3.6, -5.6), (-3.6, -3.0), (0.0, -3.0), (3.6, -3.0), (-3.6, -0.4), (0.0, -0.4), (3.6, -0.4)]
     for k, (x, z) in enumerate(grid):
         lid = f"L{k + 1}"
-        P += kit.fluorescent(K, lid, x, z, flicker=lid in ("L6", "L8"), off=lid == "L1", rot_y=math.pi / 2)
+        P += kit.fluorescent(K, lid, x, z, flicker=lid in ("L6", "L8"), off=lid == "L1", rot_y=math.pi / 2, watts=60.0,
+                             spread=100.0)
     kit.world(0.25)
+    atmos.configure(bounds=(X0, X1, Z0, Z1), grime=1.15, wet=0.6, bounces=2,
+                    paths=[(0.0, 2.0, 0.0, -6.0, 0.9), (0.0, -5.5, DOOR_X, -6.3, 0.7)],
+                    drips=[("z", Z0, -2.1, 2.44, 1.0, 0.06, 0.55), ("z", Z0, 0.5, 2.44, 1.2, 0.05, 0.5),
+                           ("z", Z0, 2.3, 1.5, 0.9, 0.05, 0.4), ("z", Z0, -4.6, 1.5, 1.0, 0.05, 0.4),
+                           ("x", X0, -3.4, 3.1, 1.6, 0.07, 0.5), ("x", X1, -1.6, 3.1, 1.6, 0.07, 0.5)])
+    P += dress(K)
 
     # where things are for the game
     marker("camera", "rest", (0.0, 1.6, 1.4), look_at=(-0.55, 2.25, Z0), fov=55.0)
     # Felix on the green tiles left of the board, under the dead tube, clear of the left pillar from the rest view
     marker("character", "felix", (-3.0, 0.0, -6.45), look_at=(BOARD_X, 0.0, Z0), who="felix", height=1.45)
+    # where Felix may stand when nobody looks: half hidden behind the right pillar, at the end of the wall bench, at the door
+    # to the ticket hall
+    marker("scare", "pillar", (4.15, 0.0, -4.3), look_at=(4.15, 0.0, Z0), note="half behind the right pillar, his back to the hall")
+    marker("scare", "wall_bench", (-5.2, 0.0, -3.3), look_at=(0.0, 0.0, -3.3), note="at the end of the bench along the left wall, facing the hall")
+    marker("scare", "door", (DOOR_X - 0.5, 0.0, -6.45), look_at=(DOOR_X, 0.0, Z0), note="beside the door to the ticket hall, facing it")
+    marker("fx", "dust_hall", (0.0, 2.8, -3.0), kind="dust", radius=1.2, note="dust turning in the light of the middle tubes")
+    marker("fx", "drip", (-2.1, 1.44, Z0 + 0.06), kind="drip", radius=0.05, note="water running off the stain on the back wall")
     return P, [("camera", "rest", "room1-rest.png"), ("focus", "board", "room1-focus.png")]
 
 

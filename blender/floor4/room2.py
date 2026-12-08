@@ -7,12 +7,16 @@
 # (part.shutter) is rolled up behind the wall; the fright drops it.
 import math
 
+import dressing
 import kit
 import props
 from kit import FONT_EN, FONT_ZH, Parts
+from lib import atmos
 from lib.geo import bbox, box, cylinder, empty, world_uvs
 from lib.lettering import Line, quad
 from lib.markers import marker
+
+LIGHTMAP = 2048
 
 X0, X1, Z0, Z1 = -5.0, 5.0, -5.5, 2.0
 WIN_XS = (-2.4, 0.0, 2.4)
@@ -70,6 +74,8 @@ def window(K, k, wx, open_=False):
     bpy_join = props.merged(slats, name)
     if open_:
         bpy_join.location.z += sh_h                 # rolled up into the wall above the window
+        bpy_join.visible_shadow = False             # it drops in the fright: no shadow in the lightmap
+        bpy_join.visible_diffuse = False
         P.dynamic.append(bpy_join)
         props.part("shutter", name, (wx, WIN_Y1 + sh_h / 2, zf - 0.075), axis="y", down=-sh_h, w=WIN_W, h=sh_h)
     else:
@@ -146,6 +152,44 @@ def booth(K):
     return P
 
 
+def dress(K):
+    """The ticket hall at midnight: a hooked umbrella, litter along the queues, a wet-floor sign, pipes, speakers, notices."""
+    dressing.materials(K)
+    P = Parts()
+    P += dressing.umbrella(K, "umbrella", 2.82, Z0 + 1.05, lean=(0.0, 0.0), y=0.1, roll=math.pi / 2)
+    P += dressing.child_shoe(K, "shoe", -3.1, -3.35, rot_y=2.4)
+    P += dressing.wet_sign(K, "wetsign", -1.05, Z0 + 2.9, rot_y=-0.4)
+    P += dressing.mop_bucket(K, "mop", -4.45, 0.4, rot_y=0.7)
+    P += dressing.extinguisher(K, "ext", X1 - 0.07, 0.85, -0.4, rot_y=-math.pi / 2)
+    P += dressing.cable_run(K, "cable_floor", [(X0 + 0.3, 0.008, -5.0), (X0 + 0.9, 0.008, -4.2), (X0 + 1.1, 0.008, -2.9), (X0 + 0.8, 0.008, -1.6)], 0.01)
+    avoid = [(wx + sd, Z0 + pz, 0.18) for wx in WIN_XS for sd in (-0.42, 0.42) for pz in (0.55, 1.55, 2.55)]
+    avoid += [(X0 + 0.42, -3.6, 1.3), (X0 + 0.35, -0.9, 0.4), (3.3, Z0 + 0.4, 0.4)]
+    P += dressing.litter(K, "litter", 14, 40, (X0 + 0.4, X1 - 0.4, Z0 + 0.5, Z1 - 0.3), avoid)
+    P += dressing.litter(K, "litter_q", 15, 22, (-3.0, 3.0, Z0 + 0.4, Z0 + 3.2), avoid)
+    P += dressing.newspaper(K, "news", -2.38, WIN_Y0 + 0.003, Z0 + 0.22, rot_y=0.2, w=0.3, d=0.22)
+    # the booth: a thermos and a telephone behind the glass
+    P += dressing.thermos_on(K, "thermos", -2.0, 0.82, Z0 - 0.45, K.leather_red)
+    # walls
+    P.detail.append(K.letters.face("poster_safe", 0.7, 0.95, (-4.0, 1.75, Z0 + 0.008), [
+        Line("文明乘车", FONT_ZH, 0.12, 0, 0.28), Line("CIVILISED TRAVEL", FONT_EN, 0.04, 0, 0.12),
+        Line("排队购票", FONT_ZH, 0.08, 0, -0.04), Line("请勿拥挤", FONT_ZH, 0.08, 0, -0.18),
+        Line("郑州站 · 1996", FONT_ZH, 0.035, 0, -0.38)], bg=(0.1, 0.34, 0.3), ink=(0.9, 0.86, 0.74), grime=0.6, tex="paper"))
+    P += dressing.board_with_notes(K, "board_side", X1 - 0.025, 1.8, -4.1, 0.9, 0.7, [
+        (0.34, 0.46, -0.2, 0.0, 0.03, [Line("通 知", FONT_ZH, 0.07, 0, 0.16), Line("NOTICE", FONT_EN, 0.03, 0, 0.09),
+                                       Line("末班车晚点", FONT_ZH, 0.035, 0, 0.0), Line("时间另行通知", FONT_ZH, 0.03, 0, -0.07)]),
+        (0.26, 0.34, 0.24, 0.06, -0.05, [Line("失物招领", FONT_ZH, 0.045, 0, 0.04), Line("请到失物招领处", FONT_ZH, 0.025, 0, -0.04)]),
+        (0.3, 0.2, 0.27, -0.235, 0.04, [Line("末班车 23:59", FONT_ZH, 0.035, 0, 0.04), Line("郑州 → 巩义南", FONT_ZH, 0.03, 0, -0.03)]),
+    ], rot_y=-math.pi / 2)
+    P += dressing.horn_speaker(K, "horn_a", -4.5, 3.6, Z0 + 0.1, aim=(0.2, -0.25, 1.0))
+    P += dressing.horn_speaker(K, "horn_b", 4.5, 3.6, Z0 + 0.1, aim=(-0.2, -0.25, 1.0))
+    P += dressing.cctv(K, "cctv_a", X1 - 0.3, 3.4, Z0 + 0.25, aim=(-0.7, -0.4, 0.8))
+    P += dressing.cctv(K, "cctv_b", X0 + 0.3, 3.4, Z1 - 0.3, aim=(0.6, -0.4, -0.9))
+    P += dressing.pipes_along(K, "pipe_left", [(X0 + 0.12, 3.85, Z0 + 0.12), (X0 + 0.12, 3.85, Z1 - 0.1)], 0.035)
+    P += dressing.pipes_along(K, "pipe_right", [(X1 - 0.12, 3.85, Z0 + 0.12), (X1 - 0.12, 3.85, Z1 - 0.1)], 0.03)
+    P += dressing.cable_run(K, "cable_sag", [(-2.4, 3.7, -3.8), (-1.2, 3.5, -3.8), (0.0, 3.46, -3.7), (1.2, 3.5, -3.8), (2.4, 3.7, -3.8)], 0.008)
+    return dressing.consolidate(K, P)
+
+
 def build(K):
     props.materials(K)
     K.atlas_ticket = props.ticket_atlas(K)
@@ -158,7 +202,7 @@ def build(K):
     P += booth(K)
 
     # the desk lamp behind window 2, on, warm: the only warm light in the room
-    P += props.desk_lamp(K, "desklamp", 0.42, 0.82, Z0 - 0.42, rot_y=-0.4, watts=60.0)
+    P += props.desk_lamp(K, "desklamp", 0.42, 0.82, Z0 - 0.42, rot_y=-0.4, watts=85.0)
     marker("lamp", "desk", (0.42, 1.15, Z0 - 0.42), mesh="desklamp_bulb", flicker=0, state="on", kind="bulb", w=0.1)
 
     # the rate card, taped to the inside of window 2's glass, low on the right, next to the lamp
@@ -217,9 +261,21 @@ def build(K):
     grid = [(-2.4, -3.8), (2.4, -3.8), (-2.4, -0.6), (2.4, -0.6)]
     for k, (x, z) in enumerate(grid):
         lid = f"L{k + 1}"
-        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L2", rot_y=math.pi / 2)
+        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L2", rot_y=math.pi / 2, watts=62.0, spread=100.0)
     kit.world(0.25)
+    atmos.configure(bounds=(X0, X1, Z0, Z1), grime=1.15, wet=0.6, bounces=2,
+                    paths=[(0.0, 1.8, 0.0, -4.2, 1.2), (4.05, -4.8, 3.0, -1.0, 0.7)],
+                    drips=[("z", Z0, -2.4, 2.1, 1.2, 0.07, 0.5), ("z", Z0, 2.4, 2.1, 1.2, 0.07, 0.5), ("z", Z0, 0.0, 2.1, 1.0, 0.06, 0.4),
+                           ("z", Z0, -4.1, 1.5, 0.9, 0.05, 0.4), ("x", X0, -1.6, 2.5, 1.4, 0.08, 0.45)])
+    P += dress(K)
 
     marker("camera", "rest", (0.7, 1.6, 1.3), look_at=(-0.25, 1.7, Z0), fov=55.0)
     marker("focus", "window", (0.05, 1.42, Z0 + 1.05), look_at=(0.08, 1.33, Z0 - 0.1), focus_fov=42.0)
+    # where Felix may stand when nobody looks: in the queue at the shuttered window 1 with his back to the hall, behind the clerk's
+    # empty chair in the dark of the booth, and at the door to the waiting room
+    marker("scare", "queue", (-2.4, 0.0, -2.9), look_at=(-2.4, 0.0, Z0), note="in the queue at the shuttered window 1, facing it, back to the hall")
+    marker("scare", "clerk", (0.05, 0.0, -7.35), look_at=(0.05, 0.0, -8.1), note="behind the clerk's empty chair in the dark booth, his back to the open window")
+    marker("scare", "door", (DOOR_X - 0.4, 0.0, -4.5), look_at=(DOOR_X, 0.0, Z0), note="beside the door to the waiting room")
+    marker("fx", "lamp_dust", (0.42, 1.25, Z0 - 0.42), kind="dust", radius=0.4, note="dust in the clerk's desk lamp cone")
+    marker("fx", "drip", (X0 + 0.1, 1.1, -1.6), kind="drip", radius=0.05, note="water running off the stain on the left wall")
     return P, [("camera", "rest", "room2-rest.png"), ("focus", "window", "room2-focus.png")]

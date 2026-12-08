@@ -14,12 +14,16 @@ import math
 
 import bpy
 
+import dressing
 import kit
 import props
 from kit import FONT_EN, FONT_ZH, Parts
+from lib import atmos
 from lib.geo import T, bbox, cylinder, lathe
 from lib.lettering import Line, quad
 from lib.markers import marker
+
+LIGHTMAP = 2048
 
 X0, X1, Z0, Z1 = -4.5, 4.5, -5.4, 2.0
 DOOR_X, DOOR_W, DOOR_H = 3.4, 1.1, 2.3
@@ -150,11 +154,11 @@ def counter_top_things(K):
         cylinder("stamp", 0.022, 0.08, (0.05, y + 0.04, zc - 0.06), K.wood_dark, verts=10),
         lathe("bell", [(0.0, 0.0), (0.05, 0.0), (0.05, 0.01), (0.045, 0.035), (0.02, 0.05), (0.008, 0.06), (0.0, 0.062)],
               (1.7, y, zc + 0.12), K.brass, 16),
-        cylinder("mug", 0.04, 0.09, (1.35, y + 0.045, zc - 0.1), K.enamel_white, verts=14),
+        cylinder("mug", 0.04, 0.09, (1.35, y + 0.045, zc - 0.1), K.enamel_navy, verts=14),   # white clips in the lamp's pool
     ]
     # the desk lamp (lit, warm; moves aside when clicked) and the clerk's note half under its base
     lx, lz = LAMP
-    lamp = props.desk_lamp(K, "desklamp", lx, y, lz, rot_y=LAMP_TURN, watts=45.0, dynamic=True)
+    lamp = props.desk_lamp(K, "desklamp", lx, y, lz, rot_y=LAMP_TURN, watts=100.0, dynamic=True)
     body, bulb = lamp.dynamic[0], lamp.unbaked[0]
     no_baked_shadow(body)                           # the lamp slides aside: no footprint, no shadow stays on the counter
     shade_as_spot("bake_desklamp")                  # its warm pool on the counter stays
@@ -168,14 +172,52 @@ def counter_top_things(K):
     return P
 
 
+def dress(K):
+    """Lost property after hours: a bucket of unclaimed umbrellas, a clerk's coat on its hook, a ladder against the wall,
+    a stack of boxes, a child's red shoe on the counter with a tag, the tear-off calendar, pipes and speakers."""
+    dressing.materials(K)
+    P = Parts()
+    P += dressing.umbrella_stand(K, "umbrellas", 4.0, -3.45, n=8, seed=3)
+    P += dressing.coat_on_hook(K, "coat", X1 - 0.01, 1.75, -5.0, rot_y=-math.pi / 2)
+    P += dressing.ladder(K, "ladder", -1.6, 2.05, X1 - 0.08, X1 - 0.8, along_x=True)
+    P += dressing.boxes_stack(K, "boxes", -3.85, -1.9, rot_y=0.3)
+    P += dressing.boxes_stack(K, "boxes_b", 3.75, 1.05, rot_y=-0.5)
+    # on the counter: the red shoe from the waiting room, tagged
+    P += dressing.child_shoe(K, "shoe", -3.1, -2.93, rot_y=0.5, y=1.0)
+    P.detail.append(quad("shoe_tag", 0.055, 0.085, (-3.02, 1.012, -2.82), K.manila, 0.7, tilt=-math.pi / 2))
+    P += dressing.litter(K, "litter", 6, 22, (X0 + 0.4, X1 - 0.4, -2.3, Z1 - 0.4), [(-4.08, -0.2, 0.8), (4.1, -2.6, 0.3), (-3.85, -1.9, 0.5)])
+    P += dressing.cable_run(K, "cable_floor", [(X0 + 0.3, 0.008, -1.6), (X0 + 1.0, 0.008, -1.5), (X0 + 1.4, 0.008, -1.0), (X0 + 1.2, 0.008, -0.2)], 0.01)
+    # walls
+    P.detail.append(K.letters.face("calendar", 0.24, 0.34, (X1 - 0.004, 1.85, -4.35), [
+        Line("1996", FONT_EN, 0.045, 0, 0.12), Line("9月", FONT_ZH, 0.05, 0, 0.06), Line("27", FONT_EN, 0.12, 0, -0.04),
+        Line("星期五", FONT_ZH, 0.03, 0, -0.14)], bg=(0.82, 0.8, 0.72), ink=(0.5, 0.08, 0.06), rot_y=-math.pi / 2, grime=0.4, tex="paper"))
+    P += dressing.board_with_notes(K, "board_rules", X1 - 0.025, 1.8, -3.5, 0.6, 0.8, [
+        (0.4, 0.52, 0.0, 0.0, 0.02, [Line("保管须知", FONT_ZH, 0.055, 0, 0.19), Line("无人认领的物品", FONT_ZH, 0.026, 0, 0.1),
+                                      Line("三十天后处理", FONT_ZH, 0.026, 0, 0.04), Line("贵重物品请交公安", FONT_ZH, 0.026, 0, -0.04),
+                                      Line("郑州站 · 失物招领处", FONT_ZH, 0.02, 0, -0.18)]),
+    ], rot_y=-math.pi / 2)
+    P += dressing.fuse_box(K, "fuse", X1, 1.15, -0.4, rot_y=-math.pi / 2, open_door=0.5)
+    P += dressing.extinguisher(K, "ext", X0 + 0.07, 0.85, 1.2, rot_y=math.pi / 2)
+    # overhead
+    P += dressing.ceiling_fan(K, "fan", -1.0, -1.9, rod=0.55, blade=0.6)
+    P += dressing.horn_speaker(K, "horn_a", X0 + 0.1, 3.6, -3.4, aim=(1.0, -0.25, 0.2))
+    P += dressing.horn_speaker(K, "horn_b", X1 - 0.1, 3.6, 0.2, aim=(-1.0, -0.25, 0.1))
+    P += dressing.cctv(K, "cctv_a", X1 - 0.3, 3.5, Z1 - 0.3, aim=(-0.7, -0.45, -0.9))
+    P += dressing.pipes_along(K, "pipe_back", [(X0 + 0.1, 3.9, Z0 + 0.12), (X1 - 0.1, 3.9, Z0 + 0.12)], 0.035)
+    P += dressing.pipes_along(K, "pipe_left", [(X0 + 0.12, 3.85, Z0 + 0.12), (X0 + 0.12, 3.85, Z1 - 0.1)], 0.03)
+    P += dressing.cable_run(K, "cable_sag", [(-4.0, 3.72, -2.0), (-2.6, 3.5, -2.0), (-1.2, 3.46, -2.1), (0.2, 3.5, -2.0), (1.6, 3.72, -2.0)], 0.008)
+    return dressing.consolidate(K, P)
+
+
 def build(K):
     props.materials(K)
+    dressing.materials(K)
     K.atlas_label = props.label_atlas(K)
     P = Parts()
     P += kit.hall(K, X0, X1, Z0, Z1, back_holes=[(DOOR_X - DOOR_W / 2, DOOR_X + DOOR_W / 2, 0.0, DOOR_H)])
     P += props.shelving(K, "shelves", SH_X0, SH_X1, Z0, depth=SH_D, levels=LEVELS, top=2.25, bays=3)
     P += luggage(K)
-    P += props.counter(K, "counter", X0, 2.3, COUNTER_Z, height=1.0, depth=0.6, front_mat=K.steel)
+    P += props.counter(K, "counter", X0, 2.3, COUNTER_Z, height=1.0, depth=0.6, front_mat=K.steel, top_mat=K.counter_top)
     P += counter_top_things(K)
     P += props.chair(K, "clerk_chair", -0.3, -3.6, rot_y=math.pi + 0.3)
 
@@ -194,7 +236,7 @@ def build(K):
         Line("一、凭车票认领。", FONT_ZH, 0.035, -0.25, 0.1, "LEFT"),
         Line("二、请说明物品特征。", FONT_ZH, 0.035, -0.25, 0.03, "LEFT"),
         Line("三、保管期三十天。", FONT_ZH, 0.035, -0.25, -0.04, "LEFT"),
-        Line("钟楼站 · 失物招领处", FONT_ZH, 0.03, 0, -0.3),
+        Line("郑州站 · 失物招领处", FONT_ZH, 0.03, 0, -0.3),
     ], bg=(0.82, 0.8, 0.72), ink=(0.14, 0.12, 0.12), rot_y=math.pi / 2, grime=0.35, tex="paper"))
     P.detail += props.tape_strips(K, "claim", 0.6, 0.8, (X0 + 0.004, 1.95, -0.9), rot_y=math.pi / 2)
     P += kit.bench(K, "bench_wall", X0 + 0.42, -0.2, 1.8, rot_y=math.pi / 2)
@@ -204,10 +246,23 @@ def build(K):
     grid = [(-2.2, -4.0), (1.4, -4.0), (-2.2, -0.8), (1.4, -0.8)]
     for k, (x, z) in enumerate(grid):
         lid = f"L{k + 1}"
-        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L4", off=lid == "L2", rot_y=math.pi / 2)
+        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L4", off=lid == "L2", rot_y=math.pi / 2, watts=120.0, spread=125.0, up=0.3)
     kit.world(0.25)
+    atmos.configure(bounds=(X0, X1, Z0, Z1), grime=1.2, wet=0.35, bounces=3, ao=(0.6, 0.6),
+                    paths=[(0.9, 1.8, 0.5, -2.2, 0.9), (-3.5, -2.0, 2.0, -2.0, 0.5), (3.2, -2.3, DOOR_X, -5.0, 0.6)],
+                    puddles=[(3.75, -3.1, 0.38, 0.9)],
+                    drips=[("z", Z0, DOOR_X - 1.1, 2.4, 1.0, 0.06, 0.5), ("z", Z0, -4.2, 3.2, 1.6, 0.06, 0.4),
+                           ("x", X0, -0.9, 2.5, 1.2, 0.06, 0.45), ("x", X1, -4.35, 2.2, 1.0, 0.06, 0.5), ("x", X1, -0.5, 3.0, 1.5, 0.06, 0.4)])
+    P += dress(K)
 
     marker("camera", "rest", (0.9, 1.6, 1.0), look_at=(-0.6, 1.3, Z0), fov=55.0)
+    # where Felix may stand when nobody looks: in the dark clerk's aisle under the dead tube, at the shelves' left end and
+    # in the doorway of the platform door
+    marker("scare", "dark_aisle", (1.0, 0.0, -4.55), look_at=(1.0, 0.0, Z0), note="behind the counter, under the dead tube L2, facing the shelves")
+    marker("scare", "shelf_end", (-3.2, 0.0, -2.0), look_at=(-3.2, 0.0, Z0), note="at the left end of the counter, beside the boxes, facing the shelves")
+    marker("scare", "umbrellas", (3.4, 0.0, -2.6), look_at=(4.0, 0.0, -3.45), note="by the bucket of umbrellas, facing it")
+    marker("fx", "umbrella_drip", (3.85, 0.5, -3.1), kind="drip", radius=0.1, note="water running off the umbrellas into the puddle")
+    marker("fx", "lamp_dust", (LAMP[0], 1.45, LAMP[1]), kind="dust", radius=0.5, note="dust in the desk lamp's cone")
     return P, [("camera", "rest", "room4-rest.png"), ("focus", "labels", "room4-focus.png"),
                ("focus", "counter", "room4-counter.png")]
 

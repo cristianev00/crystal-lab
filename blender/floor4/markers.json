@@ -37,6 +37,16 @@
       "id": "board"
     },
     {
+      "role": "fx",
+      "id": "drip",
+      "note": "new (beauty): water running off the stain on the back wall (kind=drip, radius 0.05)"
+    },
+    {
+      "role": "fx",
+      "id": "dust_hall",
+      "note": "new (beauty): dust turning in the light of the middle tubes (kind=dust, radius 1.2)"
+    },
+    {
       "role": "lamp",
       "id": "L1"
     },
@@ -71,6 +81,21 @@
     {
       "role": "lamp",
       "id": "L9"
+    },
+    {
+      "role": "scare",
+      "id": "door",
+      "note": "new (beauty): beside the door to the ticket hall, facing it"
+    },
+    {
+      "role": "scare",
+      "id": "pillar",
+      "note": "new (beauty): half behind the right pillar, his back to the hall (look_at = the way he faces)"
+    },
+    {
+      "role": "scare",
+      "id": "wall_bench",
+      "note": "new (beauty): at the end of the bench along the left wall, facing the hall"
     }
   ],
   "room2": [
@@ -103,6 +128,16 @@
       "id": "window"
     },
     {
+      "role": "fx",
+      "id": "drip",
+      "note": "new (beauty): water running off the stain on the left wall (kind=drip, radius 0.05)"
+    },
+    {
+      "role": "fx",
+      "id": "lamp_dust",
+      "note": "new (beauty): dust in the clerk's desk lamp cone (kind=dust, radius 0.4)"
+    },
+    {
       "role": "lamp",
       "id": "B1"
     },
@@ -133,6 +168,21 @@
     {
       "role": "part",
       "id": "ticket"
+    },
+    {
+      "role": "scare",
+      "id": "clerk",
+      "note": "new (beauty): behind the clerk's empty chair in the dark booth, his back to the open window"
+    },
+    {
+      "role": "scare",
+      "id": "door",
+      "note": "new (beauty): beside the door to the waiting room"
+    },
+    {
+      "role": "scare",
+      "id": "queue",
+      "note": "new (beauty): in the queue at the shuttered window 1, facing it, back to the hall"
     }
   ],
   "room3": [
@@ -177,6 +227,16 @@
       "id": "timetable"
     },
     {
+      "role": "fx",
+      "id": "boiler_drip",
+      "note": "new (beauty): the boiler tap, where a drip could fall into the trough (kind=drip)"
+    },
+    {
+      "role": "fx",
+      "id": "dust_pool",
+      "note": "new (beauty): dust turning in the light of tube L4 (kind=dust, radius 1.1)"
+    },
+    {
       "role": "lamp",
       "id": "L1"
     },
@@ -199,6 +259,21 @@
     {
       "role": "lamp",
       "id": "L6"
+    },
+    {
+      "role": "scare",
+      "id": "aisle",
+      "note": "new (beauty): Felix spot in the aisle between the bench rows, facing the timetable"
+    },
+    {
+      "role": "scare",
+      "id": "corner",
+      "note": "new (beauty): Felix spot in the dead tube's corner, back left; look_at the timetable"
+    },
+    {
+      "role": "scare",
+      "id": "door",
+      "note": "new (beauty): Felix spot beside the lost-property door"
     }
   ],
   "room4": [
@@ -239,6 +314,16 @@
       "id": "labels"
     },
     {
+      "role": "fx",
+      "id": "lamp_dust",
+      "note": "new (beauty): dust in the desk lamp's cone (kind=dust, radius 0.5)"
+    },
+    {
+      "role": "fx",
+      "id": "umbrella_drip",
+      "note": "new (beauty): water running off the umbrellas into the puddle (kind=drip)"
+    },
+    {
       "role": "lamp",
       "id": "L1"
     },
@@ -269,6 +354,21 @@
     {
       "role": "pickable",
       "id": "desklamp"
+    },
+    {
+      "role": "scare",
+      "id": "dark_aisle",
+      "note": "new (beauty): Felix spot behind the counter under the dead tube L2, facing the shelves"
+    },
+    {
+      "role": "scare",
+      "id": "shelf_end",
+      "note": "new (beauty): Felix spot at the left end of the counter, beside the boxes, facing the shelves"
+    },
+    {
+      "role": "scare",
+      "id": "umbrellas",
+      "note": "new (beauty): Felix spot beside the bucket of umbrellas, facing it"
     }
   ],
   "room5": [
@@ -307,6 +407,16 @@
     {
       "role": "focus",
       "id": "ticket"
+    },
+    {
+      "role": "fx",
+      "id": "leak",
+      "note": "new (beauty): a drip falling from the canopy near the far notice board (kind=drip)"
+    },
+    {
+      "role": "fx",
+      "id": "steam",
+      "note": "new (beauty): a thread of steam under the carriage (kind=steam, radius 0.6)"
     },
     {
       "role": "lamp",
@@ -351,6 +461,21 @@
     {
       "role": "pickable",
       "id": "ticket"
+    },
+    {
+      "role": "scare",
+      "id": "column",
+      "note": "new (beauty): Felix spot half behind the second column, facing down the platform"
+    },
+    {
+      "role": "scare",
+      "id": "edge",
+      "note": "new (beauty): Felix spot at the platform edge, looking at the carriage"
+    },
+    {
+      "role": "scare",
+      "id": "far_end",
+      "note": "new (beauty): Felix spot at the platform's dark far end, facing the dark"
     }
   ],
   "room6": [
@@ -383,6 +508,16 @@
       "id": "gate"
     },
     {
+      "role": "fx",
+      "id": "draft",
+      "note": "new (beauty): a draught from the track side stirring the litter in the passage (kind=draft, radius 0.6)"
+    },
+    {
+      "role": "fx",
+      "id": "shutter_dust",
+      "note": "new (beauty): dust shaken loose as the roller shutter comes down (kind=dust, radius 0.8)"
+    },
+    {
       "role": "lamp",
       "id": "L1"
     },
@@ -401,6 +536,11 @@
     {
       "role": "lamp",
       "id": "O1"
+    },
+    {
+      "role": "lamp",
+      "id": "P0",
+      "note": "new (beauty): a third dim fitting in the passage just beyond the gate, so the passage reads from the concourse"
     },
     {
       "role": "lamp",
@@ -425,6 +565,21 @@
     {
       "role": "path",
       "id": "train1"
+    },
+    {
+      "role": "scare",
+      "id": "corner",
+      "note": "new (beauty): in the dark right-hand corner by the gate, facing the corner"
+    },
+    {
+      "role": "scare",
+      "id": "office",
+      "note": "new (beauty): at the desk behind the glazed partition, his back to the window"
+    },
+    {
+      "role": "scare",
+      "id": "passage",
+      "note": "new (beauty): Felix spot in the passage beyond the gate, facing the platform"
     }
   ]
 }

@@ -6,12 +6,16 @@
 # back of the top back slat of the bench nearest the player on the right, out of the rest view: turn right to see it).
 import math
 
+import dressing
 import kit
 import props
 from kit import FONT_EN, FONT_ZH, Parts
+from lib import atmos
 from lib.geo import bbox, box, cylinder, lathe
 from lib.lettering import Line, quad
 from lib.markers import marker
+
+LIGHTMAP = 2048
 
 X0, X1, Z0, Z1 = -6.0, 6.0, -7.0, 2.0
 DOOR_X, DOOR_W, DOOR_H = 4.3, 1.1, 2.3
@@ -37,7 +41,7 @@ def timetable(K):
     lines = [
         Line("列 车 时 刻 表", FONT_ZH, 0.15, L(0.12), title_y, "LEFT"),
         Line("TRAIN TIMETABLE", FONT_EN, 0.07, L(1.45), title_y - 0.01, "LEFT"),
-        Line("钟楼站", FONT_ZH, 0.09, L(fw - 0.15), title_y, "RIGHT"),
+        Line("郑州站", FONT_ZH, 0.09, L(fw - 0.15), title_y, "RIGHT"),
         Line("车次 TRAIN", FONT_ZH, 0.055, L(col_train), head_y, "LEFT"),
         Line("开往 TO", FONT_ZH, 0.055, L(col_dest), head_y, "LEFT"),
         Line("开点 DEP", FONT_ZH, 0.055, L(col_dep), head_y, "LEFT"),
@@ -86,6 +90,62 @@ def boiler(K, x, z):
     return P
 
 
+def dress(K):
+    """The waiting room at midnight: an umbrella hooked on a bench, a child's shoe and satchel, a wet-floor sign by the
+    leaking boiler, litter, notices, a dead ceiling fan, pipes and speakers."""
+    dressing.materials(K)
+    P = Parts()
+    bx, bz = CLUE_BENCH
+    # left behind
+    P += dressing.umbrella(K, "umbrella", 2.3, -1.1 + 0.28, lean=(0.0, 0.0), y=0.0, length=0.85, mat=K.red_paint)
+    P += dressing.child_shoe(K, "shoe", -0.35, -1.95, rot_y=0.8)
+    P += dressing.child_shoe(K, "shoe_b", -1.55, -4.68, rot_y=-2.3)
+    P += dressing.satchel(K, "satchel", bx + 1.45, bz - 0.15, rot_y=2.6)
+    P += dressing.thermos_on(K, "thermos", 1.6, 0.45, -2.88, K.cloth)
+    P += dressing.newspaper(K, "news_a", 1.9, 0.452, -4.75, rot_y=0.4, w=0.34, d=0.24)
+    P += dressing.wet_sign(K, "wetsign", -4.35, -3.55, rot_y=0.55)
+    P += dressing.mop_bucket(K, "mop", -5.3, -1.7, rot_y=0.9)
+    P += dressing.cable_run(K, "cable_floor", [(X0 + 0.2, 0.008, -2.4), (X0 + 0.9, 0.008, -2.5), (X0 + 1.5, 0.008, -3.1), (X0 + 1.6, 0.008, -3.9)], 0.01)
+    avoid = [(-5.1, -4.4, 0.8), (-3.4, -3.3, 0.5), (3.4, -3.3, 0.5), (0.0, -3.9, 0.3), (-5.6, -6.4, 0.3), (-3.0, -2.6, 0.2)]
+    P += dressing.litter(K, "litter", 8, 44, (X0 + 0.4, X1 - 0.4, Z0 + 0.4, Z1 - 0.5), avoid)
+    P += dressing.litter(K, "litter_bin", 9, 9, (-0.9, 0.9, -4.5, -3.3))
+    P += dressing.litter(K, "litter_door", 10, 7, (3.4, 5.0, -6.6, -5.3))
+    # walls
+    P += dressing.board_with_notes(K, "board_door", 2.6, 1.9, Z0 + 0.025, 0.8, 0.9, [
+        (0.36, 0.5, -0.17, 0.06, 0.03, [Line("候车须知", FONT_ZH, 0.06, 0, 0.19), Line("PASSENGER NOTICE", FONT_EN, 0.02, 0, 0.12),
+                                         Line("请保持安静", FONT_ZH, 0.03, 0, 0.04), Line("照看好随身物品", FONT_ZH, 0.03, 0, -0.03),
+                                         Line("末班车进站时间", FONT_ZH, 0.025, 0, -0.1), Line("以广播为准", FONT_ZH, 0.025, 0, -0.15)]),
+        (0.26, 0.3, 0.22, 0.2, -0.05, [Line("停止检票", FONT_ZH, 0.05, 0, 0.04), Line("GATE CLOSED", FONT_EN, 0.025, 0, -0.05)]),
+        (0.22, 0.28, 0.2, -0.2, 0.08, [Line("寻人启事", FONT_ZH, 0.04, 0, 0.06), Line("男孩 · 九岁", FONT_ZH, 0.025, 0, -0.02)]),
+    ])
+    P.detail.append(K.letters.face("poster_safe", 0.8, 1.05, (-4.4, 1.9, Z0 + 0.008), [
+        Line("文明候车", FONT_ZH, 0.13, 0, 0.3), Line("WAIT WITH CARE", FONT_EN, 0.045, 0, 0.12),
+        Line("请勿躺卧", FONT_ZH, 0.08, 0, -0.06), Line("爱护公物", FONT_ZH, 0.08, 0, -0.2),
+        Line("郑州站 · 1996", FONT_ZH, 0.04, 0, -0.4)], bg=(0.12, 0.3, 0.36), ink=(0.9, 0.86, 0.74), grime=0.6, tex="paper"))
+    P += dressing.fuse_box(K, "fuse", -5.4, 1.15, Z0 + 0.0, rot_y=0.0, open_door=0.5)
+    P += dressing.board_with_notes(K, "board_pillar", -3.4, 1.75, -3.0 + 0.025, 0.4, 0.55, [
+        (0.3, 0.2, 0.0, 0.14, 0.02, [Line("请勿倚靠", FONT_ZH, 0.05, 0, 0.0)]),
+        (0.26, 0.2, 0.02, -0.12, -0.05, [Line("寻物启事", FONT_ZH, 0.05, 0, 0.0)]),
+    ])
+    P += dressing.board_with_notes(K, "board_side", X1 - 0.025, 1.8, -4.9, 0.8, 0.6, [
+        (0.3, 0.42, -0.18, 0.0, -0.03, [Line("卫生公约", FONT_ZH, 0.05, 0, 0.14), Line("不随地吐痰", FONT_ZH, 0.03, 0, 0.05),
+                                        Line("不乱扔果皮", FONT_ZH, 0.03, 0, -0.01), Line("保持车站整洁", FONT_ZH, 0.03, 0, -0.07)]),
+        (0.22, 0.3, 0.22, 0.05, 0.06, [Line("遗失", FONT_ZH, 0.07, 0, 0.04), Line("红色皮鞋一只", FONT_ZH, 0.02, 0, -0.06)]),
+    ], rot_y=-math.pi / 2)
+    P += dressing.extinguisher(K, "ext", X1 - 0.07, 0.85, -1.0, rot_y=-math.pi / 2)
+    # overhead
+    P += dressing.ceiling_fan(K, "fan", -0.7, -4.3, rod=0.55, blade=0.62)
+    P += dressing.horn_speaker(K, "horn_a", -5.0, 3.65, Z0 + 0.1, aim=(0.25, -0.25, 1.0))
+    P += dressing.horn_speaker(K, "horn_b", 5.2, 3.65, Z0 + 0.1, aim=(-0.25, -0.25, 1.0))
+    P += dressing.horn_speaker(K, "horn_c", X1 - 0.1, 3.6, 0.3, aim=(-1.0, -0.25, 0.1))
+    P += dressing.cctv(K, "cctv_a", 5.75, 3.5, Z0 + 0.25, aim=(-0.7, -0.35, 1.0))
+    P += dressing.cctv(K, "cctv_b", -5.75, 3.5, 1.7, aim=(0.7, -0.4, -1.0))
+    P += dressing.pipes_along(K, "pipe_back", [(-5.95, 3.88, Z0 + 0.12), (5.95, 3.88, Z0 + 0.12)], 0.035)
+    P += dressing.pipes_along(K, "pipe_right", [(X1 - 0.12, 3.85, Z0 + 0.12), (X1 - 0.12, 3.85, 1.9)], 0.03)
+    P += dressing.cable_run(K, "cable_sag", [(-4.4, 3.72, -4.0), (-3.2, 3.52, -4.0), (-1.8, 3.46, -4.1), (-0.4, 3.52, -4.0), (1.0, 3.72, -4.0)], 0.008)
+    return dressing.consolidate(K, P)
+
+
 def build(K):
     props.materials(K)
     K.atlas_tt = props.timetable_atlas(K)
@@ -129,9 +189,23 @@ def build(K):
     grid = [(-3.0, -5.6), (1.2, -5.6), (-3.0, -2.2), (1.2, -2.2), (-3.0, 0.6), (3.6, 0.6)]
     for k, (x, z) in enumerate(grid):
         lid = f"L{k + 1}"
-        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L3", off=lid == "L1", rot_y=math.pi / 2)
+        P += kit.fluorescent(K, lid, x, z, flicker=lid == "L3", off=lid == "L1", rot_y=math.pi / 2, watts=66.0, spread=100.0)
     kit.world(0.25)
+    atmos.configure(bounds=(X0, X1, Z0, Z1), grime=1.2, wet=0.6, bounces=2,
+                    paths=[(0.0, 1.8, -0.3, -3.2, 0.9), (-0.3, -3.2, 0.0, -6.0, 0.9), (0.0, -6.0, DOOR_X, -6.4, 0.7)],
+                    puddles=[(X0 + 1.0, -4.45, 0.55, 0.95), (0.5, -3.95, 0.3, 0.8), (-1.2, 0.2, 0.4, 0.6)],
+                    drips=[("z", Z0, TT_X - 1.5, TT_Y - 0.98, 1.2, 0.06, 0.55), ("z", Z0, TT_X + 1.6, TT_Y - 0.98, 1.0, 0.06, 0.5),
+                           ("z", Z0, 2.5, 2.4, 1.0, 0.05, 0.4), ("z", Z0, -5.0, 3.0, 1.5, 0.06, 0.4),
+                           ("x", X0, -4.6, 2.2, 1.6, 0.08, 0.55), ("x", X1, -2.5, 3.0, 1.4, 0.06, 0.4)])
+    P += dress(K)
 
     marker("camera", "rest", (-0.4, 1.6, 1.4), look_at=(-0.7, 2.0, Z0), fov=55.0)
+    # where Felix may stand when nobody looks: the dark back-left corner under the dead tube, between the benches
+    # facing the timetable, and beside the lost-property door
+    marker("scare", "corner", (-5.0, 0.0, -6.5), look_at=(-0.7, 0.0, Z0), note="the dead tube's corner, back left, beside the bin")
+    marker("scare", "aisle", (0.0, 0.0, -2.0), look_at=(-0.7, 0.0, Z0), note="the aisle between the bench rows, facing the timetable")
+    marker("scare", "door", (3.75, 0.0, -6.45), look_at=(DOOR_X, 0.0, Z0), note="beside the lost-property door")
+    marker("fx", "boiler_drip", (X0 + 0.45 + 0.41, 0.72, -4.72), kind="drip", radius=0.05, note="water from the boiler's tap into the trough")
+    marker("fx", "dust_pool", (1.2, 2.6, -2.2), kind="dust", radius=1.1, note="dust turning in the light of tube L4")
     return P, [("camera", "rest", "room3-rest.png"), ("focus", "timetable", "room3-focus.png"),
                ("focus", "bench", "room3-bench.png")]

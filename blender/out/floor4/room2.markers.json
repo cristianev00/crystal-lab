@@ -35,6 +35,16 @@
     "name": "M.focus.window"
   },
   {
+    "role": "fx",
+    "id": "drip",
+    "name": "M.fx.drip"
+  },
+  {
+    "role": "fx",
+    "id": "lamp_dust",
+    "name": "M.fx.lamp_dust"
+  },
+  {
     "role": "lamp",
     "id": "B1",
     "name": "M.lamp.B1"
@@ -73,5 +83,20 @@
     "role": "part",
     "id": "ticket",
     "name": "M.part.ticket"
+  },
+  {
+    "role": "scare",
+    "id": "clerk",
+    "name": "M.scare.clerk"
+  },
+  {
+    "role": "scare",
+    "id": "door",
+    "name": "M.scare.door"
+  },
+  {
+    "role": "scare",
+    "id": "queue",
+    "name": "M.scare.queue"
   }
 ]

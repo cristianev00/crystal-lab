@@ -45,6 +45,16 @@
     "name": "M.focus.labels"
   },
   {
+    "role": "fx",
+    "id": "lamp_dust",
+    "name": "M.fx.lamp_dust"
+  },
+  {
+    "role": "fx",
+    "id": "umbrella_drip",
+    "name": "M.fx.umbrella_drip"
+  },
+  {
     "role": "lamp",
     "id": "L1",
     "name": "M.lamp.L1"
@@ -83,5 +93,20 @@
     "role": "pickable",
     "id": "desklamp",
     "name": "M.pickable.desklamp"
+  },
+  {
+    "role": "scare",
+    "id": "dark_aisle",
+    "name": "M.scare.dark_aisle"
+  },
+  {
+    "role": "scare",
+    "id": "shelf_end",
+    "name": "M.scare.shelf_end"
+  },
+  {
+    "role": "scare",
+    "id": "umbrellas",
+    "name": "M.scare.umbrellas"
   }
 ]

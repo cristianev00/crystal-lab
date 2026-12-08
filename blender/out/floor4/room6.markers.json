@@ -35,6 +35,16 @@
     "name": "M.focus.gate"
   },
   {
+    "role": "fx",
+    "id": "draft",
+    "name": "M.fx.draft"
+  },
+  {
+    "role": "fx",
+    "id": "shutter_dust",
+    "name": "M.fx.shutter_dust"
+  },
+  {
     "role": "lamp",
     "id": "L1",
     "name": "M.lamp.L1"
@@ -58,6 +68,11 @@
     "role": "lamp",
     "id": "O1",
     "name": "M.lamp.O1"
+  },
+  {
+    "role": "lamp",
+    "id": "P0",
+    "name": "M.lamp.P0"
   },
   {
     "role": "lamp",
@@ -88,5 +103,20 @@
     "role": "path",
     "id": "train1",
     "name": "M.path.train1"
+  },
+  {
+    "role": "scare",
+    "id": "corner",
+    "name": "M.scare.corner"
+  },
+  {
+    "role": "scare",
+    "id": "office",
+    "name": "M.scare.office"
+  },
+  {
+    "role": "scare",
+    "id": "passage",
+    "name": "M.scare.passage"
   }
 ]

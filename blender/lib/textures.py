@@ -199,3 +199,57 @@ def gravel(path, px=256, seed=6, base=(0.3, 0.29, 0.27)):
     rust = np.clip(noise(px, px / 10, rng), 0, 1)
     col = col * (1 - rust[..., None] * 0.25) + rust[..., None] * np.array([0.09, 0.05, 0.03])
     return save(col, path)
+
+
+def rust(path, base, px=512, seed=5, peel=0.0, rustiness=0.5):
+    """Painted steel gone to rust: the base colour, orange-brown rust patches that spread from a few places, and with
+    peel > 0 flakes of paint missing (bare primer showing)."""
+    rng = np.random.default_rng(seed)
+    col = np.array(base)[None, None, :] * (1 + noise(px, px / 8, rng)[..., None] * 0.08)
+    field = noise(px, px / 22, rng) + 0.35 * noise(px, px / 6, rng) + 0.12 * noise(px, px / 2.2, rng)
+    r = np.clip((field - (0.55 - rustiness * 0.5)) * 2.6, 0, 1)
+    shade = 0.75 + 0.5 * (noise(px, px / 3, rng) * 0.5 + 0.5)
+    rust_col = np.array([0.34, 0.15, 0.055])[None, None, :] * shade[..., None]
+    col = col * (1 - r[..., None]) + rust_col * r[..., None]
+    if peel:
+        fl = noise(px, px / 5, rng) + 0.5 * noise(px, px / 1.6, rng)
+        m = np.clip((fl - (0.62 - peel * 0.25)) * 6.0, 0, 1)
+        primer = np.array([0.34, 0.31, 0.27])[None, None, :] * (0.8 + 0.4 * noise(px, px / 4, rng)[..., None])
+        col = col * (1 - m[..., None]) + primer * m[..., None]
+    return save(col, path)
+
+
+def newsprint(path, px=256, seed=6):
+    """A sheet of old newspaper: grey-yellow paper, a heavy headline, columns of small dark lines."""
+    rng = np.random.default_rng(seed)
+    col = np.array([0.74, 0.72, 0.64])[None, None, :] * (1 + noise(px, px / 40, rng)[..., None] * 0.05)
+    ink = np.zeros((px, px))
+    ncol = 4
+    cw = px // ncol
+    y = int(px * 0.28)
+    ink[int(px * 0.06):int(px * 0.2), int(px * 0.06):int(px * 0.94)] = 0.85
+    for c in range(ncol):
+        x0 = c * cw + 4
+        for yy in range(y, px - 6, 4):
+            x = x0
+            while x < x0 + cw - 8:
+                ln = int(rng.integers(3, 14))
+                ink[yy:yy + 2, x:min(x + ln, x0 + cw - 8)] = 0.7
+                x += ln + int(rng.integers(2, 4))
+    col = col * (1 - ink[..., None] * 0.62)
+    return save(col, path)
+
+
+def wired_glass(path, px=256, seed=7):
+    """The window in a door at night: wired glass lit amber from the next room. Tiles at 1 m (one repeat is 256 px):
+    a diamond lattice of wire (4 cm), uneven glow, dirt, a darker frame of fingerprints at the edges."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:px, 0:px]
+    glow = 0.62 + 0.22 * noise(px, px / 30, rng) + 0.1 * noise(px, px / 7, rng)
+    col = np.array([0.56, 0.4, 0.22])[None, None, :] * glow[..., None]
+    step = px // 24
+    wire = (((x + y) % step) < 2) | (((x - y) % step) < 2)
+    col[wire] = np.array([0.16, 0.12, 0.08]) * 0.6
+    grime = np.clip(noise(px, px / 9, rng), 0, 1) ** 1.5
+    col = col * (1 - grime[..., None] * np.array([0.45, 0.5, 0.6]))
+    return save(col, path)

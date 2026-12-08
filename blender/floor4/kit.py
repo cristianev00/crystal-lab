@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import bmesh
 import bpy
 
-from lib import textures
+from lib import atmos, textures
 from lib.geo import T, bbox, box, child, cylinder, empty, join, lathe, link, material, world_uvs
 from lib.lettering import Lettering, Line
 from lib.markers import marker
@@ -64,13 +64,13 @@ def setup(out_dir, room="room"):
     tex = os.path.join(out_dir, "tex")
     os.makedirs(tex, exist_ok=True)
     p = lambda n: os.path.join(tex, n + ".png")  # noqa: E731
-    textures.tiles(p("tile_white"), base=(0.86, 0.87, 0.84), grout=(0.62, 0.62, 0.58), seed=11, grime=0.35, chips=0.05, vary=0.03)
+    textures.tiles(p("tile_white"), base=(0.86, 0.87, 0.84), grout=(0.5, 0.5, 0.46), px=1024, seed=11, grime=0.5, chips=0.07, vary=0.035)
     # the green band is exactly one texture high (10 x 10 tiles = 1.5 m), so the dirt can gather at the floor
-    textures.tiles(p("tile_green"), base=(0.16, 0.33, 0.25), grout=(0.5, 0.5, 0.46), n_tiles=10, px=640, seed=12,
-                   grime=0.45, chips=0.08, vary=0.05, grime_bottom=0.9)
+    textures.tiles(p("tile_green"), base=(0.16, 0.33, 0.25), grout=(0.42, 0.42, 0.38), n_tiles=10, px=960, seed=12,
+                   grime=0.6, chips=0.1, vary=0.05, grime_bottom=0.9)
     textures.terrazzo(p("terrazzo"), px=1024, seed=13, base=(0.46, 0.45, 0.42), wear=0.4)
-    textures.plaster(p("plaster"), seed=14, base=(0.74, 0.74, 0.7), stains=0.45)
-    textures.plaster(p("paint_upper"), seed=15, base=(0.7, 0.72, 0.68), stains=0.2)
+    textures.plaster(p("plaster"), px=1024, seed=14, base=(0.74, 0.74, 0.7), stains=0.5)
+    textures.plaster(p("paint_upper"), px=1024, seed=15, base=(0.7, 0.72, 0.68), stains=0.3)
     textures.painted(p("paint_green"), base=(0.14, 0.26, 0.2), seed=16, grime=0.25)
     textures.painted(p("paint_board"), base=(0.1, 0.14, 0.22), seed=17, grime=0.15)
 
@@ -93,6 +93,9 @@ def setup(out_dir, room="room"):
     K.black = material("black", color=(0.012, 0.012, 0.012), rough=0.5)
     K.flap_case = material("flap_case", color=(0.008, 0.008, 0.008), rough=0.7)
     K.glass = material("wired_glass", color=(0.09, 0.11, 0.11), rough=0.1)
+    # the window in a door: a light is on in the next room (dim amber, self-lit; the game leaves it as it is)
+    textures.wired_glass(p("wired_glass"))
+    K.glass_lit = material("wired_glass_lit", tex=p("wired_glass"), rough=0.3, unbaked=1, light=0.5)
     K.rubber = material("rubber", color=(0.03, 0.03, 0.03), rough=0.9)
     K.dark = material("void", color=(0.004, 0.004, 0.004), rough=1.0)
     K.tube = material("tube", color=(0.9, 0.95, 1.0), emit=((0.86, 0.94, 1.0), 6.0), unbaked=1, emissive=1)
@@ -228,6 +231,15 @@ def wall(K, name, side, at, span, holes=(), t=0.1):
                 ob = box(f"{name}_{bi}_{k}", (tt, s1 - s0, a1 - a0), (at - sgn * t / 2 + sgn * proud / 2, (s0 + s1) / 2, (a0 + a1) / 2), mat)
             world_uvs(ob, {id(K.paint): 2.0, id(K.tile_green): GREEN_REPEAT}.get(id(mat), TILE_REPEAT))
             P.static.append(ob)
+    # a dark skirting along the foot of the wall (not across holes)
+    for k, (a0, a1, s0, s1) in enumerate(_wall_pieces(span, 0.0, 0.09, holes)):
+        if side in ("back", "front"):
+            sgn = 1 if side == "back" else -1
+            ob = box(f"{name}_skirt{k}", (a1 - a0, 0.09, 0.02), ((a0 + a1) / 2, 0.045, at + sgn * 0.018), K.cap)
+        else:
+            sgn = 1 if side == "left" else -1
+            ob = box(f"{name}_skirt{k}", (0.02, 0.09, a1 - a0), (at + sgn * 0.018, 0.045, (a0 + a1) / 2), K.cap)
+        P.static.append(ob)
     # the bullnose cap on top of the green band (not across holes)
     for k, (a0, a1, s0, s1) in enumerate(_wall_pieces(span, GREEN_TOP - 0.02, GREEN_TOP + 0.02, holes)):
         if side in ("back", "front"):
@@ -278,14 +290,18 @@ def pillar(K, name, x, z, w=0.6):
 
 # ------------------------------------------------------------------ light fittings
 
-def fluorescent(K, lid, x, z, flicker=False, off=False, drop=0.45, length=1.25, rot_y=0.0, watts=55.0):
+def fluorescent(K, lid, x, z, flicker=False, off=False, drop=0.45, length=1.25, rot_y=0.0, watts=55.0, spread=112.0,
+                up=0.2, tint=(0.76, 0.88, 1.0)):
     """A twin-tube fluorescent fitting on two rods. The tubes (lamp_<id>_tube) are unbaked; the game makes them glow
-    and flicker. The bake gets an area light under the tubes (unless off). Marker: lamp.<id>."""
+    and flicker. The bake gets two area lights (unless off): one under the tubes (spread = how wide it throws, degrees;
+    narrower makes pools of light on the floor) and a weak one over the housing for the ceiling (up = its share).
+    Marker: lamp.<id>."""
     P = Parts()
     y = H - drop
     c, s = math.cos(rot_y), math.sin(rot_y)
     def at(dx, dy, dz):  # noqa: E306 - a local helper reads best next to its use
         return (x + dx * c + dz * s, y + dy, z - dx * s + dz * c)
+    atmos.fixture(x, y, z, rot_y, length, on=not off, power=watts / 55.0)
     P.static.append(bbox(f"lamp_{lid}_housing", (length + 0.04, 0.06, 0.2), at(0, 0.03, 0), K.enamel, 0.008, 2, rot_y))
     P.static.append(bbox(f"lamp_{lid}_endl", (0.03, 0.05, 0.16), at(-length / 2, -0.02, 0), K.enamel, 0.004, 1, rot_y))
     P.static.append(bbox(f"lamp_{lid}_endr", (0.03, 0.05, 0.16), at(length / 2, -0.02, 0), K.enamel, 0.004, 1, rot_y))
@@ -310,11 +326,22 @@ def fluorescent(K, lid, x, z, flicker=False, off=False, drop=0.45, length=1.25, 
         ld.shape = "RECTANGLE"
         ld.size, ld.size_y = length - 0.1, 0.12
         ld.energy = watts
-        ld.color = (0.76, 0.88, 1.0)
+        ld.color = tint
+        ld.spread = math.radians(spread)
         lo = bpy.data.objects.new(f"bake_{lid}", ld)
         lo.location = T(*at(0, -0.06, 0))
         lo.rotation_euler.z = rot_y
         link(lo)
+        if up > 0:                            # the ceiling above an open fitting glows too
+            lu = bpy.data.lights.new(f"bake_{lid}_up", "AREA")
+            lu.shape = "RECTANGLE"
+            lu.size, lu.size_y = length - 0.2, 0.1
+            lu.energy = watts * up
+            lu.color = tint
+            uo = bpy.data.objects.new(f"bake_{lid}_up", lu)
+            uo.location = T(*at(0, 0.09, 0))
+            uo.rotation_euler = (math.pi, 0.0, rot_y)
+            link(uo)
     marker("lamp", lid, at(0, -0.03, 0), mesh=f"lamp_{lid}_tube", flicker=int(flicker), state="off" if off else "on",
            w=length)
     return P
@@ -430,6 +457,8 @@ def station_clock(K, x, y, z, r=0.32, time=(23, 59), cid="hall"):
         hand = bbox(f"clock_{cid}_{nm}_hand", (width, length + 0.06, 0.004), (0, 0, 0), K.black, 0.002, 1)
         child(hand, pivot, (0, length / 2 - 0.03, 0))
         pivot.rotation_euler.y = ang                     # game: clockwise about +z
+        hand.visible_shadow = False                      # the hands move: they leave no shadow in the lightmap
+        hand.visible_diffuse = False
         P.dynamic.append(hand)
     P.detail.append(cylinder(f"clock_{cid}_boss", 0.012, 0.012, (x, y, z + 0.084), K.black, axis="z", verts=12))
     marker("clock", cid, (x, y, z + 0.08), hour=f"clock_{cid}_hour", minute=f"clock_{cid}_minute",
@@ -455,7 +484,7 @@ def doorway(K, x, z_wall, to, w=1.1, h=2.3, ajar=0.45, corridor=3.0):
     lw = w - 0.02
     parts = [
         (bbox("door_leaf", (lw, h - 0.02, 0.045), (0, 0, 0), K.steel, 0.008, 2), (lw / 2, h / 2, 0)),
-        (box("door_glass", (lw * 0.62, 0.7, 0.05), (0, 0, 0), K.glass), (lw / 2, h * 0.7, 0)),
+        (box("door_glass", (lw * 0.62, 0.7, 0.05), (0, 0, 0), K.glass_lit), (lw / 2, h * 0.7, 0)),
         (bbox("door_kick", (lw - 0.06, 0.25, 0.052), (0, 0, 0), K.iron, 0.004, 1), (lw / 2, 0.15, 0)),
         (bbox("door_bar", (lw * 0.6, 0.035, 0.035), (0, 0, 0), K.iron, 0.01, 2), (lw / 2, 1.0, 0.06)),
     ]
@@ -463,6 +492,7 @@ def doorway(K, x, z_wall, to, w=1.1, h=2.3, ajar=0.45, corridor=3.0):
         child(ob, hinge, local)
         P.dynamic.append(ob)
     hinge.rotation_euler.z = ajar
+    hinge["ajar_rest"] = float(ajar)                     # bake.finish bakes the door shut (that is how the game shows it)
     # the corridor towards the next room
     zc0, zc1 = z_wall - 0.05, z_wall - corridor
     cor = [

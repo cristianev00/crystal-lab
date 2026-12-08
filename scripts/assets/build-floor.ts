@@ -2,10 +2,13 @@
 
      pnpm blender:floor4                  every room of Floor 4
      pnpm blender:floor4 --room 1         one room (repeat --room for several)
-     options: --samples 512 --lightmap 1024 --no-render --skip-blender (re-optimise and check the last export)
+     options: --samples 256 --lightmap 2048 (0 = per room) --no-render --skip-blender (re-optimise and check the last export)
 
    1. Blender headless over blender/floor<N>/build.py: build, bake, render the stills, export blender/out/floor<N>/roomK.glb
-   2. gltf-transform optimize per GLB: Draco geometry, textures to WebP at most 1024 px, scene tree and extras kept
+   2. gltf-transform per GLB: every texture to WebP at WEBP_QUALITY (optimize has no quality flag and its default
+      smooths the terrazzo and the lightmaps), then optimize (Draco geometry, scene tree and extras kept). In that order:
+      any step after optimize writes the geometry back out uncompressed AND interleaved, and the game edits the UVs of
+      the display rows and flaps through attribute.array, which is then the whole interleaved buffer (giant triangles)
    3. a size report (blender/out/floor<N>/report.json and report.md)
    4. scripts/assets/check.ts: budgets and the markers in blender/floor<N>/markers.json; any miss -> exit 1
    5. the GLBs that pass are copied to src/floors/floor<N>/models/ */
@@ -15,6 +18,7 @@ import { join } from 'node:path';
 import { checkFloor, printResults, ROOT, readRequired } from './check.ts';
 
 const BLENDER = process.env.BLENDER ?? '/Applications/Blender.app/Contents/MacOS/Blender';
+const WEBP_QUALITY = '95'; // 80 (the sharp default) loses the terrazzo speckle; 95 is indistinguishable from the PNGs
 
 function opts() {
     const argv = process.argv.slice(2);
@@ -27,8 +31,8 @@ function opts() {
     return {
         floor,
         rooms,
-        samples: val('--samples', '512'),
-        lightmap: val('--lightmap', '1024'),
+        samples: val('--samples', '256'),
+        lightmap: val('--lightmap', '0'), // 0: each room's own LIGHTMAP size (blender/floor4/roomN.py)
         render: !argv.includes('--no-render'),
         skipBlender: argv.includes('--skip-blender'),
     };
@@ -45,6 +49,13 @@ function run(cmd: string, args: string[], quiet: RegExp | null) {
     return out;
 }
 
+/* the extensions a GLB declares, from its JSON chunk */
+function usesDraco(file: string): boolean {
+    const buf = readFileSync(file);
+    const json = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+    return (json.extensionsUsed ?? []).includes('KHR_draco_mesh_compression');
+}
+
 function main() {
     const o = opts();
     const out = join(ROOT, 'blender', 'out', `floor${o.floor}`);
@@ -58,7 +69,7 @@ function main() {
 
     if (!o.skipBlender) {
         console.log(
-            `[1/5] Blender: floor ${o.floor}, rooms ${rooms.join(', ')} (samples ${o.samples}, lightmap ${o.lightmap} px)`,
+            `[1/5] Blender: floor ${o.floor}, rooms ${rooms.join(', ')} (samples ${o.samples}, lightmap ${o.lightmap === '0' ? 'per room' : `${o.lightmap} px`})`,
         );
         const t0 = Date.now();
         const args = [
@@ -82,26 +93,29 @@ function main() {
         console.log(`  Blender took ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     }
 
-    console.log('[2/5] gltf-transform optimize (Draco, WebP <= 1024 px, tree and extras kept)');
+    console.log(`[2/5] gltf-transform webp (quality ${WEBP_QUALITY}), then optimize (Draco, tree and extras kept)`);
     const cli = join(ROOT, 'node_modules', '.bin', 'gltf-transform');
     for (const r of rooms) {
         const src = join(out, `room${r}.glb`);
         if (!existsSync(src)) throw new Error(`room${r}: Blender did not write ${src}`);
+        /* textures first, at a quality we choose; the budget check below still rejects any texture over BUDGET.texturePx */
+        const webp = join(opt, `room${r}.webp.glb`);
+        run(cli, ['webp', src, webp, '--quality', WEBP_QUALITY, '--effort', '100'], /^info:/);
         /* keep the node tree (flatten/join/instance off: the game finds flaps, hands and markers by node), keep
            every node and attribute (prune off: markers are empty nodes, lightmaps are TEXCOORD_1), no palette
-           (materials keep their names and extras), no simplify (flaps and ticks are small on purpose) */
+           (materials keep their names and extras), no simplify (flaps and ticks are small on purpose); the textures
+           are already WebP, so none are touched here */
+        const glb = join(opt, `room${r}.glb`);
         run(
             cli,
             [
                 'optimize',
-                src,
-                join(opt, `room${r}.glb`),
+                webp,
+                glb,
                 '--compress',
                 'draco',
                 '--texture-compress',
-                'webp',
-                '--texture-size',
-                '1024',
+                'false',
                 '--flatten',
                 'false',
                 '--join',
@@ -117,6 +131,7 @@ function main() {
             ],
             /^info:/,
         );
+        if (!usesDraco(glb)) throw new Error(`room${r}: ${glb} lost its Draco compression (see the note on step 2)`);
     }
 
     console.log('[3/5] size report');

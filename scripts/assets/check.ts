@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { inspectGlb } from './glb.ts';
 
 export const BUDGET = {
-    bytes: 1.5 * 1024 * 1024, // one room GLB after gltf-transform: 1.5 MB
-    texturePx: 1024, // the longest side of any texture
+    bytes: 6 * 1024 * 1024, // one room GLB after gltf-transform: 6 MB (2048 px lightmaps; was 1.5 MB with 1024 px ones)
+    texturePx: 2048, // the longest side of any texture
     triangles: 150_000,
     drawCalls: 150,
 };

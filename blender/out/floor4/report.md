@@ -1,8 +1,8 @@
 | room | raw GLB | optimised | textures | triangles | draw calls | markers |
 |---|---|---|---|---|---|---|
-| room1 | 6753 KB | 727 KB | 511 KB in 12 | 25144 | ~85 | 18 |
-| room2 | 6063 KB | 631 KB | 448 KB in 19 | 18958 | ~49 | 15 |
-| room3 | 6569 KB | 640 KB | 454 KB in 13 | 27320 | ~39 | 16 |
-| room4 | 5928 KB | 609 KB | 433 KB in 18 | 17320 | ~51 | 17 |
-| room5 | 5362 KB | 579 KB | 415 KB in 18 | 14092 | ~79 | 20 |
-| room6 | 5583 KB | 577 KB | 418 KB in 19 | 15178 | ~56 | 18 |
+| room1 | 13068 KB | 1903 KB | 1614 KB in 20 | 32016 | ~104 | 23 |
+| room2 | 11145 KB | 1686 KB | 1449 KB in 23 | 24324 | ~60 | 20 |
+| room3 | 12929 KB | 1829 KB | 1576 KB in 20 | 33680 | ~55 | 21 |
+| room4 | 11397 KB | 1720 KB | 1477 KB in 22 | 23742 | ~66 | 22 |
+| room5 | 10965 KB | 1672 KB | 1430 KB in 24 | 22469 | ~99 | 25 |
+| room6 | 10899 KB | 1602 KB | 1386 KB in 23 | 20438 | ~72 | 24 |
