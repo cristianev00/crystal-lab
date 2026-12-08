@@ -202,3 +202,6 @@ Budget headroom: worst 122 draw calls vs 300; all well within technical-art.md d
 - floor4-blender (Opus): rooms 2–6 + sign lettering baked to texture + Felix marker.
 - engine-perf-layout (Opus): low tier, exposure/fov fixes, 1280x720 fit (1366x768 shots unchanged), room 1 starter.
 - floor3-port (Sonnet) still running.
+
+- Merged wave4/floor4-blender (9e2e39b): rooms 2-6 GLBs 577-656 KB, 14-27k tris, room 1 lettering baked (52k->25k tris).
+- wave5/floor4-scenes (Opus): game scenes rooms 2-6, notebook results, codebook meta, e2e floor 4.
