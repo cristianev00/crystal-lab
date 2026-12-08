@@ -224,3 +224,12 @@ export function say(text: string, { delay = 0 }: { delay?: number } = {}): void 
         }
     }, delay * 1000);
 }
+
+/* Chrome loads its voice list lazily: ask once early, so the list is there when a room is solved */
+export function primeVoices(): void {
+    try {
+        (window as Window & { speechSynthesis?: SpeechSynthesis }).speechSynthesis?.getVoices();
+    } catch {
+        /* no speech */
+    }
+}

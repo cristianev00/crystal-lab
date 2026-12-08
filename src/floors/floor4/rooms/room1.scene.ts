@@ -147,6 +147,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
     });
 
     const humming = sfx.hum(1);
+    sfx.primeVoices();
     const lights = stationLights(room, room.lamps(), {
         glow: LOOK.glow,
         onFalter: (k) => {
