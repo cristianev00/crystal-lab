@@ -6,7 +6,7 @@ the crystal-lab escape room, by the project owner's own ElevenLabs account. The 
 artifacts/media-requests-floor4.md. Owned by the project owner; used only in this game.
 
   announcer-*.mp3   station announcer, Mandarin (text to speech)
-  station-*.mp3     the 35 station names of src/floors/floor4/kit/stations.ts, Mandarin (text to speech)
+  station-*.mp3     the 6 station names room 1 says (kit/stations.ts RECORDED), Mandarin (text to speech)
   sfx-*.mp3         sound effects
   amb-*.mp3         ambience loops (hall, platform)
   music-*.mp3       music (rooms loop, finale cue)
