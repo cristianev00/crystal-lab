@@ -1,4 +1,56 @@
-# Escape room 3D upgrade — progress
+# crystal-lab: progress log
+
+## Current job (from 2026-12-08): new architecture + Floor 4 (strings)
+Brief: `sessions/14-strings/floor4-orchestrator-prompt.md`.
+
+### Intent
+- Rewrite the game so a new floor is mostly content: engine core, floor manifest, one room contract whose `check`
+  runs in both game and tests, per-PC data as a pure function of the seed, Blender markers instead of typed coordinates,
+  TypeScript, Vitest, Biome, gltf-transform.
+- Floors 1–3 must behave exactly as now (rooms, text, answers, per-PC numbers per seed, save slots).
+- Then Floor 4 (Class 3, strings): 5 rooms + bonus, its own theme picked by the user.
+
+### Status
+- Phase 0 done: backup made 2026-12-08: `../crystal-lab-backup-2026-12-08.zip` (225 MB, no node_modules) and a local git
+  repo (first commit `424e3c9`, .gitignore drops node_modules, dist*, .blend1). Nothing pushed.
+- Phase 1 done (approved): design doc `artifacts/architecture.md`, themes + room list `artifacts/floor4-concepts.md`.
+  Waiting for the user's approval before Phase 2.
+
+### Facts found while reading (keep for the port)
+- Save slots: Floor 1 `escape.`, Floor 2 `escape2b.`, Floor 3 `escape3.`. Keys: `solved`, `level`, `lastUsed`, `sound`,
+  `paidHints`, `clues`, `code.<id>[.<codeVersion>]`; Floor 3 also `escape3.seed`, `escape3.scares`.
+  Floor 2 room 6 keeps its own random per-PC number in `escape2b.cuckooEvery` (Math.random, not a seed);
+  floor2/haunt.js reads `escape2b.solved` directly.
+- Floor 2 play order is files 1,4,2,3,5,6 (`floor2/index.js`); ids are the file numbers.
+- Tests today parse STARTER/ANSWER template strings out of room source text and re-implement each check.
+- Build sizes now: dist 5.4 MB, dist-floor2 14 MB, dist-floor3 14 MB.
+- Floor 3 already loads baked GLBs and finds moving parts by node name (`baked.nodes.drum`), but clues, number rows,
+  focus shots and character paths are typed coordinates in the room JS.
+
+- Interpreter check (2026-12-08): char arrays, string literals, '\0', %s, %c work; running past the end gives the
+  out-of-bounds message. Missing: strlen, string literal as char[] argument, arrays changed by a call are not visible
+  to the caller (JS side gets a copy). See architecture.md §9.
+- Engine fact-check done (architecture.md §2): three.js only option with a proven file:// single-file build;
+  Godot/Unity docs require a server; Unity grabs all keys by default.
+
+### Decisions
+- Backup: both zip + local git (user, 2026-12-08).
+- Architecture doc APPROVED by the user 2026-12-08 (incl. staying on three.js).
+- Agents for the build: Opus 5.5 at medium effort, Sonnet 5.5 at max effort (user, 2026-12-08).
+- Theme: telegraph/print/nursery set aside. The user wants a theme that grabs 19-year-old students, continuing the
+  clockmaker and Clara story; researching what that age group likes before proposing again.
+- Floor 4 theme: A 末班车 The last train (empty 1990s station, split-flap board; no neon), user said "go" 2026-12-08.
+- Floor 4 rooms approved as in floor4-concepts.md (bonus = compare strings + codebook meta).
+- Phase 2 wave 1 (3 agents, git worktrees under ../crystal-lab-wt/): tooling+golden (Sonnet max),
+  interpreter strings (Opus medium), Floor 4 story+data+room logic (Opus medium).
+
+### Open questions for the user
+- Approve the architecture doc (incl. engine choice).
+- Pick the Floor 4 theme; approve the room list.
+
+---
+
+# Earlier work: escape room 3D upgrade (Floors 1–3)
 
 ## Intent and constraints
 - Upgrade the 3D look of the 7 rooms (more realistic, colourful, readable; clearer animations).
