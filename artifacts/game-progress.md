@@ -192,3 +192,13 @@ Budget headroom: worst 122 draw calls vs 300; all well within technical-art.md d
 - floor4-room1 (Opus medium): game scene for Floor 4 room 1 on the new contract, build:floor4, lightmap materials.
 - floor3-port (Sonnet max): Floor 3 rooms onto the room contract (logic + scene), golden must stay identical.
 - e2e (Sonnet max, from wave 2) still running.
+- Merged wave2/e2e (dae175d): 25 Playwright tests, 25/25 on main after the engine merge (2.7 min).
+- Merged wave3/floor4-room1 (88be34a): Floor 4 room 1 playable, dist-floor4 5.95 MB. Checkpoint assessed by the lead:
+  looks right (board shows ZHUHAI0G for the starter, verdict clear, real station look).
+  Defects: --disable-gpu p95 66.7 ms (budget 33): low tier keeps MSAA + grade; sign lettering 26.9k of 52k tris.
+  1280x720: task box overflows, starter's char-list line cut in the editor. Stage.show resets room.exposure and
+  forces fov 42; pipeline doc lightmap snippet misses ×π; Felix marker behind pillar; result n not yet in notebook.
+## Wave 4 (started 2026-12-08)
+- floor4-blender (Opus): rooms 2–6 + sign lettering baked to texture + Felix marker.
+- engine-perf-layout (Opus): low tier, exposure/fov fixes, 1280x720 fit (1366x768 shots unchanged), room 1 starter.
+- floor3-port (Sonnet) still running.
