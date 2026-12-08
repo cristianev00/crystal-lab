@@ -114,9 +114,11 @@ numpy) and the faces share one baked material, `lettering_<room>`. Room 1 went f
   in sRGB, so values up to twice white fit in 8 bits. The game converts each such material once at load:
   ```js
   if (mat.userData.lightmap) mesh.material = new THREE.MeshBasicMaterial({
-      name: mat.name, map: mat.map, color: mat.color, lightMap: mat.emissiveMap, lightMapIntensity: mat.userData.lightmap_scale });
+      name: mat.name, map: mat.map, color: mat.color, lightMap: mat.emissiveMap, lightMapIntensity: mat.userData.lightmap_scale * Math.PI });
   ```
-  (`emissiveMap.channel` is already 1.) If the game skips this step, the room still shows up, but it looks too bright
+  (`emissiveMap.channel` is already 1. The `× Math.PI` is needed because `MeshBasicMaterial` multiplies the lightmap
+  by 1/π, so `lightMapIntensity = lightmap_scale × π` gives back the baked light; `src/engine/assets/bakedRoom.ts` does
+  the same.) If the game skips this step, the room still shows up, but it looks too bright
   (PBR plus emissive). There are two atlases: `room_static` (architecture) and `room_detail` together with the moving parts.
 - **Unbaked parts** have the material extras `unbaked: 1`:
   - Fluorescent tubes (`tube`, `emissive: 1`) are self-lit. The game makes them glow and flicker through the `lamp` markers.

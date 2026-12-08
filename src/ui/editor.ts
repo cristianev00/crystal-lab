@@ -11,7 +11,7 @@ import {
     indentUnit,
     syntaxHighlighting,
 } from '@codemirror/language';
-import { EditorState, type Range, StateEffect, StateField } from '@codemirror/state';
+import { Compartment, EditorState, type Range, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
 
@@ -110,6 +110,14 @@ const marks = StateField.define<DecorationSet>({
     provide: (f) => EditorView.decorations.from(f),
 });
 
+/* Screens shorter than the 1366x768 lab screens (the 1280x720 projector) get a narrower editor, so long lines wrap
+   there instead of being cut at the right edge. The same query as the short-screen block in src/style.css. */
+export const SHORT_SCREEN = '(max-height: 760px) and (min-height: 641px) and (min-width: 1101px)';
+const wrapping = new Compartment();
+const shortScreen = (): MediaQueryList | null =>
+    typeof matchMedia === 'function' ? matchMedia(SHORT_SCREEN) : null; /* (no matchMedia in the Node tests) */
+const wrapFor = (short: boolean) => (short ? EditorView.lineWrapping : []);
+
 export interface Editor {
     view: EditorView;
     value: string;
@@ -140,6 +148,7 @@ export function createEditor(
                 reindentWhenTyped,
                 syntaxHighlighting(mono),
                 marks,
+                wrapping.of(wrapFor(!!shortScreen()?.matches)),
                 keymap.of([
                     {
                         key: 'Mod-Enter',
@@ -164,6 +173,10 @@ export function createEditor(
             ],
         }),
     });
+
+    shortScreen()?.addEventListener('change', (e) =>
+        view.dispatch({ effects: wrapping.reconfigure(wrapFor(e.matches)) }),
+    );
 
     return {
         view,
