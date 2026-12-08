@@ -54,6 +54,20 @@ ok('++ on a literal stops', e && /string literal/.test(e.en), e && e.en);
 e = err('int f(int a[]) { return a[0]; } int main(void) { return f("hi"); }', 'main');
 ok('literal to an int[] parameter still refused', e && /expects an array/.test(e.en), e && e.en);
 
+// %s on an array with no '\0' inside it
+e = err('#include <stdio.h>\nint main(void)\n{\n    char password[5] = "TRAIN";\n    printf("%s\\n", password);\n}', 'main');
+ok('%s without \\0 stops (TRAIN near-miss)', e && e.line === 5 && /password has no '\\0' at the end, so %s does not know where to stop/.test(e.en)
+    && /password\[6\]/.test(e.en) && /没有 '\\0'/.test(e.zh) && /password\[6\]/.test(e.zh), e && [e.line, e.en]);
+ok('%s with room for \\0 prints', run('int main(void) { char password[6] = "TRAIN"; printf("%s", password); return 0; }', 'main').output === 'TRAIN');
+e = err("int main(void) { char s[3] = {'a','b','c'}; printf(\"%s\", s); return 0; }", 'main');
+ok('%s on a { } list without 0 stops', e && /s\[4\]/.test(e.en), e && e.en);
+e = err('void show(char s[]) { printf("%s", s); }', 'show', [[72, 73]]);
+ok('%s on a parameter without 0 stops', e && /no '\\0'/.test(e.en), e && e.en);
+ok('%s on a parameter with 0 prints', run('void show(char s[]) { printf("%s", s); }', 'show', [M.cstr('HI')]).output === 'HI');
+ok('%s stops at the first 0 inside', run('void show(char s[]) { printf("%s", s); }', 'show', [[72, 0, 73]]).output === 'H');
+ok('%s of a literal argument prints', run('void show(char s[]) { printf("%s", s); } int main(void) { show("ok"); return 0; }', 'main').output === 'ok');
+ok('%s stops at a place with no value, as before', run("int main(void) { char s[5]; s[0] = 'A'; printf(\"%s\", s); return 0; }", 'main').output === 'A');
+
 // mistakes
 e = err(LEN, 'len', [[72, 73]]);
 ok('no 0: loop runs off the end', e && /outside the array/.test(e.en) && /超出了数组范围/.test(e.zh), e && e.en);
