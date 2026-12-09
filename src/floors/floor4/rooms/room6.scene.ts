@@ -31,9 +31,17 @@ import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { type Floor4Data, HOME, LOCKOUT } from '../data.ts';
+import { pictureUrl } from '../kit/art.ts';
 import { padRow } from '../kit/board.ts';
 import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
-import { type Ending, endingLines, type SkipControl, showEnding, skipControl } from '../kit/ending.ts';
+import {
+    type Ending,
+    type EndingPicture,
+    endingLines,
+    type SkipControl,
+    showEnding,
+    skipControl,
+} from '../kit/ending.ts';
 import { felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { afterRun, GATE_HINTS, type GateState, gateRun, loadGate, lockLeft, saveGate } from '../kit/gate.ts';
@@ -83,6 +91,22 @@ const SHOTS = {
     gate: { camera: { x: -0.15, y: 1.45, z: -4.45 }, look: { x: -0.15, y: 1.42, z: -5.6 }, fov: 40 },
     leave: { camera: { x: 4.2, y: 1.6, z: -10.4 }, look: { x: -2.5, y: 1.1, z: -14.2 }, fov: 56 },
 };
+/* the ending's pictures (kit/ending.ts): the station's front that night, Felix boarding, home in Gongyi */
+function endingPictures(skipped = false): EndingPicture[] {
+    const beats: [Parameters<typeof pictureUrl>[0], number][] = skipped
+        ? [['gongyi-home', 0]]
+        : [
+              /* the first once the train's tail lamps are gone into the tunnel */
+              ['station-facade-1996', 2.6],
+              ['ending-card', 7.0],
+              ['gongyi-home', 12.5],
+          ];
+    return beats.flatMap(([n, t]) => {
+        const url = pictureUrl(n);
+        return url ? [[url, t] as EndingPicture] : [];
+    });
+}
+
 /* the group of every recorded finale sound (samples.stopTag) */
 const FINALE = 'finale';
 /* how far to his left (−x) the door stops from where Felix waits: he walks to it */
@@ -565,7 +589,12 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 gsap.to(s.look, { x: SHOTS.leave.look.x - 2.5, duration: 4.2, ease: 'sine.inOut' });
                 await pause(1.8);
                 sk.remove();
-                ending = showEnding(endingLines(d), { gap: 1.1 });
+                ending = showEnding(endingLines(d), {
+                    gap: 1.1,
+                    pictures: endingPictures(),
+                    /* each line with its picture: the station, the word, Felix boarding, home, done */
+                    at: [0.4, 3.4, 7.2, 12.6, 15.2],
+                });
                 await at(going);
             } catch (e) {
                 /* skipped or left: every finale sound fades out */
@@ -584,7 +613,12 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 take();
                 gateShot();
                 board.spell(padRow('FELIX', 5, chars), { volume: 0.3, maxFlips: 2 });
-                if (!ending) ending = showEnding(endingLines(d), { gap: 0.5 });
+                if (!ending)
+                    ending = showEnding(endingLines(d), {
+                        gap: 0.5,
+                        pictures: endingPictures(true),
+                        at: [0.2, 1.1, 2.0, 2.9, 3.8],
+                    });
             } finally {
                 sk.remove();
                 gsap.ticker.remove(headlamp);

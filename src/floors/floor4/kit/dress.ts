@@ -4,6 +4,7 @@
    - the railway posters of Henan (Shaolin, Longmen, the Yellow River bridge) on the side walls of the halls, between
      what the rooms already hang there (signs, notice boards, the extinguisher), each on the wall's own baked light
      and a little crooked, the way posters are after years on a station wall
+   - room 4, the lost-property counter: the old photograph of Felix and Clara, lying by the clerk's note
    - room 5, the covered platform: the city at night (the Erqi tower lit, snow on the roofs) far out beyond the low
      retaining wall across the track, where the room had only black; seen as you look right, over the track in front
      of the carriage
@@ -48,6 +49,18 @@ const POSTERS: Record<string, Hung[]> = {
 };
 
 export function dress(room: BakedRoom, name: string): void {
+    if (name === 'room4')
+        /* the old photograph of Felix and Clara on the platform, left on the lost-property counter beside the clerk's
+           note, at the edge of the desk lamp's warm pool (blender/floor4/room4.py: the counter top at y 1.0, the
+           lamp at x 0.85, z -2.92) */
+        onWall(room, 'photo-felix-clara', {
+            at: [0.43, 1.0, -2.8],
+            facing: 0.32,
+            tilt: -Math.PI / 2,
+            width: 0.135,
+            lift: 0.0025,
+            grime: 0.92,
+        });
     if (name === 'room5')
         /* the low wall is at x = 7, its top 0.35 m up; the canopy's edge at x = 4.6, 4.2 m up: from the rest camera the
            gap reaches about -8 … +28 m up at x = 60. The panorama's roofs start just over the wall's top. */

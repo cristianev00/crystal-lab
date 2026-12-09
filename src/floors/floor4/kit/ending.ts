@@ -2,6 +2,10 @@
    The page's retro mono look: a dark card, Chinese large, English small under each line, one line after the other.
    It sits inside #scene (like the subtitle bar), so it never covers the editor or the task box; a click on it, or the
    room being left, takes it away. endingLines() is pure, so the tests use it.
+   Behind the card, when the floor's pictures loaded (kit/art.ts; room 6 passes their URLs), the ending's pictures
+   follow one another, each fading in over the last with a slow push in: the station's front that night (1996), Felix
+   stepping up into the carriage with his ticket, then home - the cave house in Gongyi with its lamp lit, in the snow.
+   The card then sits low on the left as a caption, one line at a time (the last two stay), so the pictures read.
    skipControl() is the finale's way out for the teacher: a small 跳过 Skip button in the corner of the 3D window, the
    Esc key, or a click anywhere on the 3D window jumps to the ending card. */
 import type { Bilingual } from '../../../engine/contract.ts';
@@ -31,6 +35,20 @@ const CSS = `
 .f4-ending { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
   background: rgba(0, 0, 0, 0); transition: background 1.6s; cursor: pointer; }
 .f4-ending.on { background: rgba(0, 0, 0, 0.35); }
+.f4-ending.pics { align-items: flex-end; justify-content: flex-start; padding: 0 0 12px 12px; box-sizing: border-box; }
+.f4-ending .pic { position: absolute; inset: 0; background: #000 center / cover no-repeat; opacity: 0;
+  transition: opacity 2.2s ease-in-out; filter: saturate(0.82) brightness(0.86) contrast(1.04); }
+.f4-ending .pic.on { opacity: 1; animation: f4-push 16s linear forwards; }
+.f4-ending .shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.2s;
+  background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%),
+    linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0) 45%); }
+.f4-ending.pics .card { position: relative; max-width: min(460px, 62%); background: rgba(8, 9, 9, 0.8); }
+.f4-ending.pics p:not(.on), .f4-ending.pics p.past { display: none; }
+.f4-ending.pics p.on { animation: f4-in 0.9s both; }
+@keyframes f4-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.f4-ending .pic.on ~ .shade { opacity: 1; }
+@keyframes f4-push { from { transform: scale(1.0); } to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .f4-ending .pic.on { animation: none; } }
 .f4-ending .card { max-width: min(560px, 90%); max-height: calc(100% - 16px); overflow: auto; padding: 10px 16px;
   background: rgba(8, 9, 9, 0.92); color: #eceae2; border: 1px solid #4a4a44; box-shadow: 3px 3px 0 #000; }
 .f4-ending p { margin: 0 0 6px; font: 600 14px/1.3 system-ui, sans-serif; opacity: 0; transform: translateY(4px);
@@ -56,23 +74,46 @@ export interface Ending {
     remove(): void;
 }
 
+/* the pictures behind the card: [url, seconds after the start it fades in] */
+export type EndingPicture = [string, number];
+
 /* show the ending in #scene, a line every `gap` seconds */
-export function showEnding(lines: Bilingual[], { gap = 1.4 }: { gap?: number } = {}): Ending | null {
+export function showEnding(
+    lines: Bilingual[],
+    { gap = 1.4, pictures = [], at }: { gap?: number; pictures?: EndingPicture[]; at?: number[] } = {},
+): Ending | null {
     const scene = document.getElementById('scene');
     if (!scene) return null;
     ensureCss();
     scene.querySelector('.f4-ending')?.remove();
     const el = document.createElement('div');
-    el.className = 'f4-ending';
+    el.className = pictures.length ? 'f4-ending pics' : 'f4-ending';
     el.setAttribute('role', 'dialog');
-    el.innerHTML = `<div class="card">${lines
+    const pics = pictures
+        .map(([url]) => `<div class="pic" style="background-image:url('${esc(url)}')"></div>`)
+        .join('');
+    el.innerHTML = `${pics}${pictures.length ? '<div class="shade"></div>' : ''}<div class="card">${lines
         .map((l, i) => `<p class="${i === lines.length - 1 ? 'last' : ''}">${esc(l.zh)}<span>${esc(l.en)}</span></p>`)
         .join('')}</div>`;
     scene.appendChild(el);
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(setTimeout(() => el.classList.add('on'), 30));
-    el.querySelectorAll('p').forEach((p, i) => {
-        timers.push(setTimeout(() => p.classList.add('on'), 400 + i * gap * 1000));
+    el.querySelectorAll('.pic').forEach((pic, i) => {
+        timers.push(setTimeout(() => pic.classList.add('on'), 30 + (pictures[i]?.[1] ?? 0) * 1000));
+    });
+    const ps = [...el.querySelectorAll('p')];
+    ps.forEach((p, i) => {
+        const t = at?.[i] !== undefined ? at[i] * 1000 : 400 + i * gap * 1000;
+        timers.push(
+            setTimeout(() => {
+                p.classList.add('on');
+                /* over the pictures: a caption, the line before it goes (the last line keeps the one before it) */
+                if (pictures.length)
+                    ps.forEach((q, j) => {
+                        if (j < i && !(i === ps.length - 1 && j === i - 1)) q.classList.add('past');
+                    });
+            }, t),
+        );
     });
     const remove = () => {
         for (const t of timers) clearTimeout(t);

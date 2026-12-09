@@ -122,7 +122,17 @@ function bakedHit(room: BakedRoom, at: Three, n: Three): { mesh: Three; uv1: Thr
 export function onWall(
     room: BakedRoom,
     name: PictureName,
-    o: { at: [number, number, number]; facing: number; width: number; roll?: number; grime?: number },
+    o: {
+        at: [number, number, number];
+        facing: number;
+        width: number;
+        roll?: number;
+        grime?: number;
+        /* tipped back about its own x: a photograph lying on a counter is -π/2 */
+        tilt?: number;
+        /* how far off the surface (a poster's paper on the wall, a photograph lying on wood) */
+        lift?: number;
+    },
 ): Three | null {
     const map = texture(name);
     const size = pictureSize(name);
@@ -134,7 +144,7 @@ export function onWall(
     const mesh = new THREE.Mesh(geo);
     mesh.name = `art_${name}`;
     mesh.rotation.order = 'YXZ';
-    mesh.rotation.set(0, o.facing, o.roll ?? 0);
+    mesh.rotation.set(o.tilt ?? 0, o.facing, o.roll ?? 0);
     mesh.position.set(...o.at);
     mesh.updateMatrixWorld(true);
     normal.set(0, 0, 1).applyQuaternion(mesh.quaternion);
@@ -186,7 +196,7 @@ export function onWall(
     m.userData = { baked: true, lightMapBase: base, f4Prop: true };
     room.baked.push(m);
     mesh.material = m;
-    mesh.position.addScaledVector(normal, 0.006);
+    mesh.position.addScaledVector(normal, o.lift ?? 0.006);
     room.group.add(mesh);
     return mesh;
 }
