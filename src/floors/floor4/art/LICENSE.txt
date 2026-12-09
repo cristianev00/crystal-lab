@@ -7,7 +7,7 @@ Owned by the project owner; used only in this game.
 
   felix.glb                Felix, rigged (21 joints, no animation clips; moved in code: kit/felixModel.ts)
   felix-hollow.glb         Felix's hollow face, a head-and-shoulders bust (the room 5 jump scare: kit/hollow.ts)
-  station-clock.glb        the green cast-iron platform clock (kit/platformClock.ts)
+  platform-clock.glb       the green cast-iron platform clock (the drop's station-clock.glb; kit/platformClock.ts)
   zhengzhou-night.webp     the city at night with the Erqi tower, a seamless panorama
   station-facade-1996.webp the front of Zhengzhou station at night
   platform-tunnel.webp     rails into fog, a red signal

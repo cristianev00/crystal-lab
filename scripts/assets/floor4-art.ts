@@ -26,10 +26,11 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const OUT = join(ROOT, 'src/floors/floor4/art');
 
 /* the models the game uses (train-car, erqi-tower, suitcase-open and thermos are not used: they will be made again) */
-const MODELS: { name: string; texturePx?: number }[] = [
+/* `as`: the name in the game, when it is not the drop's (station-* reads as a sample name to test/floor4/media.test.ts) */
+const MODELS: { name: string; texturePx?: number; as?: string }[] = [
     { name: 'felix' }, // 2048 px: the finale comes close
     { name: 'felix-hollow' }, // 2048 px: 0.36 s right in front of the camera
-    { name: 'station-clock', texturePx: 1024 }, // a clock 3 m up a wall
+    { name: 'station-clock', texturePx: 1024, as: 'platform-clock' }, // a clock 3 m up a wall
 ];
 
 /* the pictures: [source, width (px, keeps the aspect), WebP quality, cut out the white background] */
@@ -127,10 +128,10 @@ function main(): void {
         }
         const webp = join(tmp, `${m.name}.webp.glb`);
         run(cli, ['webp', cur, webp, '--quality', '90', '--effort', '100']);
-        const out = join(OUT, `${m.name}.glb`);
+        const out = join(OUT, `${m.as ?? m.name}.glb`);
         run(cli, ['draco', webp, out]); /* the last step, always */
         if (!extensions(out).includes('KHR_draco_mesh_compression')) throw new Error(`${m.name}: lost its Draco`);
-        report.push(`${m.name}.glb  ${kb(src)} -> ${kb(out)}`);
+        report.push(`${m.name}.glb  ${kb(src)} -> ${m.as ?? m.name}.glb ${kb(out)}`);
     }
 
     for (const [name, width, quality, cut] of PICTURES) {

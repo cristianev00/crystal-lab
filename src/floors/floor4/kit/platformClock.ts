@@ -1,4 +1,4 @@
-/* platformClock.ts  -  the green cast-iron platform clock (art/station-clock.glb: 11k triangles, 160 parts, separate
+/* platformClock.ts  -  the green cast-iron platform clock (art/platform-clock.glb (the drop's station-clock.glb): 11k triangles, 160 parts, separate
    hour, minute and second hands, set to 12:00, dial facing +z) in place of a baked room's plain wall clock.
 
    The baked clocks belong to the Blender rooms (blender/floor4/kit.py station_clock): their case and dial are merged
@@ -65,7 +65,7 @@ function merged(root: Three, skip: (o: Three) => boolean, paint: (m: Three) => T
 /* one built clock, cloned per room (the merge is done once; each room paints its copy) */
 let built: { body: Three; hands: Record<string, Three> } | null = null;
 function build(): typeof built {
-    const src = model('station-clock');
+    const src = model('platform-clock');
     if (!src) return null;
     const keep = (m: Three) => m; /* the GLB's own material, read again per room (userData.paint) */
     const handNodes = HANDS.map((n) => src.getObjectByName(n)).filter(Boolean);

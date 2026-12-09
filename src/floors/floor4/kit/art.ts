@@ -23,7 +23,7 @@ const pics = import.meta.glob<string>('../art/*.webp', { eager: true, query: '?u
 const base = (p: string) => (p.split('/').pop() as string).replace(/\.\w+$/, '');
 const PIC_URLS = new Map<string, string>(Object.entries(pics).map(([p, u]) => [base(p), u]));
 
-export type ModelName = 'felix' | 'felix-hollow' | 'station-clock';
+export type ModelName = 'felix' | 'felix-hollow' | 'platform-clock';
 export type PictureName =
     | 'zhengzhou-night'
     | 'station-facade-1996'

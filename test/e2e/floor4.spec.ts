@@ -284,7 +284,7 @@ test('Felix is the rigged model and moves; the hollow face and the platform cloc
             ).__F4_ART__?.() ?? null,
     );
     expect(art?.errors, 'nothing failed to load').toEqual([]);
-    expect(art?.models).toEqual(expect.arrayContaining(['felix', 'felix-hollow', 'station-clock']));
+    expect(art?.models).toEqual(expect.arrayContaining(['felix', 'felix-hollow', 'platform-clock']));
     expect(art?.pictures.length, 'the ten pictures').toBe(10);
     await game.jumpTo(2);
     /* show him (the room's QA hook, past the director) and read his joints twice, half a second apart */
