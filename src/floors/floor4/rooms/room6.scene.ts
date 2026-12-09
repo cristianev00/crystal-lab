@@ -140,6 +140,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         look: LOOK,
         device: 'gate',
         clock: 'gate',
+        platformClock: true,
         felix: 'felix',
         frightAfter: LOOK.frightAfter,
         tier: 4,
@@ -168,7 +169,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
         ],
     });
     const { room, stage } = st;
-    const clock = room.clock('gate');
+    const clock = st.clock;
 
     /* the gate's password screen */
     const row = room.flapRow('pw');

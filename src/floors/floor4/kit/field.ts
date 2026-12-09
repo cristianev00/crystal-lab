@@ -30,6 +30,8 @@ export interface Field {
     readonly front: number;
     lights: [FieldLight, FieldLight];
     reset(): void;
+    /* take in what a room adds after the field was made (its baked-style props: kit/props.ts) */
+    adopt(object: Three): void;
 }
 
 const VERT_DECL = 'varying vec3 vF4World;\n';
@@ -137,6 +139,12 @@ export function field(room: BakedRoom): Field {
             return shade.z;
         },
         lights,
+        adopt(object) {
+            object.traverse((o: Three) => {
+                if (!o.isMesh) return;
+                for (const m of Array.isArray(o.material) ? o.material : [o.material]) patch(m);
+            });
+        },
         reset() {
             uniforms.uF4ShadeK.value = 0;
             shade.z = 1e4;
