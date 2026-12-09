@@ -76,14 +76,19 @@ export const ARRIVALS: Readonly<Record<number, ArrivalShot>> = {
 
 /* the floor's opening: the same push into the hall, slower, under the title card */
 export const OPENING: ArrivalShot = {
-    note: 'the opening: a slow push from the vestibule into the hall under the title card 郑州站 · 1996 · 末班车',
+    note: 'the opening: a slow push from the vestibule into the hall under the title card 郑州站 · 末班车 (1936 → 1996)',
     keys: [k([0.35, 1.76, 4.45], [-0.2, 2.4, -7], 45), k([0.2, 1.7, 3.3], [-0.35, 2.33, -7], 48)],
     seconds: 7.2,
     walk: 0.6,
 };
 
-/* the title card of the opening */
-export const TITLE = { zh: '郑州站 · 1996 · 末班车', en: 'ZHENGZHOU STATION · 1996 · THE LAST TRAIN' } as const;
+/* the title card of the opening: the station and the train large; under it, quietly, the sixty years Felix has
+   waited (his train was due one night in 1936; the station is as it looked in 1996) */
+export const TITLE = {
+    zh: '郑州站 · 末班车',
+    years: '1936 → 1996',
+    en: 'ZHENGZHOU STATION · THE LAST TRAIN',
+} as const;
 
 export type ArrivalKind = 'title' | 'travel' | 'jump' | 'none';
 
