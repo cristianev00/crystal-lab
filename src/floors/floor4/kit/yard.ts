@@ -10,11 +10,17 @@
        by the camera's far plane (60 m) however you turn; darker and sharper than the picture (its sky near-black
        blue, only the lights left bright; an unsharp mask at screen resolution in its shader)
      - the Erqi tower in front of the picture's own, seen in the gap between the first two blocks
+     - the blocks' windows (windows()): one mesh over every face the yard marks (empties yard_face_<k>), one shader
+       drawing each block's own windows from a tiny texture of what each window is: its size and panes by the block
+       (a tiled walk-up's balcony doors, a dormitory's strip windows, an older block's tall narrow ones behind iron
+       grilles), dark or lit (a bulb, a fluorescent tube, a television), curtains of every colour drawn or half drawn,
+       balconies with laundry, air conditioners, the stairwell's windows half a storey up; each a little brighter or
+       dimmer than the next
      - two thin layers of haze (arcs, faintly lit from below by the yard's sodium) between the yard and the blocks and
        between the blocks and the city; soft halos round the lamp heads and the signal lenses (one draw call)
    yardLife(st)  the small life of the yard, from the room's frames:
      - a red aircraft light on the tower's top, blinking slowly
-     - two windows of the blocks that go on and off now and then
+     - now and then a window of the blocks goes dark or lights up; the televisions flicker, a stairwell tube stutters
      - drizzle falling through the lamps' light (kit/atmos.ts drizzle())
      - now and then a lorry's headlamps beyond the wall, passing along the road behind it
    Calm (#calm or the 惊吓 switch off) and the low tier: the beacon burns steady, the windows stay as they are, no lorry;
@@ -31,8 +37,8 @@ import type { Station } from './station.ts';
 type Three = any;
 
 /* the rest camera of room 5 (blender/floor4/room5.py): everything far out is placed round it */
-const EYE = new THREE.Vector3(-1.3, 1.6, 0.9);
-/* headings are measured from -z towards +x (the rest view looks along about 7°, turning right goes up to about 80°) */
+const EYE = new THREE.Vector3(-1.6, 1.62, 1.3);
+/* headings are measured from -z towards +x (the rest view looks along about 24°, turning right goes up to about 95°) */
 const dirOf = (deg: number) => {
     const h = THREE.MathUtils.degToRad(deg);
     return new THREE.Vector3(Math.sin(h), 0, -Math.cos(h));
@@ -48,6 +54,7 @@ export interface YardDressed {
     hazes: Three[];
     tower: Three | null;
     beacon: Three | null;
+    windows: Windows | null;
 }
 
 const dressed = new WeakMap<BakedRoom, YardDressed>();
@@ -234,6 +241,371 @@ function halos(room: BakedRoom, extra: number): Three | null {
     return pts;
 }
 
+/* ------------------------------------------------------------------ the blocks' windows */
+
+/* a window, one texel of the windows texture (RGBA8):
+     R  state (bits 0-2: 0 dark, 1 a bulb, 2 a television, 3 a fluorescent tube, 4 a lamp deep in the room),
+        curtain (bits 3-4: 0 none, 1 open at the sides, 2 drawn, 3 half), its colour (bits 5-7)
+     G  brightness
+     B  what is in front of it: 1 a balcony, 2 an air conditioner, 4 an iron grille, 8 laundry, 16 a flickering
+        television, 32 a stuttering tube
+     A  its own phase (the flicker) */
+const DARK = 0;
+const BULB = 1;
+const TV = 2;
+const TUBE = 3;
+const DEEP = 4;
+
+/* each style: the window's share of its bay, its height and sill (m), its panes, the transom (share of the height;
+   0: none). 0 a tiled walk-up (balcony doors and windows), 1 a dormitory (strip windows), 2 an older block (tall,
+   narrow) */
+const STYLES = [
+    { wf: 0.52, h: 1.85, sill: 0.55, panes: 3, transom: 0.74 },
+    { wf: 0.76, h: 1.3, sill: 1.0, panes: 4, transom: 0 },
+    { wf: 0.4, h: 1.6, sill: 0.8, panes: 2, transom: 0.76 },
+] as const;
+
+interface Face {
+    corner: Three;
+    along: [number, number];
+    normal: [number, number];
+    w: number;
+    storeys: number;
+    bays: number;
+    style: number;
+    stair: number;
+    seed: number;
+    lit: number[];
+    row: number;
+}
+
+export interface Windows {
+    mesh: Three;
+    data: Uint8Array;
+    tex: Three;
+    width: number;
+    /* the windows that may change (not the always-lit ones): texel index */
+    free: number[];
+}
+
+/* a small seeded random (mulberry32): the same windows on every visit */
+function seeded(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function facesOf(room: BakedRoom): Face[] {
+    const out: Face[] = [];
+    room.group.updateMatrixWorld(true);
+    room.group.traverse((o: Three) => {
+        const n = (typeof o.userData?.name === 'string' && o.userData.name) || o.name;
+        const m = /^yard_face_(\d+)$/.exec(n);
+        if (!m) return;
+        const u = o.userData;
+        const corner = new THREE.Vector3();
+        o.getWorldPosition(corner);
+        room.group.worldToLocal(corner);
+        out.push({
+            corner,
+            along: [Number(u.ax) || 0, Number(u.az) || 0],
+            normal: [Number(u.nx) || 0, Number(u.nz) || 0],
+            w: Number(u.w) || 0,
+            storeys: Number(u.storeys) || 0,
+            bays: Number(u.bays) || 1,
+            style: Number(u.style) || 0,
+            stair: u.stair === undefined ? -1 : Number(u.stair),
+            seed: Number(u.seed) || 1,
+            lit: Array.isArray(u.lit) ? u.lit.map(Number) : [],
+            row: 0,
+        });
+    });
+    return out.filter((f) => f.w > 0 && f.storeys > 0);
+}
+
+/* what each window of a face is, at midnight in 1996: about a third lit */
+function layout(f: Face, data: Uint8Array, width: number, free: number[]): void {
+    const rnd = seeded(f.seed * 7919);
+    const forced = new Map<string, number>();
+    for (let i = 0; i + 2 < f.lit.length; i += 3) forced.set(`${f.lit[i]},${f.lit[i + 1]}`, f.lit[i + 2] as number);
+    for (let r = 0; r < f.storeys; r++)
+        for (let c = 0; c < f.bays; c++) {
+            const stair = c === f.stair;
+            const always = forced.get(`${c},${r}`);
+            let state = DARK;
+            const x = rnd();
+            if (always === 1) state = BULB;
+            else if (always === 2) state = TV;
+            else if (stair) state = x < 0.7 ? TUBE : DARK;
+            else if (x < 0.15) state = BULB;
+            else if (x < 0.22) state = TV;
+            else if (x < 0.27) state = DEEP;
+            else if (x < 0.31) state = TUBE;
+            let curtain = 0;
+            const y = rnd();
+            if (!stair) curtain = y < 0.3 ? 1 : y < 0.6 ? 2 : y < 0.72 ? 3 : 0;
+            const colour = Math.floor(rnd() * 8);
+            let flags = 0;
+            const z = rnd();
+            if (!stair) {
+                if (f.style === 0 && r > 0 && (c + (f.seed & 1)) % 2 === 0) {
+                    flags |= 1;
+                    if (rnd() < 0.35) flags |= 8;
+                } else if (z < (f.style === 1 ? 0.3 : 0.12)) flags |= 2;
+                if (f.style === 2 && r < 2) flags |= 4;
+                else if (r === 0 && rnd() < 0.5) flags |= 4;
+            }
+            if (state === TV) flags |= 16;
+            if (state === TUBE && rnd() < 0.3) flags |= 32;
+            const k = ((f.row + r) * width + c) * 4;
+            data[k] = state | (curtain << 3) | (colour << 5);
+            data[k + 1] = Math.round(255 * (0.55 + 0.45 * rnd()));
+            data[k + 2] = flags;
+            data[k + 3] = Math.floor(rnd() * 256);
+            if (always === undefined) free.push(k);
+        }
+}
+
+const WIN_VERT = `attribute vec4 aFace; attribute vec4 aStyle;
+    varying vec2 vP; varying vec4 vFace; varying vec4 vStyle; varying vec3 vW;
+    #include <fog_pars_vertex>
+    void main(){
+        vP = uv; vFace = aFace; vStyle = aStyle;
+        vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+        vec4 mvPosition = viewMatrix * w;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+        #ifdef USE_FOG
+        vFogDepth *= ${FOG_DEPTH.toFixed(2)};
+        #endif
+    }`;
+
+const WIN_FRAG = `uniform sampler2D uWin; uniform float uTime, uGain, uShadeK; uniform vec4 uShade;
+    uniform vec4 uStyleA[3]; uniform float uStyleB[3];
+    varying vec2 vP; varying vec4 vFace; varying vec4 vStyle; varying vec3 vW;
+    #include <fog_pars_fragment>
+    /* the share of the pixel (centre x, width aa) inside [a, b] */
+    float cover(float x, float a, float b, float aa){ return clamp((min(b, x + 0.5 * aa) - max(a, x - 0.5 * aa)) / aa, 0.0, 1.0); }
+    float rect(vec2 p, vec4 r, vec2 aa){ return cover(p.x, r.x, r.z, aa.x) * cover(p.y, r.y, r.w, aa.y); }
+    float bar(float x, float c, float hw, float aa){ return cover(x, c - hw, c + hw, aa); }
+    float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
+    float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+    vec3 cloth(float k){
+        if (k < 0.5) return vec3(1.0, 0.82, 0.55);       /* cream */
+        if (k < 1.5) return vec3(1.0, 0.45, 0.16);       /* orange */
+        if (k < 2.5) return vec3(0.85, 0.2, 0.12);       /* red */
+        if (k < 3.5) return vec3(0.45, 0.75, 0.35);      /* green */
+        if (k < 4.5) return vec3(0.4, 0.55, 0.95);       /* blue */
+        if (k < 5.5) return vec3(1.0, 0.5, 0.55);        /* pink, flowered */
+        if (k < 6.5) return vec3(1.0, 0.78, 0.25);       /* yellow */
+        return vec3(0.9, 0.9, 0.82);                     /* white net */
+    }
+    vec4 acc; /* premultiplied colour, coverage */
+    void over(vec3 c, float a){ acc = acc * (1.0 - a) + vec4(c * a, a); }
+    void main(){
+        vec2 aa = max(fwidth(vP), vec2(1e-4));
+        float w = vFace.x, bays = vFace.y, storeys = vFace.z, row0 = vFace.w;
+        int style = int(vStyle.x + 0.5);
+        float stairBay = vStyle.y;
+        float bw = w / bays;
+        float c = clamp(floor(vP.x / bw), 0.0, bays - 1.0);
+        float lx = vP.x - c * bw;
+        bool stair = abs(c - stairBay) < 0.5;
+        /* the stairwell's windows sit half a storey up, between the floors */
+        float py = stair ? vP.y - 1.5 : vP.y;
+        float r = floor(py / 3.0);
+        if (r < 0.0 || r > storeys - (stair ? 2.0 : 1.0)) discard;
+        float ly = py - r * 3.0;
+        vec4 tx = floor(texelFetch(uWin, ivec2(int(c), int(row0 + r)), 0) * 255.0 + 0.5);
+        float state = mod(tx.r, 8.0), curtain = mod(floor(tx.r / 8.0), 4.0), colour = floor(tx.r / 32.0);
+        float bright = tx.g / 255.0, phase = tx.a / 255.0;
+        float flags = tx.b;
+        bool balcony = mod(flags, 2.0) > 0.5, ac = mod(floor(flags / 2.0), 2.0) > 0.5;
+        bool grille = mod(floor(flags / 4.0), 2.0) > 0.5, laundry = mod(floor(flags / 8.0), 2.0) > 0.5;
+        bool flick = mod(floor(flags / 16.0), 2.0) > 0.5, stutter = mod(floor(flags / 32.0), 2.0) > 0.5;
+        vec4 S = uStyleA[style];
+        float transom = uStyleB[style];
+        float ww = stair ? 0.7 : bw * S.x, wh = stair ? 1.0 : S.y, sill = stair ? 1.1 : S.z;
+        float panes = stair ? 2.0 : S.w;
+        if (stair) transom = 0.0;
+        vec4 win = vec4((bw - ww) * 0.5, sill, (bw + ww) * 0.5, sill + wh);
+        vec2 p = vec2(lx, ly);
+        acc = vec4(0.0);
+
+        /* the window: frame, glass, panes */
+        float fr = 0.06;
+        vec4 glassR = win + vec4(fr, fr, -fr, -fr);
+        float inWin = rect(p, win, aa);
+        if (inWin > 0.0) {
+            float gx = (lx - glassR.x) / (glassR.z - glassR.x), gy = (ly - glassR.y) / (glassR.w - glassR.y);
+            vec3 g;
+            if (state < 0.5) {
+                /* dark glass: a little of the sky's glow high up, the street's low down */
+                g = mix(vec3(0.016, 0.014, 0.012), vec3(0.02, 0.026, 0.036), gy) * (0.7 + 0.6 * bright);
+            } else {
+                vec3 tint = state < 1.5 ? vec3(1.0, 0.6, 0.27) : state < 2.5 ? vec3(0.42, 0.58, 1.0)
+                          : state < 3.5 ? vec3(0.78, 0.95, 0.88) : vec3(0.75, 0.42, 0.18);
+                float k = bright * (state > 3.5 ? 0.45 : 1.0);
+                /* the room's light: the ceiling lamp at the top, the floor and furniture darker */
+                float room = mix(0.55, 1.0, smoothstep(0.0, 0.9, gy)) * (1.0 - 0.35 * smoothstep(0.25, 0.0, gy));
+                if (state > 1.5 && state < 2.5) room = mix(1.0, 0.6, gy);   /* a television lights the room from low down */
+                if (flick) { float f = n1(uTime * 5.0 + phase * 97.0); k *= 0.6 + 0.5 * f; tint = mix(tint, vec3(0.7, 0.8, 1.0), f * 0.4); }
+                if (stutter) { float burst = step(0.82, n1(uTime * 0.35 + phase * 31.0)); k *= mix(1.0, step(0.45, h1(floor(uTime * 14.0) + phase * 13.0)), burst); }
+                g = tint * k * room;
+                /* curtains: the light through the cloth, its folds */
+                vec3 cl = cloth(colour);
+                float fold = 0.75 + 0.25 * sin(gx * 60.0 + phase * 6.0);
+                if (curtain > 0.5 && curtain < 1.5) {
+                    float side = max(smoothstep(0.24, 0.18, gx), smoothstep(0.76, 0.82, gx));
+                    g = mix(g, tint * k * cl * 0.5 * fold, side);
+                } else if (curtain > 1.5 && curtain < 2.5) {
+                    float gap = smoothstep(0.04, 0.0, abs(gx - 0.5 - (phase - 0.5) * 0.3));
+                    g = mix(tint * k * cl * 0.42 * fold, g, gap * 0.8);
+                } else if (curtain > 2.5) {
+                    g = mix(g, tint * k * cl * 0.3 * fold, step(gy, 0.45));
+                }
+                g *= uGain;
+            }
+            vec3 frameC = state < 0.5 ? vec3(0.03, 0.03, 0.028) : vec3(0.018, 0.016, 0.014);
+            float glass = rect(p, glassR, aa);
+            /* the panes' bars and the transom */
+            float bars = 0.0;
+            for (int i = 1; i < 4; i++) {
+                if (float(i) >= panes) break;
+                bars = max(bars, bar(lx, mix(glassR.x, glassR.z, float(i) / panes), 0.025, aa.x));
+            }
+            if (transom > 0.0) bars = max(bars, bar(ly, mix(glassR.y, glassR.w, transom), 0.03, aa.y));
+            over(frameC, inWin);
+            over(g, glass * (1.0 - bars));
+            /* the sill under it */
+            over(vec3(0.045, 0.044, 0.04), rect(p, vec4(win.x - 0.06, win.y - 0.07, win.z + 0.06, win.y), aa));
+        }
+        /* an iron grille (防盗窗) caged out over the window */
+        if (grille) {
+            vec4 gr = win + vec4(-0.08, -0.06, 0.08, 0.1);
+            float inG = rect(p, gr, aa);
+            float gb = max(bar(fract((lx - gr.x) / 0.13) * 0.13, 0.065, 0.011, aa.x), bar(fract((ly - gr.y) / 0.55) * 0.55, 0.275, 0.014, aa.y));
+            gb = max(gb, 1.0 - rect(p, gr + vec4(0.03, 0.03, -0.03, -0.03), aa));
+            over(vec3(0.02, 0.019, 0.018), inG * gb);
+        }
+        /* a balcony: the slab and a solid parapet across the bay, laundry on a line over it */
+        if (balcony) {
+            if (laundry) {
+                float slot = floor((lx - 0.25) / 0.32);
+                float hh = h1(slot + phase * 71.0 + r * 3.1);
+                float ix = fract((lx - 0.25) / 0.32);
+                float len = 0.35 + 0.45 * h1(slot * 1.7 + phase * 5.0);
+                float item = step(0.35, hh) * cover(ix, 0.12, 0.88, aa.x / 0.32) * cover(ly, 2.15 - len, 2.15, aa.y);
+                item *= cover(lx, 0.25, bw - 0.25, aa.x);
+                vec3 lc = cloth(floor(hh * 8.0)) * 0.05;
+                over(lc, item);
+                over(vec3(0.02), bar(ly, 2.17, 0.008, aa.y) * cover(lx, 0.15, bw - 0.15, aa.x));
+            }
+            float par = rect(p, vec4(0.12, 0.0, bw - 0.12, 1.05), aa);
+            float shade = 0.85 + 0.15 * n1(lx * 3.0 + r * 7.0);
+            over(vec3(0.02, 0.019, 0.018) * shade, par);
+            over(vec3(0.034, 0.033, 0.03), rect(p, vec4(0.1, 0.97, bw - 0.1, 1.07), aa));
+        } else if (ac && !stair) {
+            /* a window air conditioner under the window's right half, its grille */
+            vec4 ar = vec4(win.z - 0.66, win.y - 0.56, win.z - 0.04, win.y - 0.1);
+            float box = rect(p, ar, aa);
+            float slats = bar(fract((ly - ar.y) / 0.06) * 0.06, 0.03, 0.01, aa.y) * rect(p, ar + vec4(0.05, 0.05, -0.3, -0.05), aa);
+            over(mix(vec3(0.038, 0.038, 0.036), vec3(0.015), slats), box);
+        }
+        if (acc.a < 0.004) discard;
+        vec3 col = acc.rgb / acc.a;
+        /* a fright's creeping dark (kit/field.ts) */
+        float along = dot(vW.xz, uShade.xy);
+        col *= 1.0 - uShadeK * smoothstep(uShade.z - uShade.w, uShade.z + uShade.w, along);
+        gl_FragColor = vec4(col, acc.a);
+        #include <fog_fragment>
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+    }`;
+
+function windows(room: BakedRoom): Windows | null {
+    const faces = facesOf(room);
+    if (!faces.length) return null;
+    const width = Math.max(...faces.map((f) => f.bays));
+    let rows = 0;
+    for (const f of faces) {
+        f.row = rows;
+        rows += f.storeys;
+    }
+    const data = new Uint8Array(width * rows * 4);
+    const free: number[] = [];
+    for (const f of faces) layout(f, data, width, free);
+    const tex = new THREE.DataTexture(data, width, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+
+    /* one quad per face, a hand's breadth off the wall */
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const face: number[] = [];
+    const style: number[] = [];
+    const index: number[] = [];
+    faces.forEach((f, i) => {
+        const h = f.storeys * 3;
+        const off = 0.03;
+        for (const [u, v] of [
+            [0, 0],
+            [f.w, 0],
+            [f.w, h],
+            [0, h],
+        ] as const) {
+            pos.push(
+                f.corner.x + f.along[0] * u + f.normal[0] * off,
+                f.corner.y + v,
+                f.corner.z + f.along[1] * u + f.normal[1] * off,
+            );
+            uv.push(u, v);
+            face.push(f.w, f.bays, f.storeys, f.row);
+            style.push(f.style, f.stair, f.seed, 0);
+        }
+        /* wound to face along the normal (along x up = (-az, 0, ax)) */
+        const b = i * 4;
+        const facing = f.along[0] * f.normal[1] - f.along[1] * f.normal[0];
+        if (facing > 0) index.push(b, b + 1, b + 2, b, b + 2, b + 3);
+        else index.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('aFace', new THREE.Float32BufferAttribute(face, 4));
+    geo.setAttribute('aStyle', new THREE.Float32BufferAttribute(style, 4));
+    geo.setIndex(index);
+    geo.computeBoundingSphere();
+    const m = new THREE.ShaderMaterial({
+        uniforms: {
+            ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+            uWin: { value: tex },
+            uTime: { value: 0 },
+            uGain: { value: 1.25 },
+            uShade: { value: new THREE.Vector4(0, -1, 1e4, 1) },
+            uShadeK: { value: 0 },
+            uStyleA: { value: STYLES.map((s) => new THREE.Vector4(s.wf, s.h, s.sill, s.panes)) },
+            uStyleB: { value: STYLES.map((s) => s.transom) },
+        },
+        vertexShader: WIN_VERT,
+        fragmentShader: WIN_FRAG,
+        transparent: true,
+        depthWrite: false,
+        fog: true,
+    });
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.name = 'f4_yard_windows';
+    mesh.renderOrder = 2;
+    room.group.add(mesh);
+    return { mesh, data, tex, width, free };
+}
+
 /* room 5 at dress time (kit/dress.ts); does nothing in a room without the yard */
 export function yardDress(room: BakedRoom): YardDressed | null {
     if (!openAir(room)) return null;
@@ -254,7 +626,7 @@ export function yardDress(room: BakedRoom): YardDressed | null {
         const b = new THREE.Box3().setFromObject(t);
         beacon = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.15, (b.min.z + b.max.z) / 2);
     }
-    const out: YardDressed = { halos: halos(room, 3), hazes, tower: t, beacon };
+    const out: YardDressed = { halos: halos(room, 3), hazes, tower: t, beacon, windows: windows(room) };
     dressed.set(room, out);
     return out;
 }
@@ -285,9 +657,9 @@ export function yardLife(st: Station): void {
         }
     const baseLevels = pts ? Array.from({ length: fixed }, (_, i) => level.getX(i)) : [];
 
-    /* the blinking windows: their own nodes; on or off now and then */
-    const blink = [0, 1].map((k) => room.node(`yard_win_blink${k}`) as Three).filter(Boolean);
-    const next = blink.map(() => 8 + Math.random() * 25);
+    /* the windows: now and then one goes dark or lights up (more go dark than light up: it is midnight) */
+    const win = d.windows;
+    let nextSwitch = 6 + Math.random() * 10;
 
     /* drizzle in the light of the lamp heads (the big halos) */
     const pools: [number, number, number, number][] = [];
@@ -303,6 +675,28 @@ export function yardLife(st: Station): void {
         const low = !!stage.lowQuality;
         const lively = !low && scaresOn();
         rain?.frame(dt);
+        if (win) {
+            const u = win.mesh.material.uniforms;
+            /* calm and the low tier: the televisions and the tubes hold still */
+            if (lively) u.uTime.value = t;
+            const sh0 = st.field.state();
+            u.uShade.value.set(sh0.dir[0], sh0.dir[1], sh0.front, sh0.soft);
+            u.uShadeK.value = sh0.k;
+            if (lively && win.free.length) {
+                nextSwitch -= dt;
+                if (nextSwitch <= 0) {
+                    nextSwitch = 7 + Math.random() * 16;
+                    const k = win.free[Math.floor(Math.random() * win.free.length)] as number;
+                    const s = (win.data[k] as number) & 7;
+                    const on = s === 0 ? Math.random() < 0.4 : false;
+                    if (s !== 0 || on) {
+                        const next = on ? (Math.random() < 0.7 ? 1 : 4) : 0;
+                        win.data[k] = ((win.data[k] as number) & ~7) | next;
+                        win.tex.needsUpdate = true;
+                    }
+                }
+            }
+        }
         for (const h of d.hazes) {
             h.visible = !low;
             h.material.uniforms.uTime.value = t;
@@ -356,14 +750,5 @@ export function yardLife(st: Station): void {
         level.needsUpdate = true;
         col.needsUpdate = true;
         size.needsUpdate = true;
-        /* the windows */
-        if (lively)
-            blink.forEach((w, i) => {
-                next[i] = (next[i] as number) - dt;
-                if ((next[i] as number) <= 0) {
-                    w.visible = !w.visible;
-                    next[i] = w.visible ? 20 + Math.random() * 40 : 6 + Math.random() * 18;
-                }
-            });
     });
 }

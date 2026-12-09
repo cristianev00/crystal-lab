@@ -57,10 +57,12 @@ export const ARRIVALS: Readonly<Record<number, ArrivalShot>> = {
         seconds: 4.4,
         walk: 0.5,
     },
-    /* the platform: high and wide down the platform to the waiting carriage in the mist, then down to the clock pillar */
+    /* the platform: high and wide down the platform to the waiting carriage in the mist, the yard opening out beyond
+       the canopy's edge, then down and back to the end wall, the clock pillar on the left (the rest view looks a quarter
+       right, at the carriage's end and the yard) */
     5: {
-        note: 'the platform: high and wide down the length of the platform to the carriage in the mist, craning down beside the clock pillar',
-        keys: [k([0.35, 3.45, 1.45], [2.0, 1.0, -20], 47), k([-0.65, 2.35, 1.2], [1.2, 1.3, -14], 52)],
+        note: 'the platform: high and wide down the length of the platform to the carriage in the mist and the yard beyond it, craning down to the end wall by the clock pillar',
+        keys: [k([0.45, 3.4, 1.4], [2.6, 1.0, -20], 47), k([-0.95, 2.35, 1.3], [3.6, 1.35, -14], 53)],
         seconds: 5,
         walk: 0,
     },

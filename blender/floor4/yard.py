@@ -6,13 +6,14 @@
 #   concrete catenary masts with steel cantilevers and the contact wires over tracks 2-4;
 #   three tall lamps (two sodium, one mercury) throwing pools of light on the rails and ballast, dark between;
 #   a starting signal at red and a dwarf shunting signal at blue;
-#   the boundary wall with an iron railing on it, and behind it four 1990s blocks (tiled, flat roofs, water tanks),
-#   a few windows lit, warm and cool, most dark.
+#   the boundary wall with an iron railing on it, a railway workshop, and behind it three 1980s blocks (tiled or a
+#   washed render, flat roofs, water tanks); their windows are the game's (kit/yard.ts), laid out from the empties
+#   yard_face_<k> (one per face anyone can see).
 #
 # Everything baked goes in Parts.yard: one mesh, its own lightmap atlas (bake.finish(yard=...)), culled to what the
 # room's cameras can see. The self-lit bits share ONE material (yard_glow: a small palette texture, shown at an even
-# light level), the wires and railing bars another (yard_wire). The two windows that go on and off (yard_win_blink0/1)
-# are their own nodes; empties yard_halo_<k> mark where the game draws a soft halo (extras: color, size).
+# light level), the wires and railing bars another (yard_wire). Empties yard_halo_<k> mark where the game draws a soft
+# halo (extras: color, size).
 # Game axes: x right, y up, z towards the player. Sizes are real.
 import math
 import os
@@ -50,10 +51,10 @@ CELL = {n: k for k, (n, _c) in enumerate(PALETTE)}
 
 # ------------------------------------------------------------------ textures and materials
 
-def _facade(path, base, seed, px=512):
-    """A 1990s block's wall, 6 x 6 m per repeat (2 bays x 2 storeys, 3 m each): small glazed tiles, a window per bay
-    (dark glass, a light frame, a mullion), grime streaks under the sills. Window k of a bay: x 0.75 .. 2.25 m,
-    y 0.9 .. 2.4 m from the bay's corner (yard.py places the lit panes on the same grid)."""
+def _facade(path, base, seed, px=512, tiled=True):
+    """A 1990s block's wall, 6 x 6 m per repeat (two storeys of 3 m): small glazed tiles (or a plain wash), the slab
+    edge at every storey, rain streaks and damp patches. No windows: the game draws them over the wall (kit/yard.ts,
+    from the yard_face_<k> empties below), each block with its own."""
     rng = np.random.default_rng(seed)
     m = px / 6.0
     yy, xx = np.mgrid[0:px, 0:px].astype(np.float32)
@@ -61,32 +62,29 @@ def _facade(path, base, seed, px=512):
     col = np.ones((px, px, 3), np.float32) * np.array(base, np.float32)
     n1 = textures.noise(px, px / 12, rng)
     n2 = textures.noise(px, px / 40, rng)
-    col *= (1.0 + 0.06 * n1[..., None] + 0.04 * n2[..., None])
-    tile = 0.15
-    gu, gv = np.abs(((u / tile) % 1.0) - 0.5), np.abs(((v / tile) % 1.0) - 0.5)
-    grout = (np.maximum(gu, gv) > 0.44).astype(np.float32)
-    col *= (1.0 - 0.18 * grout[..., None])
-    bu, bv = u % 3.0, v % 3.0
-    win = (bu > 0.75) & (bu < 2.25) & (bv > 0.9) & (bv < 2.4)
-    frame = (bu > 0.7) & (bu < 2.3) & (bv > 0.85) & (bv < 2.45) & ~win
-    glass_in = win & ~((np.abs(bu - 1.5) < 0.03) | (np.abs(bv - 1.95) < 0.025))
-    sill = (bu > 0.62) & (bu < 2.38) & (bv > 0.78) & (bv < 0.86)
-    # streaks of dirt running down from each sill
-    streak = (bu > 0.7) & (bu < 2.3) & (bv < 0.8) & (bv > 0.0)
-    sn = np.clip(textures.noise(px, px / 60, rng), 0, 1)
-    col[streak] *= (1.0 - 0.25 * sn[streak] * ((bv[streak]) / 0.8))[:, None]
-    col[frame] = np.array([0.42, 0.43, 0.42], np.float32)
-    col[sill] = np.array([0.36, 0.36, 0.34], np.float32)
-    # dark glass, each pane a little different (curtains, a reflection of the sky high up)
-    cell = (np.floor(u / 3.0) + 2 * np.floor(v / 3.0)).astype(np.int64)
-    tints = rng.uniform(0.6, 1.3, 8)
-    g = np.array([0.045, 0.055, 0.065], np.float32)[None, :] * tints[cell[glass_in] % 8][:, None]
-    g *= (0.8 + 0.4 * ((bv[glass_in] - 0.9) / 1.5))[:, None]
-    col[glass_in] = g
-    col[win & ~glass_in] = np.array([0.3, 0.3, 0.29], np.float32)
-    # a band of soot along the top of each storey (the slab edge)
-    slab = (bv > 2.9)
-    col[slab] *= 0.82
+    col *= (1.0 + 0.07 * n1[..., None] + 0.04 * n2[..., None])
+    if tiled:
+        tile = 0.15
+        gu, gv = np.abs(((u / tile) % 1.0) - 0.5), np.abs(((v / tile) % 1.0) - 0.5)
+        grout = (np.maximum(gu, gv) > 0.44).astype(np.float32)
+        col *= (1.0 - 0.18 * grout[..., None])
+    else:
+        # a sprayed wash: coarse grain and the joints of the render every 1.5 m
+        grain = textures.noise(px, 2.0, rng)
+        col *= (1.0 + 0.05 * grain[..., None])
+        joint = (np.abs((v % 1.5) - 0.75) > 0.735).astype(np.float32)
+        col *= (1.0 - 0.12 * joint[..., None])
+    bv = v % 3.0
+    # rain streaks running down the whole wall, darker under each slab edge
+    streak = np.clip(textures.noise(px, px / 60, rng), 0, 1) * np.clip(np.sin(u * 2.3 + 1.7 * n1) * 0.5 + 0.5, 0, 1)
+    col *= (1.0 - 0.28 * streak * (1.0 - bv / 3.0))[..., None]
+    damp = np.clip(textures.noise(px, px / 8, rng) - 0.35, 0, 1)
+    col *= (1.0 - 0.35 * damp)[..., None]
+    # the slab edge of every storey: a projecting concrete band, sooty under it
+    slab = (bv > 2.82)
+    col[slab] = col[slab] * 0.6 + np.array([0.3, 0.3, 0.29], np.float32) * 0.4
+    under = (bv < 0.18)
+    col[under] *= 0.78
     return textures.save(np.clip(col[::-1], 0, 1), path)
 
 
@@ -99,8 +97,8 @@ def _palette(path):
 
 def materials(K):
     p = K._tex
-    _facade(p("facade_a"), (0.68, 0.66, 0.6), 91)          # white-beige tiles
-    _facade(p("facade_b"), (0.56, 0.5, 0.46), 92)          # a pinkish grey wash
+    _facade(p("facade_a"), (0.68, 0.66, 0.6), 91)                  # white-beige tiles
+    _facade(p("facade_b"), (0.58, 0.49, 0.45), 92, tiled=False)    # a pinkish grey wash
     _palette(p("yard_palette"))
     K.facade_a = material("facade_a", tex=p("facade_a"), rough=0.6)
     K.facade_b = material("facade_b", tex=p("facade_b"), rough=0.8)
@@ -346,22 +344,25 @@ def build(K):
     P.yard.append(w)
     P.yard.append(box("workshop_door", (0.04, 3.6, 4.0), (29.49, GROUND + 1.8, -28.0), K.steel))
     blocks = [
-        # (name, x0, x1, z0, z1, storeys, facade)
-        ("blk1", 38.0, 47.0, 3.0, -12.0, 5, K.facade_a),
-        ("blk2", 37.0, 46.0, -21.0, -33.0, 4, K.facade_b),
-        ("blk3", 35.0, 44.0, -36.0, -48.0, 4, K.facade_a),
+        # (name, x0, x1, z0, z1, storeys, facade): six-storey walk-ups and a five-storey dormitory, as built in the 1980s
+        ("blk1", 38.0, 47.0, 3.0, -12.0, 6, K.facade_a),
+        ("blk2", 37.0, 46.0, -21.0, -33.0, 5, K.facade_b),
+        ("blk3", 35.0, 44.0, -36.0, -48.0, 6, K.facade_a),
     ]
     lit = []
+    tops = {}
     for name, bx0, bx1, bz0_, bz1_, st, fac in blocks:
         h = st * 3.0
         b = box(name, (bx1 - bx0, h, bz0_ - bz1_), ((bx0 + bx1) / 2, GROUND + h / 2, (bz0_ + bz1_) / 2), fac)
         world_uvs(b, 6.0, offset=(0.0, -GROUND))
         P.yard.append(b)
         top = GROUND + h
+        tops[name] = top
         P.yard.append(box(f"{name}_parapet", (bx1 - bx0 + 0.1, 0.6, bz0_ - bz1_ + 0.1), ((bx0 + bx1) / 2, top + 0.3, (bz0_ + bz1_) / 2), K.concrete))
         lit.append((name, bx0, bx1, bz0_, bz1_, st))
     # roofs: a stair hut and a water tank on each, the tank on its stand
-    for name, tx, tz, top in (("blk1", 39.6, -9.5, GROUND + 15.0), ("blk2", 38.6, -24.0, GROUND + 12.0), ("blk3", 36.4, -40.0, GROUND + 12.0)):
+    for name, tx, tz in (("blk1", 39.6, -9.5), ("blk2", 38.6, -24.0), ("blk3", 36.4, -40.0)):
+        top = tops[name]
         P.yard.append(box(f"{name}_tank", (1.6, 1.3, 2.4), (tx, top + 1.9, tz), K.concrete))
         for k, (ox, oz) in enumerate(((-0.6, -1.0), (0.6, -1.0), (-0.6, 1.0), (0.6, 1.0))):
             P.yard.append(box(f"{name}_leg{k}", (0.1, 1.25, 0.1), (tx + ox, top + 0.625, tz + oz), K.iron))
@@ -376,34 +377,37 @@ def build(K):
                         spot=(120.0, 0.6), aim=(0.8, -0.35, 0.0))
         _bake_light(f"bake_sky_{name}", (bx0 - 6.0, GROUND + st * 3.0 + 4.0, (bz0_ + bz1_) / 2), "AREA", 60.0,
                     (0.45, 0.5, 0.7), size=(10.0, 10.0), aim=(1.0, -0.5, 0.0))
-    # the lit windows: a few warm, a couple cool (television, a stairwell tube), most dark; two of them go on and off
-    # (the game: yard_win_blink0 / 1). Window centres on a -x face: z = -1.5 - 3k, y = GROUND + 3j + 1.65
-    wins = [
-        ("blk1", 0, 1, "warm"), ("blk1", 2, 3, "warm"), ("blk1", 3, 0, "cool"), ("blk1", 0, 4, "dim"), ("blk1", 4, 2, "warm"),
-        ("blk2", 0, 2, "warm"), ("blk2", 2, 0, "warm"), ("blk2", 3, 3, "cool"), ("blk2", 1, 1, "dim"),
-        ("blk3", 1, 1, "warm"), ("blk3", 2, 3, "dim"), ("blk3", 0, 2, "cool"),
+    # the windows are the game's (kit/yard.ts): one empty per face the yard's views can see, at the face's left corner
+    # on the ground (seen from outside), with what the game needs to lay its grid out: width, storeys, bays, the block's
+    # style (0 tiled walk-up with balconies, 1 dormitory with strip windows and air conditioners, 2 older block with
+    # small windows and iron grilles), the stair bay (its windows half a storey up; -1 none) and a seed. `lit` lists the
+    # windows that are always lit (column, row, 1 warm / 2 a television): the bake spills their light on the wall.
+    # A window's centre: the corner + along * (col + 0.5) * width / bays, GROUND + 3 * row + 1.6 up.
+    faces = [
+        # (block, corner x, corner z, along, normal, width, storeys, bays, style, stair, seed, lit)
+        ("blk1", 38.0, -12.0, (0.0, 1.0), (-1.0, 0.0), 15.0, 6, 6, 0, 3, 11, [(1, 2, 1), (4, 4, 1), (0, 1, 2)]),
+        ("blk2", 37.0, -33.0, (0.0, 1.0), (-1.0, 0.0), 12.0, 5, 5, 1, -1, 23, [(0, 1, 1), (3, 3, 2)]),
+        ("blk2", 37.0, -21.0, (1.0, 0.0), (0.0, 1.0), 9.0, 5, 3, 1, -1, 31, [(1, 2, 1)]),
+        ("blk3", 35.0, -48.0, (0.0, 1.0), (-1.0, 0.0), 12.0, 6, 5, 2, 2, 47, [(3, 1, 1), (0, 3, 1)]),
+        ("blk3", 35.0, -36.0, (1.0, 0.0), (0.0, 1.0), 9.0, 6, 3, 2, -1, 53, [(2, 4, 1)]),
     ]
-    spec = {n_: (bx0, bz0_) for n_, bx0, _bx1, bz0_, _bz1, _st in lit}
-    panes = []
-
-    def pane_at(bname, col, row):
-        bx0, bz0_ = spec[bname]
-        z = math.ceil(-bz0_ / 3.0) * -3.0 - 1.5 - 3.0 * col          # the first whole bay inside the face
-        return (bx0 - 0.03, GROUND + 3.0 * row + 1.65, z)
-    for k, (bname, col, row, c) in enumerate(wins):
-        panes.append(glow(f"win{k}", 1.44, 1.44, pane_at(bname, col, row), c, rot_y=-math.pi / 2, mat=K.yard_glow))
-    P.unbaked.extend(panes)
-    for k, (bname, col, row, c) in enumerate((("blk1", 1, 2, "warm"), ("blk2", 1, 3, "cool"))):
-        b = glow(f"yard_win_blink{k}", 1.44, 1.44, pane_at(bname, col, row), c, rot_y=-math.pi / 2, mat=K.yard_glow)
-        P.unbaked.append(b)
-    # a soft spill from a few lit windows onto the wall below them (bake only)
-    for k, (bname, col, row, c) in enumerate(wins[:6]):
-        x, y, z = pane_at(bname, col, row)
-        _bake_light(f"bake_win{k}", (x - 0.3, y, z), "AREA", 14.0, (1.0, 0.7, 0.4) if c != "cool" else (0.6, 0.75, 1.0),
-                    size=(1.3, 1.3), aim=(-1.0, 0.0, 0.0))
-    # every self-lit bit in one mesh, every wire and railing bar in another (two draw calls); the blinking windows apart
+    spill = 0
+    for k, (_bn, fx, fz, (ax, az), (nx, nz), w, st, bays, style, stair, seed, always) in enumerate(faces):
+        e = empty(f"yard_face_{k}", (fx + nx * 0.02, GROUND, fz + nz * 0.02))
+        for key, val in (("w", w), ("storeys", st), ("bays", bays), ("style", style), ("stair", stair), ("seed", seed),
+                         ("ax", ax), ("az", az), ("nx", nx), ("nz", nz)):
+            e[key] = val
+        e["lit"] = [float(v) for c in always for v in c]
+        # a soft spill from the always-lit windows onto the wall round them (bake only)
+        for col, row, kind in always:
+            d = (col + 0.5) * w / bays
+            x, y, z = fx + ax * d + nx * 0.3, GROUND + 3.0 * row + 1.6, fz + az * d + nz * 0.3
+            _bake_light(f"bake_win{spill}", (x, y, z), "AREA", 14.0, (1.0, 0.7, 0.4) if kind == 1 else (0.6, 0.75, 1.0),
+                        size=(1.3, 1.3), aim=(nx, 0.0, nz))
+            spill += 1
+    # every self-lit bit in one mesh, every wire and railing bar in another (two draw calls)
     import props
-    keep = [o for o in P.unbaked if o.name.startswith("yard_win_blink")]
+    keep = []
     groups = [([o for o in P.unbaked if o not in keep and o.data.materials and o.data.materials[0] == mat], nm)
               for mat, nm in ((K.yard_glow, "yard_glow"), (K.yard_wire, "yard_wires"))]
     for objs, nm in groups:
