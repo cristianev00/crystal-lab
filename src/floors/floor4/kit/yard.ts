@@ -60,6 +60,8 @@ function openAir(room: BakedRoom): number {
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
             if (!m?.userData?.yard || seen.has(m)) continue;
             seen.add(m);
+            /* the lit windows and lamp lenses a little over white: they catch the stage's glow */
+            if (m.name === 'yard_glow') m.color.multiplyScalar(1.4);
             const before = m.onBeforeCompile;
             m.onBeforeCompile = (shader: Three, renderer: Three) => {
                 before?.call(m, shader, renderer);

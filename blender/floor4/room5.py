@@ -11,6 +11,7 @@ import math
 import dressing
 import kit
 import props
+import yard
 from kit import FONT_EN, FONT_ZH, Parts
 from lib import atmos
 from lib.geo import bbox, box, cylinder, world_uvs
@@ -18,6 +19,7 @@ from lib.lettering import Line, quad
 from lib.markers import marker
 
 LIGHTMAP = 2048
+YARD_LIGHTMAP = 2048          # the yard across the tracks: its own atlas (bake.finish(yard=...))
 
 XW, XE = -3.5, 2.0              # the building wall, the platform edge
 Z1, ZE = 2.0, -26.0             # the near end wall, the platform's far end
@@ -58,9 +60,7 @@ def platform(K):
         rx = TRACK_X + side * 0.7175
         P.static.append(box(f"rail{side}", (0.07, 0.14, tz0 - tz1), (rx, RAIL_Y - 0.07, (tz0 + tz1) / 2), K.rail))
         P.static.append(box(f"rail_top{side}", (0.06, 0.012, tz0 - tz1), (rx, RAIL_Y + 0.004, (tz0 + tz1) / 2), K.rail_top))
-    # the far side: a low retaining wall at the edge of the light, then nothing
-    P.static.append(box("far_wall", (0.3, 1.6, tz0 - tz1), (7.0, RAIL_Y + 0.5, (tz0 + tz1) / 2), K.concrete))
-    world_uvs(P.static[-1], 2.0)
+    # the far side: the station yard (blender/floor4/yard.py), added in build()
     # the building wall (tiled, as every room), the near end wall, the canopy ceiling over the platform and track
     P += kit.wall(K, "bwall", "left", XW, (ZE, Z1), holes=[(-2.0 - 0.55, -2.0 + 0.55, 0.0, 2.3)])
     P += kit.wall(K, "endwall", "front", Z1, (XW, XE))
@@ -233,6 +233,8 @@ def build(K):
     K.tail_lens = kit.material("tail_lens", color=(0.25, 0.03, 0.02), rough=0.2)
     P = Parts()
     P += platform(K)
+    yp, yard_lamps = yard.build(K)
+    P += yp
     cp, (sx, sy, sz) = carriage(K)
     P += cp
     marker("focus", "sign", (sx - 0.9, 1.75, sz + 3.6), look_at=(sx, sy - 0.15, sz), focus_fov=30.0)
@@ -291,6 +293,7 @@ def build(K):
     P += kit.fluorescent(K, "L7", TRACK_X - 0.6, CAR_Z + 1.6, rot_y=0.0, watts=55.0, spread=100.0)
     kit.bpy.data.objects["M.lamp.L7"]["order"] = 2
     kit.world(0.18)
+    atmos.configure(yard_lamps=yard_lamps)
     atmos.configure(bounds=(XW, XE, ZE, Z1), grime=1.1, wet=0.85, shine=1.4, bounces=2,
                     paths=[(-1.0, 1.6, -1.0, -24.0, 1.1), (-2.6, -2.0, -1.0, -2.2, 0.6)],
                     puddles=[(0.2, -5.0, 0.7, 0.95), (-0.6, -9.6, 0.5, 0.9), (0.5, -14.6, 0.9, 0.95), (-1.2, -19.5, 0.6, 0.9), (0.9, -23.0, 0.8, 0.9)],
