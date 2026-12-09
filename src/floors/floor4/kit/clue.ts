@@ -214,6 +214,8 @@ export function clue(stage: Stage, lensOf: Lens, room: BakedRoom, id: string, o:
             self.nudge();
         },
     };
+    /* for the glint (kit/glint.ts): a clue that nudges is a hunt; the note under room 4's lamp is blocked until it moves */
+    hit.userData.glint = { clue: self, hidden: first > 0 && !o.found, blocked: o.blocked, at, normal };
     return self;
 }
 

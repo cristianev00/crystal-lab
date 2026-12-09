@@ -202,6 +202,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
     );
     lampHit.position.set(lm.position.x - lampAt.x, lm.position.y - lampAt.y, lm.position.z - lampAt.z);
     lamp.add(lampHit);
+    lampHit.userData.glintOnce = true; /* it slides aside once: then it stops glinting (kit/glint.ts) */
     st.pickables.push(
         { object: lampHit, react: () => moveLamp() },
         note.pickable,
