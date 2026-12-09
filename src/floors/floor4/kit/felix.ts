@@ -126,8 +126,9 @@ function bodyParts(height: number): { body: Piece; legs: [Piece, Piece]; arms: [
 }
 
 /* the ticket he holds: the old pink hard-card ticket (art/ticket-zhengzhou, cut out of its background) with where he
-   is going printed on it (郑州 → 巩义南, the pinyin under it); without the picture, a pale card with a red band. Bright
-   enough to catch the light. Also used for the close-up tickets of the rooms (printedTicket). */
+   is going printed on it (郑州 → 巩县, the pinyin and the year under it: GONGXIAN · 1936); without the picture, a pale
+   card with a red band. Bright enough to catch the light. Also used for the close-up tickets of the rooms
+   (printedTicket). */
 export function printTicket(trip: Trip | null, w = 512): HTMLCanvasElement {
     const c = document.createElement('canvas');
     c.width = w;
@@ -155,7 +156,7 @@ export function printTicket(trip: Trip | null, w = 512): HTMLCanvasElement {
         g.font = `700 32px ${CJK}`;
         g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 124, 54, 210);
         g.font = '700 18px ui-monospace,Menlo,Consolas,monospace';
-        g.fillText(trip.to.pinyin, 124, 84, 210);
+        g.fillText(trip.year ? `${trip.to.pinyin} · ${trip.year}` : trip.to.pinyin, 124, 84, 210);
     }
     g.font = '400 13px ui-monospace,Menlo,Consolas,monospace';
     g.fillText('23:59 → 00:00', 124, 106, 200);

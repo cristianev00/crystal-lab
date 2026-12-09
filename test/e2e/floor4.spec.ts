@@ -133,7 +133,8 @@ test('the whole floor: rooms unlock in order, each answer solves its room, resul
             expect(verdict.text).toContain(word);
             const ending = page.locator('#scene .f4-ending');
             await expect(ending, 'the ending text').toBeVisible();
-            await expect(ending).toContainText('钟走到了 00:00。末班车进站了。');
+            await expect(ending).toContainText('钟走到了 00:00。1936 年的那班末班车，终于进站了。');
+            await expect(ending).toContainText('克拉拉的儿子菲利克斯挥了挥车票，上了回巩县的车。');
             await expect(ending).toContainText(`他留下的词是「${word}」`);
             await expect(ending).toContainText(DATA.room6.meaning.en);
             await expect(ending).toContainText('第四层通关！');
@@ -389,7 +390,8 @@ test('the film: the title shot, each room its own arrival ending on the rest vie
     await game.open();
     /* the opening, with the station's name over it */
     await expect.poll(async () => (await cinema(game)).active, { message: 'the title shot plays' }).toBe('title');
-    await expect(page.locator('#scene .f4-title')).toContainText('郑州站 · 1996 · 末班车');
+    await expect(page.locator('#scene .f4-title .zh')).toHaveText('郑州站 · 末班车');
+    await expect(page.locator('#scene .f4-title .years')).toHaveText('1936 → 1996');
     await expect.poll(async () => (await cinema(game)).active, { timeout: 15_000 }).toBeNull();
     expect((await cinema(game)).log[0]).toMatchObject({ room: 1, kind: 'title', ended: 'done' });
     expect(await offRest(game), 'the opening ends on the rest view').toBeLessThan(1e-4);

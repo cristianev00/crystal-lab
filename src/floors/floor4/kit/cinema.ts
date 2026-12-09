@@ -3,7 +3,7 @@
 
    1. The arrival. When a room comes on stage, its first frame decides how it opens:
         title   the first room of the page is the hall: the opening push from the vestibule under the title card
-                郑州站 · 1996 · 末班车 (OPENING in kit/arrivals.ts)
+                郑州站 · 末班车, the years 1936 → 1996 quietly under it (OPENING in kit/arrivals.ts)
         travel  the room before ended with its door shot (the camera walked through that door into the dark): the
                 film cuts on that darkness and this room opens with its own establishing move (ARRIVALS), the door
                 latching behind you, footsteps, the room's sound rising out of the hush
@@ -159,9 +159,12 @@ const CSS = `
 .f4-title.off .card { opacity: 0; transition: opacity 1.2s ease; }
 .f4-title .zh { margin: 0; font: 700 28px/1.25 system-ui, sans-serif; letter-spacing: 0.12em; color: #eceae2;
   text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+.f4-title .years { display: block; margin-top: 3px; font: 400 13px/1.3 var(--mono, monospace); letter-spacing: 0.3em;
+  color: #c9c6bb; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
 .f4-title .en { display: block; margin-top: 4px; font: 400 11px/1.3 var(--pixel, var(--mono, monospace));
   letter-spacing: 0.14em; color: #a9a69b; white-space: nowrap; }
-@media (max-height: 760px) { .f4-title .zh { font-size: 23px; } .f4-title .en { font-size: 10px; } }
+@media (max-height: 760px) {
+  .f4-title .zh { font-size: 23px; } .f4-title .years { font-size: 12px; } .f4-title .en { font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { .f4-title .card { transform: none; } }
 `;
 
@@ -181,7 +184,7 @@ function titleCard(): { remove(fast?: boolean): void } | null {
     const el = document.createElement('div');
     el.className = 'f4-title';
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="card"><p class="zh">${TITLE.zh}</p><span class="en">${TITLE.en}</span></div>`;
+    el.innerHTML = `<div class="card"><p class="zh">${TITLE.zh}</p><span class="years">${TITLE.years}</span><span class="en">${TITLE.en}</span></div>`;
     scene.appendChild(el);
     const timers = [
         setTimeout(() => el.classList.add('on'), 900),
