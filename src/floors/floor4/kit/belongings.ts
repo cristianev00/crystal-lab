@@ -9,6 +9,10 @@
    - the open suitcase (model_suitcase-open): a close-up on its tags; the middle one carries his name in ink
      (tagCanvas). Looking at it is "bringing it to him": hasSuitcase() is then true on this PC (localStorage, inside the
      floor's save slot 'escape4.', so the teacher's 清除进度 and the 6-hour fresh start drop it with the progress).
+     Each run finds it for itself (freshSuitcase, called as rooms 1 and 4 are built): the flag is dropped when room 4
+     is built while it is not solved yet, or room 1 with nothing solved, unless it was set during this visit of the
+     page (sessionStorage: a reload keeps it, a new browser window does not). So the next student on the PC, or a
+     student who plays room 4 again from scratch, must look at the suitcase again; a reload in the middle keeps it.
    - the thermos (model_thermos): a close-up, and a wisp of steam from its cork while you look.
    - in the finale (rooms/room6.scene.ts), carrySuitcase(): when the flag is set, Felix carries a small closed suitcase
      in his right hand (fixed to the rig's right-hand bone, felixModel.ts JOINT['Hand.R']), hanging upright.
@@ -23,7 +27,7 @@ import { HAND, paper, text } from './clue.ts';
 import type { Felix } from './felix.ts';
 import { JOINT } from './felixModel.ts';
 import type { LensShot } from './lens.ts';
-import { SLOT } from './notebook.ts';
+import { SLOT, solvedRooms } from './notebook.ts';
 import { lit } from './props.ts';
 import { playReel, type Reel, type ReelEnd } from './reel.ts';
 import { codeRunning } from './scares.ts';
@@ -48,9 +52,38 @@ export function hasSuitcase(): boolean {
 export function keepSuitcase(): void {
     try {
         localStorage.setItem(SUITCASE_KEY, 'true');
+        sessionStorage.setItem(SUITCASE_KEY, 'true');
     } catch {
         /* private window: the finale is as it always was */
     }
+}
+
+/* was the flag set during this visit of the page (this tab; a reload keeps it)? */
+function setThisVisit(): boolean {
+    try {
+        return sessionStorage.getItem(SUITCASE_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+/* Is a flag left over from an earlier run? Room 4 being built while it is not solved (it is played from scratch:
+   the suitcase must be found again), or room 1 with nothing solved (a fresh run). Never when it was set in this
+   visit: a reload in the middle of room 4 keeps it. */
+export function suitcaseStale(room: number, solved: readonly number[], thisVisit: boolean): boolean {
+    if (thisVisit) return false;
+    return (room === 4 && !solved.includes(4)) || (room === 1 && solved.length === 0);
+}
+
+/* rooms 1 and 4 call this as they are built: drop a flag left over from an earlier run (true: it was dropped) */
+export function freshSuitcase(room: number, solved: readonly number[] = solvedRooms()): boolean {
+    if (!hasSuitcase() || !suitcaseStale(room, solved, setThisVisit())) return false;
+    try {
+        localStorage.removeItem(SUITCASE_KEY);
+    } catch {
+        /* private window */
+    }
+    return true;
 }
 
 /* ------------------------------------------------------------------ the lines */
@@ -62,7 +95,12 @@ export const LINES = {
         en: 'His suitcase. He has been waiting for someone to bring it.',
     },
     thermos: { zh: '妈妈的暖水瓶，还是温的。', en: "Mum's thermos. Still warm." },
+    /* the middle tag read out under the suitcase's line (its English is small on the card) */
+    tag: { zh: '菲利克斯 · 郑州 → 巩县', en: 'His tag: Felix · Zhengzhou → Gongxian, 1936' },
 } satisfies Record<string, Bilingual>;
+/* the suitcase's close-up: seconds in all, and when its line gives way to the tag's */
+export const SUITCASE_HOLD = 7;
+export const TAG_AT = 3.2;
 
 /* ------------------------------------------------------------------ the tag */
 
@@ -104,13 +142,11 @@ export function drawTag(g: CanvasRenderingContext2D, w: number, h: number): void
     g.lineTo(w / 2 + w * 0.055, h * 0.606);
     g.stroke();
     text(g, '巩县', w / 2, h * 0.7, w * 0.2, { font: HAND, color: ink, maxW: w * 0.8 });
-    text(g, 'Felix · Zhengzhou → Gongxian', w / 2, h * 0.835, w * 0.085, {
-        font: 'Georgia,serif',
-        weight: 'italic 400',
-        color: ink,
-        maxW: w * 0.88,
-    });
-    text(g, '1936', w / 2, h * 0.91, w * 0.085, { font: 'Georgia,serif', weight: 'italic 400', color: ink });
+    /* the English in two lines, so it is big enough to read in the close-up (the subtitle reads it out too) */
+    const en = { font: 'Georgia,serif', weight: 'italic 600', color: ink, maxW: w * 0.9 };
+    text(g, 'Felix', w / 2, h * 0.795, w * 0.12, en);
+    text(g, 'Zhengzhou → Gongxian', w / 2, h * 0.863, w * 0.12, en);
+    text(g, '1936', w / 2, h * 0.928, w * 0.08, { ...en, weight: 'italic 400' });
 }
 
 let tagTex: Three = null;
@@ -395,11 +431,18 @@ export function belongings(st: Station): Belongings {
            (a hidden hit box still takes the click: the raycaster does not look at visibility) */
         hit.userData.glintOnce = true;
         hit.visible = !hasSuitcase();
+        let tagTimer: ReturnType<typeof setTimeout> | undefined;
         suitcaseLook = async () => {
             looked.suitcase = true;
             keepSuitcase();
             hit.visible = false;
-            await look(shot, LINES.suitcase, 5);
+            /* his line, then what the tag says, while the close-up holds (look() resolves once the camera is there; not
+               if the close-up was left meanwhile, or code runs) */
+            clearTimeout(tagTimer);
+            tagTimer = setTimeout(() => {
+                if (stage.home && !codeRunning()) subtitle(LINES.tag, { hold: SUITCASE_HOLD - TAG_AT + 0.6 });
+            }, TAG_AT * 1000);
+            await look(shot, LINES.suitcase, SUITCASE_HOLD);
         };
         st.pickables.push({ object: hit, react: () => suitcaseLook?.() });
     }

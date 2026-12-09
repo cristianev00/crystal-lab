@@ -39,6 +39,7 @@ import { stationGlints } from './glint.ts';
 import { type Lens, lens } from './lens.ts';
 import { type StationLights, stationLights } from './lights.ts';
 import { platformClock } from './platformClock.ts';
+import { reach } from './reach.ts';
 import { humsNow, SAMPLE } from './sampleNames.ts';
 import * as samples from './samples.ts';
 import { codeRunning } from './scares.ts';
@@ -429,6 +430,11 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
             },
         });
 
+    /* every pickable gets a generous reach on the screen (kit/reach.ts): the room's own now, any added later each frame */
+    const reaches = reach(stage, pickables);
+    frames.push(() => reaches.adopt());
+    stops.push(() => reaches.stop());
+
     /* what you can click catches the light now and then (kit/glint.ts) */
     const shine = stationGlints({
         stage,
@@ -517,6 +523,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
             stops.push(fn);
         },
         built(extra) {
+            reaches.adopt();
             return {
                 group: room.group,
                 camera: rest.camera,

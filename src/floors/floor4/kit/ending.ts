@@ -10,6 +10,9 @@
    tier, or when the film fails, or a press or key skips it, the still is what shows. Felix is Clara's son (Floor 3's singer); his father is from 巩县. He waited for this
    train one winter night in 1936 and was still waiting 60 years later.
    The card then sits low on the left as a caption, one line at a time (the last two stay), so the pictures read.
+   Without the pictures the card holds every line, centred; in a short 3D window (the lab screens: about 500 × 250 px
+   at 1280 × 720) where they cannot all fit, it first sets them a little smaller (down to SHRINK), then rolls: a line
+   shows only once it comes, and the oldest go (never the last) so the card always fits inside the window.
    skipControl() is the finale's way out for the teacher: a small 跳过 Skip button in the corner of the 3D window, the
    Esc key, or a click anywhere on the 3D window jumps to the ending card. */
 import type { Bilingual } from '../../../engine/contract.ts';
@@ -80,11 +83,14 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .f4-ending .pic.on { animation: none; } }
 .f4-ending .card { max-width: min(560px, 90%); max-height: calc(100% - 16px); overflow: auto; padding: 10px 16px;
   background: rgba(8, 9, 9, 0.92); color: #eceae2; border: 1px solid #4a4a44; box-shadow: 3px 3px 0 #000; }
-.f4-ending p { margin: 0 0 6px; font: 600 14px/1.3 system-ui, sans-serif; opacity: 0; transform: translateY(4px);
-  transition: opacity 0.9s, transform 0.9s; }
+.f4-ending p { margin: 0 0 calc(6px * var(--k, 1)); font: 600 calc(14px * var(--k, 1))/1.3 system-ui, sans-serif;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.9s, transform 0.9s; }
 .f4-ending p.on { opacity: 1; transform: none; }
-.f4-ending p span { display: block; font: 400 11px/1.3 var(--mono, monospace); color: #a9a69b; margin-top: 1px; }
-.f4-ending p.last { margin: 8px 0 0; font-size: 17px; letter-spacing: 1px; }
+.f4-ending p span { display: block; font: 400 calc(11px * var(--k, 1))/1.3 var(--mono, monospace); color: #a9a69b;
+  margin-top: 1px; }
+.f4-ending p.last { margin: 8px 0 0; font-size: calc(17px * var(--k, 1)); letter-spacing: 1px; }
+.f4-ending.roll p:not(.on), .f4-ending p.gone { display: none; }
+.f4-ending.roll p.on { animation: f4-in 0.9s both; }
 .f4-skip { position: absolute; right: 8px; bottom: 8px; z-index: 6; padding: 3px 9px; cursor: pointer;
   font: 600 12px/1.3 system-ui, sans-serif; color: #eceae2; background: rgba(8, 9, 9, 0.78);
   border: 1px solid #4a4a44; box-shadow: 2px 2px 0 #000; opacity: 0.8; }
@@ -92,9 +98,9 @@ const CSS = `
 .f4-skip span { font: 400 11px/1.3 var(--mono, monospace); color: #a9a69b; margin-left: 6px; }
 @media (min-height: 801px) {
   .f4-ending .card { padding: 16px 22px; }
-  .f4-ending p { margin-bottom: 10px; font-size: 16px; }
-  .f4-ending p span { font-size: 12px; }
-  .f4-ending p.last { font-size: 20px; }
+  .f4-ending p { margin-bottom: calc(10px * var(--k, 1)); font-size: calc(16px * var(--k, 1)); }
+  .f4-ending p span { font-size: calc(12px * var(--k, 1)); }
+  .f4-ending p.last { font-size: calc(20px * var(--k, 1)); }
 }
 `;
 
@@ -102,6 +108,36 @@ export interface Ending {
     el: HTMLElement;
     remove(): void;
 }
+
+/* the least scale of the card's text before it rolls instead (the English stays at least 10 px, the Chinese 12.8) */
+const SHRINK = 0.92;
+
+/* the card without pictures fits its window: a little smaller first, then rolling (the oldest lines go) */
+export function fitCard(el: HTMLElement): void {
+    const card = el.querySelector<HTMLElement>('.card');
+    if (!card || el.classList.contains('pics')) return;
+    const over = () => card.scrollHeight > card.clientHeight + 1;
+    const ps = [...card.querySelectorAll('p')];
+    el.classList.remove('roll');
+    for (const p of ps) p.classList.remove('gone');
+    let k = 1;
+    card.style.setProperty('--k', '1');
+    while (over() && k > SHRINK + 1e-6) {
+        k = Math.max(SHRINK, k - 0.04);
+        card.style.setProperty('--k', String(k));
+    }
+    if (!over()) return;
+    el.classList.add('roll');
+    const shown = ps.filter((p) => p.classList.contains('on'));
+    for (const p of shown.slice(0, -1)) {
+        if (!over()) break;
+        p.classList.add('gone');
+    }
+}
+
+/* QA (window.__F4_ENDING__): noPictures (true: the card as when the pictures failed to load, for the screenshots) */
+const qa = { noPictures: false };
+if (typeof window !== 'undefined') (window as unknown as { __F4_ENDING__: typeof qa }).__F4_ENDING__ = qa;
 
 /* the pictures behind the card: [url of the still, seconds after the start it fades in, the film it plays, if any] */
 export type EndingPicture = [string, number, FilmName?];
@@ -111,11 +147,12 @@ export function showEnding(
     lines: Bilingual[],
     {
         gap = 1.4,
-        pictures = [],
+        pictures: given = [],
         at,
         low,
     }: { gap?: number; pictures?: EndingPicture[]; at?: number[]; low?: () => boolean } = {},
 ): Ending | null {
+    const pictures = qa.noPictures ? [] : given;
     const scene = document.getElementById('scene');
     if (!scene) return null;
     ensureCss();
@@ -161,6 +198,7 @@ export function showEnding(
         timers.push(
             setTimeout(() => {
                 p.classList.add('on');
+                fitCard(el);
                 /* over the pictures: a caption, the line before it goes (the last line keeps the one before it) */
                 if (pictures.length)
                     ps.forEach((q, j) => {
@@ -169,7 +207,14 @@ export function showEnding(
             }, t),
         );
     });
+    /* without pictures: the card fits its window, now and when the window changes size */
+    const refit = () => fitCard(el);
+    if (!pictures.length) {
+        refit();
+        window.addEventListener('resize', refit);
+    }
     const remove = () => {
+        window.removeEventListener('resize', refit);
         for (const t of timers) clearTimeout(t);
         for (const r of reels) r.stop('stopped', 0);
         el.remove();
