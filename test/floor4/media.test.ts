@@ -55,7 +55,9 @@ describe('Floor 4 media', () => {
             Object.keys(LEVEL).filter((n) => !files.includes(n)),
             'levels for no file',
         ).toEqual([]);
-        expect(files.length).toBe(24);
+        /* 6 + 12 station names, 5 announcements, 10 effects (with the far horn), 2 ambience loops, 2 music, Felix's
+           3, the 4 films' beds */
+        expect(files.length).toBe(44);
     });
 
     it('every station room 1 can show has its voice, on every PC', () => {

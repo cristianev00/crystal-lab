@@ -8,7 +8,7 @@ import { FLOORS } from './support/floors';
    - only dist-floor4 carries them (each MP3 is inlined as base64: its exact text is searched for), Floors 1-3 do not;
    - in the game (not #calm), after the first click they decode with no error and no name asks for a missing file;
      solving room 1 plays the board's clatter and the voice of its station; the finale plays its train, bell,
-     announcements, gate, doors, steps and music; Esc stops every finale sound at once.
+     announcements, gate, doors, Felix's thanks, steps and music; Esc stops every finale sound at once.
    The samples each test saw are attached to the report (and printed) as a record of what played when. */
 
 const MEDIA = path.resolve(import.meta.dirname, '../../src/floors/floor4/media');
@@ -78,6 +78,7 @@ test('the samples decode after the first click; room 1 and the finale play their
         'music-finale',
         'announcer-boarding',
         'sfx-train-doors',
+        'felix-thanks',
         'announcer-departing',
         'sfx-footsteps',
         'sfx-train-leave',
