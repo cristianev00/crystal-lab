@@ -1,20 +1,25 @@
-/* felix.ts  -  Felix, until he has a real model: a dark, slightly see-through figure of a thin schoolboy in a long
-   school coat and cap, standing still at the edge of the light. No face, no detail: a shape you are not sure you saw.
-   He is made of a few lathed and rounded pieces drawn twice: first only into the depth buffer, then in colour with
-   that depth, so where the pieces overlap the figure does not get darker (one even silhouette).
+/* felix.ts  -  Felix, the boy who never got home: what he does in every room. He comes now and then for a few seconds
+   and fades; if you turn to look straight at him, he is gone. Never during a close-up. With { visits: false } he only
+   comes when asked (show()): the rooms' fright director (kit/dread.ts, kit/apparition.ts) decides, so he never comes
+   with the 惊吓 switch off.
 
-   felix(marker) gives { group, frame, show, hide, shown }: frame(dt) drives his visits. He comes now and then for a
-   few seconds and fades; if you turn to look straight at him, he is gone. Never during a close-up. With
-   { visits: false } he only comes when asked (show()): the rooms' fright director (kit/dread.ts, kit/apparition.ts)
-   decides, so he never comes with the 惊吓 switch off.
-   For the bonus room's finale he can also move: turnTo() turns him on the spot with small steps, walkTo() walks him
-   (legs swing from the hip, arms against them, the body bobs once a step; the step rate follows the speed, a step
-   being about 0.45 m), and holdTicket() raises his right hand with the ticket (felix(marker, { ticket }) prints it). */
+   His body is the rigged model (kit/felixModel.ts: art/felix.glb, moved in code, since it has no clips): he breathes
+   and sways a little, his head drifts and, while he is shown, slowly turns after the student's eye (eye()); a
+   scare's cut (pop()) leaves him dead still, head dropped and tilted, his eyes locked on you. On the low tier (weak
+   PCs), or when the model did not load, he is the old code-made figure: a dark, slightly see-through schoolboy in a
+   long coat and cap, made of a few lathed pieces. Both read the same pose, so everything below works with either.
+
+   felix(marker) gives { group, frame, show, hide, shown }: frame(dt) drives his visits. For the bonus room's finale he
+   can also move: turnTo() turns him on the spot with small steps, walkTo() walks him (legs from the hip, arms against
+   them, the body bobs once a step; the step rate follows the speed, a step being about 0.45 m), and holdTicket() raises
+   his left hand with the ticket (felix(marker, { ticket }) prints it on the pink card of art/ticket-zhengzhou). */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Marker } from '../../../engine/assets/markers.ts';
 import type { Trip } from '../data.ts';
+import { picture } from './art.ts';
+import { modelBody, type PoseState } from './felixModel.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -27,7 +32,7 @@ export interface Felix {
     hide(fast?: boolean): void;
     /* there at once at `v` (0 … 1), and he stays even when looked at, until pop(0) or hide(): the scares' cuts */
     pop(v: number): void;
-    /* 0: the dark shape he always is … 1: pale, for where the dark is too deep for a shadow to show */
+    /* 0: as he always is … 1: washed pale, for where the dark is too deep for him to show */
     pale(k: number): void;
     /* drive his visits: `away` is false while the student looks his way, `quiet` while he must not come */
     frame(dt: number, look: { away: boolean; quiet: boolean }): void;
@@ -35,7 +40,7 @@ export interface Felix {
     turnTo(yaw: number, seconds?: number): Promise<void>;
     /* walk to (x, z) on the floor at `speed` m/s, facing the way he goes */
     walkTo(x: number, z: number, speed?: number): Promise<void>;
-    /* raise (or lower) his right hand with the ticket in it */
+    /* raise (or lower) his left hand with the ticket in it */
     holdTicket(up: boolean, seconds?: number): Promise<void>;
     /* the end of any move: stop where he is, arms and legs at rest */
     still(): void;
@@ -120,41 +125,54 @@ function bodyParts(height: number): { body: Piece; legs: [Piece, Piece]; arms: [
     return { body, legs: [leg(-1), leg(1)], arms: [arm(-1), arm(1)] };
 }
 
-/* the ticket he holds: pale card, a red band, where he is going (郑州 → 巩义南, the pinyin under it); bright enough
-   to catch the light */
-function ticketMesh(trip: Trip | null): Three {
+/* the ticket he holds: the old pink hard-card ticket (art/ticket-zhengzhou, cut out of its background) with where he
+   is going printed on it (郑州 → 巩义南, the pinyin under it); without the picture, a pale card with a red band. Bright
+   enough to catch the light. Also used for the close-up tickets of the rooms (printedTicket). */
+export function printTicket(trip: Trip | null, w = 512): HTMLCanvasElement {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 128;
+    c.width = w;
+    c.height = w / 2;
     const g = c.getContext('2d') as CanvasRenderingContext2D;
-    g.fillStyle = '#f3ecd6';
-    g.fillRect(0, 0, 256, 128);
-    g.fillStyle = '#b0372c';
-    g.fillRect(0, 0, 256, 26);
-    g.fillStyle = '#f3ecd6';
+    const card = picture('ticket-zhengzhou');
+    const s = w / 256;
+    g.scale(s, s);
+    if (card) g.drawImage(card, 0, 0, 256, 128);
+    else {
+        g.fillStyle = '#f3ecd6';
+        g.fillRect(0, 0, 256, 128);
+        g.fillStyle = '#b0372c';
+        g.fillRect(0, 0, 256, 26);
+    }
     const CJK = '"PingFang SC","Microsoft YaHei",sans-serif';
-    g.font = `700 18px ${CJK}`;
+    const ink = card ? '#3a2228' : '#26221c';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('末班车  LAST TRAIN', 128, 14, 240);
-    g.fillStyle = '#26221c';
+    g.fillStyle = card ? '#8c2a2c' : '#f3ecd6';
+    g.font = `700 ${card ? 15 : 18}px ${CJK}`;
+    g.fillText('末班车  LAST TRAIN', 124, card ? 19 : 14, 200);
+    g.fillStyle = ink;
     if (trip) {
-        g.font = `700 34px ${CJK}`;
-        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 128, 56, 236);
-        g.font = '700 20px ui-monospace,Menlo,Consolas,monospace';
-        g.fillText(trip.to.pinyin, 128, 88, 236);
+        g.font = `700 32px ${CJK}`;
+        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 124, 54, 210);
+        g.font = '700 18px ui-monospace,Menlo,Consolas,monospace';
+        g.fillText(trip.to.pinyin, 124, 84, 210);
     }
-    g.font = '400 14px ui-monospace,Menlo,Consolas,monospace';
-    g.fillText('23:59 → 00:00', 128, 112, 236);
-    const t = new THREE.CanvasTexture(c);
+    g.font = '400 13px ui-monospace,Menlo,Consolas,monospace';
+    g.fillText('23:59 → 00:00', 124, 106, 200);
+    return c;
+}
+
+function ticketMesh(trip: Trip | null): Three {
+    const t = new THREE.CanvasTexture(printTicket(trip));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.3, 0.15),
+        new THREE.PlaneGeometry(0.22, 0.11),
         new THREE.MeshBasicMaterial({
             map: t,
-            color: new THREE.Color(1.25, 1.22, 1.15),
+            color: new THREE.Color(1.15, 1.12, 1.08),
             transparent: true,
+            alphaTest: 0.2,
             opacity: 0,
             side: THREE.DoubleSide,
         }),
@@ -186,17 +204,21 @@ function floorShadow(): Three {
     return plane;
 }
 
-export function felix(
-    marker: Marker | null,
-    {
-        opacity = 0.84,
-        ticket: trip = null,
-        visits = true,
-    }: { opacity?: number; ticket?: Trip | null; visits?: boolean } = {},
-): Felix {
-    const group = new THREE.Group();
-    group.name = 'felix';
-    const height = Number(marker?.props.height) || 1.45;
+/* The old code-made figure, kept for the low tier (weak lab PCs) and for a model that did not load: the pieces on
+   their pivots, drawn depth first and then in one even dark colour. It reads the same pose as the model. */
+interface Body {
+    root: Three;
+    opacity(v: number): void;
+    pale(k: number): void;
+    pose(p: PoseState, dt: number, t: number): void;
+    /* the ticket: where it goes and how it turns (the body places it each pose) */
+    holdTicket(ticket: Three): void;
+    reroll(): void;
+}
+
+const RAISE = -1.45; /* the silhouette's arm swing forward when he holds the ticket up */
+
+function silhouette(height: number): Body {
     const depth = new THREE.MeshBasicMaterial({ colorWrite: false });
     const tint = new THREE.MeshBasicMaterial({
         color: '#050607',
@@ -207,7 +229,7 @@ export function felix(
     });
     /* the rig: the whole figure bobs; the legs and arms swing from their pivots */
     const rig = new THREE.Group();
-    group.add(rig);
+    rig.name = 'felix-silhouette';
     const pivot = (piece: Piece, parent: Three) => {
         const g = new THREE.Group();
         g.position.set(...piece.at);
@@ -223,15 +245,110 @@ export function felix(
     pivot(parts.body, rig);
     const legs = parts.legs.map((l) => pivot(l, rig));
     const arms = parts.arms.map((a) => pivot(a, rig));
-    /* the ticket, in his left hand (arms[1]: his left is +x), so it shows on the near side as he walks left along
-       the platform; hidden until he holds it up. Printed on both sides. */
-    const ticket = ticketMesh(trip);
     const k = height / 1.45;
-    const RAISE = -1.45; /* the arm's swing forward when he holds the ticket up */
-    ticket.position.set(0, -0.66 * k, 0.04 * k);
-    ticket.rotation.x = -RAISE; /* square to the way he faces while the arm is raised */
+    const PALE = new THREE.Color('#5d676d');
+    let ticket: Three = null;
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    return {
+        root: rig,
+        opacity(v) {
+            tint.opacity = v;
+        },
+        pale(kk) {
+            tint.color.set('#050607').lerp(PALE, Math.max(0, Math.min(1, kk)));
+        },
+        reroll() {},
+        holdTicket(t) {
+            /* in his left hand (arms[1]: his left is +x), so it shows on the near side as he walks left along the
+               platform */
+            ticket = t;
+            (arms[1] as Three).add(t);
+        },
+        pose(p) {
+            const s = Math.sin(p.phase);
+            const a = p.amp;
+            (legs[0] as Three).rotation.x = s * 0.42 * a;
+            (legs[1] as Three).rotation.x = -s * 0.42 * a;
+            /* the arms swing against the legs; the left one stays out while it holds the ticket */
+            (arms[0] as Three).rotation.x = -s * 0.28 * a;
+            const held = Math.max(p.raise, p.carry);
+            const up = p.raise * (1 - p.carry);
+            const left = arms[1] as Three;
+            left.rotation.x = lerp(s * 0.28 * a, RAISE * up - 0.3 * p.carry, held);
+            left.rotation.z = -0.4 * up - 0.15 * p.carry;
+            rig.position.y = (Math.abs(Math.cos(p.phase)) - 0.6) * 0.035 * a;
+            rig.rotation.x = 0.05 * a; /* a small lean into the walk */
+            if (ticket) {
+                /* raised: square to the way he faces; carried: upright, turned out to his left */
+                ticket.position.set(lerp(0, 0.07 * k, p.carry), -0.66 * k, lerp(0.04 * k, 0.1 * k, p.carry));
+                ticket.rotation.set(lerp(-RAISE, 0.3, p.carry), (Math.PI / 2) * p.carry, 0);
+            }
+        },
+    };
+}
+
+/* the rigged model (kit/felixModel.ts), with the ticket following his left hand */
+function modelled(height: number): Body | null {
+    const m = modelBody(height);
+    if (!m) return null;
+    let ticket: Three = null;
+    const at = new THREE.Vector3();
+    const wrap = new THREE.Group();
+    wrap.name = 'felix-body';
+    wrap.add(m.root);
+    return {
+        root: wrap,
+        opacity: (v) => m.opacity(v),
+        pale: (k) => m.pale(k),
+        reroll: () => m.reroll(),
+        holdTicket(t) {
+            ticket = t;
+            wrap.add(t);
+        },
+        pose(p, dt, t) {
+            m.pose(p, dt, t);
+            if (!ticket?.visible) return;
+            m.hand(at);
+            /* raised: held up between finger and thumb, facing ahead and tipped back a little; carried: upright at his
+               side, turned out to his left */
+            const c = p.carry;
+            ticket.position.set(at.x + 0.02 - 0.04 * c, at.y + 0.055 - 0.06 * c, at.z + 0.05 - 0.01 * c);
+            ticket.rotation.set(-0.12 * (1 - c), (Math.PI / 2) * c, 0.08 * (1 - c));
+        },
+    };
+}
+
+export function felix(
+    marker: Marker | null,
+    {
+        opacity = 0.84,
+        ticket: trip = null,
+        visits = true,
+        low = false,
+        eye = null,
+    }: {
+        opacity?: number;
+        ticket?: Trip | null;
+        visits?: boolean;
+        /* the low tier (weak PCs): the old code-made figure instead of the rigged model */
+        low?: boolean;
+        /* where the student's eye is (the camera), for his gaze */
+        eye?: (() => { x: number; y: number; z: number } | null) | null;
+    } = {},
+): Felix {
+    const group = new THREE.Group();
+    group.name = 'felix';
+    const fromMarker = Number(marker?.props.height);
+    const real = low ? null : modelled(fromMarker || 1.4);
+    const body: Body = real ?? silhouette(fromMarker || 1.45);
+    /* the model is drawn as it was painted, a little see-through; the silhouette as the dark shape it always was */
+    const peak = real ? Math.min(1, opacity + 0.12) : opacity;
+    group.add(body.root);
+    group.userData.felixModel = !!real;
+    /* the ticket, hidden until he holds it; printed on both sides */
+    const ticket = ticketMesh(trip);
     ticket.visible = false;
-    (arms[1] as Three).add(ticket);
+    body.holdTicket(ticket);
     const shadow = floorShadow();
     group.add(shadow);
     if (marker) {
@@ -240,10 +357,9 @@ export function felix(
         if (look) group.rotation.y = Math.atan2(look[0] - marker.position.x, look[2] - marker.position.z);
         else group.quaternion.set(marker.quaternion.x, marker.quaternion.y, marker.quaternion.z, marker.quaternion.w);
     }
-    const PALE = new THREE.Color('#5d676d');
     let vis = 0;
     const apply = () => {
-        tint.opacity = vis * opacity;
+        body.opacity(vis * peak);
         shadow.material.opacity = vis * 0.55;
         group.visible = vis > 0.002;
     };
@@ -264,48 +380,62 @@ export function felix(
     let next = 16 + Math.random() * 10; /* the first visit: some seconds after you come in */
     let holdUntil = -1;
     let t = 0;
-    let sway = Math.random() * 10;
+
+    /* the pose both bodies read; the body moves to it once a render while he is shown */
+    const pose: PoseState = { phase: 0, amp: 0, raise: 0, carry: 0, stare: 0, gaze: null, gazeRate: 0.5 };
+    /* his gaze: 'follow' (his head slowly turns after the student's eye), 'lock' (on the eye at once: the scares),
+       or ahead */
+    let gazeMode: 'follow' | 'lock' | 'ahead' = 'follow';
+    const eyeAt = { x: 0, y: 0, z: 0 };
+    const tick = { last: -1, clock: Math.random() * 20 };
+    const updateWorld = group.updateMatrixWorld.bind(group);
+    group.updateMatrixWorld = (force?: boolean) => {
+        if (group.visible) {
+            const now = performance.now() / 1000;
+            const dt = tick.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - tick.last));
+            tick.last = now;
+            tick.clock += dt;
+            const e = gazeMode !== 'ahead' && pose.amp < 0.3 ? eye?.() : null;
+            if (e) {
+                eyeAt.x = e.x;
+                eyeAt.y = e.y;
+                eyeAt.z = e.z;
+                pose.gaze = eyeAt;
+                pose.gazeRate = gazeMode === 'lock' ? 40 : 0.45;
+            } else {
+                pose.gaze = null;
+                pose.gazeRate = pose.amp > 0.3 ? 3 : 0.8;
+            }
+            /* he stands very still; only a slow breath of a lean */
+            group.rotation.z = Math.sin(tick.clock * 0.4) * 0.006 * (1 - pose.stare);
+            body.pose(pose, dt, tick.clock);
+        } else tick.last = -1;
+        updateWorld(force);
+    };
 
     /* the walk: a phase that turns once a step pair, driven by distance walked (so the feet never slide) */
     const STEP = 0.45;
     const gait = {
-        speed: 1,
-        phase: 0,
-        amp: 0,
         last: null as null | { x: number; z: number },
-        pose() {
-            const s = Math.sin(gait.phase);
-            const a = gait.amp;
-            (legs[0] as Three).rotation.x = s * 0.42 * a;
-            (legs[1] as Three).rotation.x = -s * 0.42 * a;
-            /* the arms swing against the legs; the right one stays up while it holds the ticket */
-            /* the arms swing against the legs; the left one stays out while it holds the ticket */
-            (arms[0] as Three).rotation.x = -s * 0.28 * a;
-            if (!ticket.visible) (arms[1] as Three).rotation.x = s * 0.28 * a;
-            rig.position.y = (Math.abs(Math.cos(gait.phase)) - 0.6) * 0.035 * a;
-            rig.rotation.x = 0.05 * a; /* a small lean into the walk */
-        },
         step() {
             const p = group.position;
             if (gait.last) {
                 const moved = Math.hypot(p.x - gait.last.x, p.z - gait.last.z);
-                gait.phase += (moved / STEP) * Math.PI;
+                pose.phase += (moved / STEP) * Math.PI;
             }
             gait.last = { x: p.x, z: p.z };
-            gait.amp = Math.min(1, gait.amp + 0.12);
-            gait.pose();
+            pose.amp = Math.min(1, pose.amp + 0.12);
         },
         /* a turn on the spot: a couple of small steps */
         to(amp: number, seconds: number) {
-            const st = { p: gait.phase };
+            const st = { p: pose.phase };
             gsap.to(st, {
-                p: gait.phase + Math.PI * 2 * Math.max(0.5, seconds / 0.6),
+                p: pose.phase + Math.PI * 2 * Math.max(0.5, seconds / 0.6),
                 duration: seconds,
                 ease: 'none',
                 onUpdate: () => {
-                    gait.phase = st.p;
-                    gait.amp = amp;
-                    gait.pose();
+                    pose.phase = st.p;
+                    pose.amp = amp;
                 },
                 onComplete: () => gait.settle(),
             });
@@ -313,20 +443,18 @@ export function felix(
         /* back to standing: legs together, arms down */
         settle(seconds = 0.3) {
             gait.last = null;
-            const st = { a: gait.amp };
-            gsap.to(st, {
-                a: 0,
-                duration: seconds,
-                onUpdate: () => {
-                    gait.amp = st.a;
-                    gait.pose();
-                },
-            });
             if (seconds === 0) {
-                gait.amp = 0;
-                gait.pose();
+                gsap.killTweensOf(pose, 'amp');
+                pose.amp = 0;
+                return;
             }
+            gsap.to(pose, { amp: 0, duration: seconds, overwrite: 'auto' });
         },
+    };
+    /* the scares' stillness (pop) or alive (show) */
+    const still = (v: number) => {
+        gsap.killTweensOf(pose, 'stare');
+        pose.stare = v;
     };
 
     const self: Felix = {
@@ -336,6 +464,8 @@ export function felix(
         },
         async show(hold = 5) {
             holdUntil = t + 1.6 + hold;
+            still(0);
+            gazeMode = 'follow';
             await to(1, 1.6);
         },
         hide(fast = false) {
@@ -346,12 +476,18 @@ export function felix(
         pop(v) {
             holdUntil = -1;
             gsap.killTweensOf(state);
+            /* a scare's cut: dead still, his head on the eye; a new tilt for each cut */
+            if (v > 0 && vis === 0) body.reroll();
+            if (v > 0) {
+                still(1);
+                gazeMode = 'lock';
+            }
             state.v = v;
             vis = v;
             apply();
         },
-        pale(k) {
-            tint.color.set('#050607').lerp(PALE, Math.max(0, Math.min(1, k)));
+        pale(kk) {
+            body.pale(kk);
         },
         turnTo(yaw, seconds = 0.6) {
             /* the short way round, with two small steps */
@@ -372,16 +508,12 @@ export function felix(
             const yaw = Math.atan2(dx, dz);
             let d = yaw - group.rotation.y;
             d = Math.atan2(Math.sin(d), Math.cos(d));
+            gazeMode = 'ahead';
             if (Math.abs(d) > 0.3) await self.turnTo(yaw, Math.min(0.7, 0.25 + Math.abs(d) * 0.2));
-            gait.speed = speed;
             const seconds = dist / speed;
             /* carrying the ticket: the arm down by his side, the card upright and turned out to his left, so it shows
                beside him as he walks away along the platform */
-            if (ticket.visible) {
-                gsap.to((arms[1] as Three).rotation, { x: -0.3, z: -0.15, duration: 0.4, ease: 'sine.inOut' });
-                gsap.to(ticket.rotation, { x: 0.3, y: Math.PI / 2, duration: 0.4 });
-                gsap.to(ticket.position, { x: 0.07 * k, z: 0.1 * k, duration: 0.4 });
-            }
+            if (ticket.visible) gsap.to(pose, { carry: 1, duration: 0.4, ease: 'sine.inOut' });
             gsap.killTweensOf(group.position);
             await new Promise<void>((done) => {
                 gsap.to(group.position, {
@@ -396,23 +528,24 @@ export function felix(
             gait.settle();
         },
         async holdTicket(up, seconds = 0.6) {
-            const arm = arms[1] as Three;
-            gsap.killTweensOf(arm.rotation);
+            gsap.killTweensOf(pose, 'raise,carry');
             gsap.killTweensOf(ticket.material);
             if (up) {
                 ticket.visible = true;
-                ticket.rotation.set(-RAISE, 0, 0);
-                ticket.position.set(0, -0.66 * k, 0.04 * k);
+                pose.carry = 0;
             }
             await Promise.all([
-                gsap.to(arm.rotation, { x: up ? RAISE : 0, z: up ? -0.4 : 0, duration: seconds, ease: 'sine.inOut' }),
+                gsap.to(pose, { raise: up ? 1 : 0, duration: seconds, ease: 'sine.inOut' }),
                 gsap.to(ticket.material, {
                     opacity: up ? 1 : 0,
                     duration: seconds * 0.7,
                     delay: up ? 0 : seconds * 0.3,
                 }),
             ]);
-            if (!up) ticket.visible = false;
+            if (!up) {
+                ticket.visible = false;
+                pose.carry = 0;
+            }
         },
         still() {
             gsap.killTweensOf(group.position);
@@ -421,9 +554,6 @@ export function felix(
         },
         frame(dt, look) {
             t += dt;
-            sway += dt;
-            /* he stands very still; only a slow breath of a lean */
-            group.rotation.z = Math.sin(sway * 0.4) * 0.006;
             if (holdUntil > 0 && !look.away) {
                 self.hide(true); /* you looked at him: gone */
                 next = t + 30 + Math.random() * 25;

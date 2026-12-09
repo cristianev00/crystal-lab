@@ -220,7 +220,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     door?.set(0);
 
     const marker = typeof o.felix === 'string' ? (room.markers.get('character', o.felix) ?? null) : null;
-    const boy = felix(marker, { visits: false });
+    const boy = felix(marker, { visits: false, low: !!stage.lowQuality, eye: () => stage.camera?.position ?? null });
     if (typeof o.felix !== 'string') {
         boy.group.position.set(o.felix[0], 0, o.felix[1]);
         boy.group.rotation.y = o.felix[2];

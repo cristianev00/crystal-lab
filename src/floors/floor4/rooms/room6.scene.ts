@@ -309,7 +309,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     const last = train({ side: 1, trip: HOME });
     room.group.add(last.group);
     room.group.add(tunnelMouth({ x: PLATFORM.leftEnd + 0.06, z: p1.z - 0.1, width: 3.7, top: 3.6, facing: 1 }));
-    const boy = felix(fm, { ticket: HOME });
+    const boy = felix(fm, { ticket: HOME, low: !!stage.lowQuality, eye: () => stage.camera?.position ?? null });
     room.group.add(boy.group);
     const boyAt = { x: boy.group.position.x, z: boy.group.position.z, yaw: boy.group.rotation.y };
     let ending: Ending | null = null;
