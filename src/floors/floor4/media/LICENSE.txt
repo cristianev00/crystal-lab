@@ -7,7 +7,8 @@ artifacts/media-requests-floor4.md. Owned by the project owner; used only in thi
 
   announcer-*.mp3   station announcer, Mandarin (text to speech)
   station-*.mp3     the 18 station names room 1 says (kit/stations.ts RECORDED), Mandarin (text to speech; the 12
-                    Henan names of wave 16 with the premade voice "Matilda", eleven_v3)
+                    Henan names of wave 16, remade in wave 21 with the premade voice "Matilda", eleven_v3, from the sentence
+                    "下一站，<characters>。" cut at the name: a bare name was misread)
   felix-*.mp3       Felix: his thanks, a hum, a sigh (text to speech, eleven_v3, the premade voice "Jessica": the free
                     plan offers no voice design and no child voice)
   sfx-*.mp3         sound effects
