@@ -1,5 +1,5 @@
-/* hollow.ts  -  Felix's hollow face (art/felix-hollow.glb: a head-and-shoulders bust, black eyes, wet hair, 74k
-   triangles, 2048 px textures with a normal map) for the one hit of the room 5 jump scare: a third of a second right
+/* hollow.ts  -  Felix's hollow face (art/felix-hollow.glb: a head-and-shoulders bust, black eyes, wet hair, his
+   scarf; the head 0.22 m tall, the bust 0.35 m; 58k triangles, 2048 px textures with a normal map) for the one hit of the room 5 jump scare: a third of a second right
    in front of the camera. Lit like Felix (kit/felixModel.ts ghostMaterial) but solid, with less of the colour taken
    out, a hard light from the tubes above and a cold rim; the shoulders fade into the dark.
 
@@ -33,8 +33,8 @@ export function hollowFace(): Hollow | null {
     bust.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(bust);
     const size = box.getSize(new THREE.Vector3());
-    /* centred on its eyes' height (about 72 % up the bust), facing +z */
-    const eyes = box.min.y + size.y * 0.72;
+    /* centred on its eyes' height (about 65 % up the bust: the scarf and shoulders are the lower third), facing +z */
+    const eyes = box.min.y + size.y * 0.65;
     bust.position.set(-(box.min.x + box.max.x) / 2, -eyes, -(box.min.z + box.max.z) / 2);
     const mats = new Map<Three, Three>();
     bust.traverse((o: Three) => {

@@ -2,8 +2,11 @@
    things, all from Floor 4's code (the engine is untouched, so floors 1-3 build byte for byte as before):
 
    1. The arrival. When a room comes on stage, its first frame decides how it opens:
-        title   the first room of the page is the hall: the opening push from the vestibule under the title card
-                郑州站 · 末班车, the years 1936 → 1996 quietly under it (OPENING in kit/arrivals.ts)
+        title   the first room of the page is the hall: first the opening film (art/opening-station, kit/reel.ts),
+                full frame over the dark room; as it ends the room fades up out of it into the opening push from the
+                vestibule under the title card 郑州站 · 末班车, the years 1936 → 1996 quietly under it (OPENING in
+                kit/arrivals.ts). On the low tier, or when the film fails to load or play, the push alone, as before.
+                Skipping the film (the same press or key as below) skips the push too: the rest view at once
         travel  the room before ended with its door shot (the camera walked through that door into the dark): the
                 film cuts on that darkness and this room opens with its own establishing move (ARRIVALS), the door
                 latching behind you, footsteps, the room's sound rising out of the hush
@@ -45,6 +48,7 @@ import {
 import { typedAgo } from './dread.ts';
 import type { Fx } from './fx.ts';
 import type { StationLights } from './lights.ts';
+import { playReel, type Reel } from './reel.ts';
 import * as samples from './samples.ts';
 import { codeRunning } from './scares.ts';
 
@@ -275,6 +279,9 @@ export function film(o: FilmOptions): Film {
     let titled: ReturnType<typeof titleCard> = null;
     let entry: LogEntry | null = null;
     let left = false;
+    /* the opening film, while it plays (the title arrival only) */
+    let reel: Reel | null = null;
+    let reelReason = '';
 
     /* the move */
     let cam: Three = null;
@@ -345,6 +352,40 @@ export function film(o: FilmOptions): Film {
 
     const begin = () => {
         started = true;
+        if (kind === 'title' && !stage.lowQuality) {
+            const r = playReel('opening-station', {
+                low: () => !!stage.lowQuality,
+                skippable: false,
+                fadeIn: 0.5,
+                fadeOut: 1.8,
+                rate: qa.speed,
+            });
+            if (r.playing) {
+                reel = r;
+                active = self;
+                /* the room waits in the dark under the film, its sound low */
+                stage.pendingRelease?.kill();
+                stage.home = null;
+                gsap.killTweensOf(stage, 'walking,sway');
+                stage.walking = 0;
+                stage.sway = 0;
+                void o.fx.dark(1, 0);
+                samples.hush(0.15, 0.05);
+                void r.ended.then((how) => {
+                    reel = null;
+                    if (left) return;
+                    /* played through: the room fades up as the film fades out; failed: as if it never was;
+                       skipped (a press, a key, a run): the rest view at once */
+                    arrive();
+                    if (how !== 'done' && how !== 'failed' && how !== 'none') end('skipped', reelReason || how);
+                });
+                return;
+            }
+        }
+        arrive();
+    };
+
+    const arrive = () => {
         if (kind === 'none') {
             life();
             return;
@@ -453,12 +494,16 @@ export function film(o: FilmOptions): Film {
     const self: Film = {
         kind,
         get playing() {
-            return moving || !!titled;
+            return moving || !!titled || !!reel;
         },
         frame(dt) {
             if (left) return;
             if (!started) begin();
             const running = codeRunning();
+            if (reel) {
+                if (running) self.skip('run');
+                return;
+            }
             if (moving) {
                 /* a run that got past the listeners (it never waits on a move) */
                 if (running) end('skipped', 'run');
@@ -501,6 +546,11 @@ export function film(o: FilmOptions): Film {
             floor.exited = room;
         },
         skip(reason) {
+            if (reel) {
+                reelReason = reason;
+                reel.stop('skipped', 0.35);
+                return;
+            }
             if (!moving && !titled) return;
             if (!moving) {
                 titled?.remove(true);
@@ -512,6 +562,8 @@ export function film(o: FilmOptions): Film {
         },
         stop() {
             left = true;
+            reel?.stop('stopped', 0);
+            reel = null;
             if (entry && !entry.ended) entry.ended = 'left';
             moving = false;
             titled?.remove(true);

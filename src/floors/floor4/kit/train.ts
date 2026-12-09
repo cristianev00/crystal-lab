@@ -1,4 +1,13 @@
-/* train.ts  -  the last train of the finale: one old green passenger carriage (绿皮车) with a driving cab, made in code.
+/* train.ts  -  the last train of the finale: one old green passenger carriage (绿皮车).
+
+   The carriage is the generated YZ22 model (art/train-car.glb, kit/art.ts: 14.9 m long, 4.43 m from the rail to its
+   roof, 24k triangles, one 2048 px colour map) when it loaded: modelTrain() below. Its blank plate under the windows
+   carries the 水牌 (郑州 → 巩县); its front door gets a sliding leaf and a lit doorway; it is painted unlit like the
+   baked rooms, its colour lit in the shader by a soft light from above and the platform side (its own normals), grime
+   towards the bottom, and its curtained windows glowing warm (the pale, unsaturated texels in the window band). Draw
+   calls: the body, the leaf, the board, the two halos, the spill of window light: six, as before.
+
+   Without the model (it failed to load), the carriage made in code, as before:
    Unlit like the baked rooms, so its shape is painted into vertex colours: a soft light from above and from the
    platform side, the rounded roof getting darker over its curve, grime towards the bottom. Dark green body with a cream
    band and two yellow lines, a row of lit windows (seat backs and a valance inside), sliding doors at both ends with
@@ -19,6 +28,7 @@ import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Trip } from '../data.ts';
+import { model } from './art.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -57,28 +67,29 @@ function glowTexture(): Three {
 /* the destination board (水牌): white enamel, black characters, like the boards hung on the side of old carriages:
    郑州 → 巩县 large, the pinyin small under it (ZHENGZHOU — GONGXIAN; no year, a board names only the stations); with
    no trip, just 末班车 → 家 */
-function boardTexture(trip: Trip | null): Three {
+export function boardTexture(trip: Trip | null, h = 96): Three {
     const c = document.createElement('canvas');
     c.width = 512;
-    c.height = 96;
+    c.height = h;
     const g = c.getContext('2d') as CanvasRenderingContext2D;
+    const k = h / 96;
     g.fillStyle = '#e9e6dc';
-    g.fillRect(0, 0, 512, 96);
+    g.fillRect(0, 0, 512, h);
     g.strokeStyle = '#2a2a28';
     g.lineWidth = 5;
-    g.strokeRect(5, 5, 502, 86);
+    g.strokeRect(5, 5, 502, h - 10);
     g.fillStyle = '#1c1c1a';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const CJK = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
     if (!trip) {
-        g.font = `700 46px ${CJK}`;
-        g.fillText('末班车 → 家', 256, 50, 480);
+        g.font = `700 ${Math.round(46 * Math.min(k, 1.3))}px ${CJK}`;
+        g.fillText('末班车 → 家', 256, h * 0.52, 480);
     } else {
-        g.font = `700 44px ${CJK}`;
-        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 256, 39, 480);
-        g.font = '700 21px "DIN Condensed","Arial Narrow",Arial,sans-serif';
-        g.fillText(`${trip.from.pinyin}  —  ${trip.to.pinyin}`, 256, 75, 470);
+        g.font = `700 ${Math.round(44 * Math.min(k, 1.35))}px ${CJK}`;
+        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 256, h * 0.41, 480);
+        g.font = `700 ${Math.round(21 * Math.min(k, 1.3))}px "DIN Condensed","Arial Narrow",Arial,sans-serif`;
+        g.fillText(`${trip.from.pinyin}  —  ${trip.to.pinyin}`, 256, h * 0.78, 470);
     }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
@@ -164,6 +175,8 @@ export function train({
     /* where the destination board says it goes */
     trip?: Trip | null;
 } = {}): Train {
+    const carriage = model('train-car');
+    if (carriage) return modelTrain(carriage, side, trip);
     const group = new THREE.Group();
     group.name = 'last_train';
     const L = length;
@@ -357,7 +370,6 @@ export function train({
     const leaf = new THREE.Mesh(mergeGeometries(leafParts, false), bodyMat);
     leaf.position.set(doorX, 0.98, side * (hw + 0.035));
     group.add(leaf);
-    const leafAt = leaf.position.x;
 
     /* the destination board, hung on the side under the middle windows (where the old green carriages carry it), in
        the finale camera's view */
@@ -370,68 +382,39 @@ export function train({
     board.position.set(L * 0.5, 0.47, side * (hw + 0.02));
     group.add(board);
 
-    /* the halos: one sprite for the headlamp, one for the pair of tail lamps */
-    const glow = glowTexture();
-    const halo = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-            map: glow,
-            color: new THREE.Color(1, 0.95, 0.85),
-            transparent: true,
-            opacity: 0.95,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-        }),
-    );
-    halo.scale.set(2.6, 2.6, 1);
-    halo.position.set(-0.2, 2.62, 0);
-    group.add(halo);
-    const red = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-            map: glow,
-            color: new THREE.Color(1, 0.12, 0.08),
-            transparent: true,
-            opacity: 0.85,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-        }),
-    );
-    red.scale.set(3.2, 0.9, 1);
-    red.position.set(L + 0.2, 0.4, 0);
-    group.add(red);
-
-    /* the window light falling on the platform beside it */
-    const spill = new THREE.Mesh(
-        new THREE.PlaneGeometry(L, 1.1),
-        new THREE.MeshBasicMaterial({
-            map: spillTexture(windows, L),
-            transparent: true,
-            opacity: 0.85,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-        }),
-    );
-    spill.rotation.x = -Math.PI / 2;
-    if (side < 0) spill.rotation.z = Math.PI;
-    spill.position.set(L / 2, 0.012, side * (hw + 0.55));
-    group.add(spill);
+    const { halo, red } = halos(group, [-0.2, 2.62], [L + 0.2, 0.4]);
+    const spill = windowSpill(group, windows, L, side, hw);
 
     group.visible = false;
 
     /* the fade to dark as it goes: 1 = as built, 0 = black and its lamps out */
-    const fade = { k: 1 };
-    const applyFade = () => {
-        const k = fade.k;
+    const applyFade = (k: number) => {
         bodyMat.color.setScalar(k);
         boardMat.color.setRGB(0.85 * k, 0.85 * k, 0.82 * k);
         halo.material.opacity = 0.95 * k;
         red.material.opacity = 0.85 * Math.min(1, k * 1.6);
         spill.material.opacity = 0.85 * k;
     };
+    return motion({ group, leaf, doorX, doorW, halfWidth: hw, applyFade });
+}
 
+/* what both carriages do: come in and brake, slide the door, leave fading to dark, be gone */
+function motion(o: {
+    group: Three;
+    leaf: Three;
+    doorX: number;
+    doorW: number;
+    halfWidth: number;
+    applyFade(k: number): void;
+}): Train {
+    const { group, leaf, doorW } = o;
+    const leafAt = leaf.position.x;
+    const fade = { k: 1 };
+    const applyFade = () => o.applyFade(fade.k);
     const self: Train = {
         group,
-        doorX,
-        halfWidth: hw,
+        doorX: o.doorX,
+        halfWidth: o.halfWidth,
         async arrive(from, to, seconds = 6) {
             gsap.killTweensOf(fade);
             fade.k = 1;
@@ -468,6 +451,173 @@ export function train({
         },
     };
     return self;
+}
+
+/* the halos: one sprite for the headlamp, one for the pair of tail lamps */
+function halos(group: Three, front: [number, number], back: [number, number]): { halo: Three; red: Three } {
+    const glow = glowTexture();
+    const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+            map: glow,
+            color: new THREE.Color(1, 0.95, 0.85),
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+        }),
+    );
+    halo.scale.set(2.6, 2.6, 1);
+    halo.position.set(front[0], front[1], 0);
+    group.add(halo);
+    const red = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+            map: glow,
+            color: new THREE.Color(1, 0.12, 0.08),
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+        }),
+    );
+    red.scale.set(3.2, 0.9, 1);
+    red.position.set(back[0], back[1], 0);
+    group.add(red);
+    return { halo, red };
+}
+
+/* the window light falling on the platform beside it */
+function windowSpill(group: Three, windows: number[], L: number, side: number, hw: number): Three {
+    const spill = new THREE.Mesh(
+        new THREE.PlaneGeometry(L, 1.1),
+        new THREE.MeshBasicMaterial({
+            map: spillTexture(windows, L),
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+        }),
+    );
+    spill.rotation.x = -Math.PI / 2;
+    if (side < 0) spill.rotation.z = Math.PI;
+    spill.position.set(L / 2, 0.012, side * (hw + 0.55));
+    group.add(spill);
+    return spill;
+}
+
+/* ---------------------------------------------------------------- the carriage model (art/train-car.glb) */
+
+/* its own measures (scripts/assets: measured on the converted GLB, metres; y from the rail up, x from its front end):
+   the front door, the plate under the windows, the windows' centres and band, the side's face */
+const CAR = {
+    rail: -0.95,
+    door: { x: 0.92, w: 0.75, y0: 1.1, y1: 3.18 },
+    plate: { x: 7.57, y: 1.48, w: 1.42, h: 0.4, z: 1.505 },
+    side: 1.46,
+    windows: [2.13, 3.43, 4.73, 5.87, 6.92, 8.2, 9.85, 11.15, 12.58],
+    band: [1.97, 2.86] as const,
+};
+
+/* the carriage's paint: its colour, lit in the shader (unlit material: no scene lights), the curtained windows warm */
+function carriagePaint(src: Three): Three {
+    const m = new THREE.MeshBasicMaterial({ map: src.map ?? null, color: new THREE.Color(1, 1, 1) });
+    m.name = 'train-car';
+    m.onBeforeCompile = (shader: Three) => {
+        shader.vertexShader = `varying vec3 f4N;\nvarying float f4Y;\n${shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n f4N = normal;\n f4Y = position.y;',
+        )}`;
+        shader.fragmentShader = `varying vec3 f4N;\nvarying float f4Y;\n${shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            {
+                vec3 n = normalize( f4N );
+                float k = 0.42 + 0.58 * max( 0.0, dot( n, normalize( vec3( 0.25, 1.0, 0.75 ) ) ) );
+                k *= clamp( 0.62 + 0.13 * ( f4Y - 0.05 ), 0.5, 1.08 );
+                vec3 c = diffuseColor.rgb;
+                float hi = max( c.r, max( c.g, c.b ) );
+                float lo = min( c.r, min( c.g, c.b ) );
+                float sat = hi > 0.001 ? ( hi - lo ) / hi : 0.0;
+                float win = smoothstep( 0.32, 0.5, hi / max( diffuse.r, 0.001 ) ) * ( 1.0 - smoothstep( 0.12, 0.24, sat ) )
+                    * step( ${CAR.band[0].toFixed(2)}, f4Y ) * step( f4Y, ${CAR.band[1].toFixed(2)} ) * step( 0.2, n.z * n.z );
+                vec3 warm = vec3( 1.0, 0.6, 0.28 ) * ( 0.95 + 0.9 * hi / max( diffuse.r, 0.001 ) ) * diffuse.r;
+                diffuseColor.rgb = mix( c * k, warm, win );
+            }`,
+        )}`;
+    };
+    m.customProgramCacheKey = () => 'f4-train-car';
+    return m;
+}
+
+function modelTrain(src: Three, side: 1 | -1, trip: Trip | null): Train {
+    const group = new THREE.Group();
+    group.name = 'last_train';
+    let mesh: Three = null;
+    src.traverse((o: Three) => {
+        if (o.isMesh && !mesh) mesh = o;
+    });
+    const bodyMat = carriagePaint(mesh.material);
+    const body = new THREE.Mesh(mesh.geometry, bodyMat);
+    body.name = 'train_body';
+    mesh.updateWorldMatrix(true, false);
+    body.applyMatrix4(mesh.matrixWorld);
+    mesh.geometry.computeBoundingBox();
+    const L = mesh.geometry.boundingBox.max.x;
+    const hw = CAR.side;
+    /* the model's +z side faces the platform; on the other side it is turned about its middle */
+    const car = new THREE.Group();
+    car.add(body);
+    car.position.y = CAR.rail;
+    if (side < 0) {
+        car.rotation.y = Math.PI;
+        car.position.x = L;
+    }
+    group.add(car);
+    const sideX = (x: number) => (side < 0 ? L - x : x);
+    const D = CAR.door;
+    const doorX = sideX(D.x);
+    const doorW = D.w;
+    const doorH = D.y1 - D.y0;
+    const doorY = CAR.rail + (D.y0 + D.y1) / 2;
+    /* the lit doorway behind the leaf, and the leaf: green, its small window lit, it slides back along the body */
+    const lightMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const doorway = new THREE.Mesh(
+        painted(sideQuad(doorW - 0.04, doorH - 0.06, 0, 0, 0, side), '#d99f5e', { glow: 0.95 }),
+        lightMat,
+    );
+    doorway.position.set(doorX, doorY, side * (hw - 0.03));
+    group.add(doorway);
+    const leafParts = [
+        painted(box(doorW + 0.04, doorH, 0.04, 0, 0, 0), '#1b3f2c'),
+        painted(sideQuad(0.4, 0.5, 0, doorH * 0.5 - 0.47, side * 0.022, side), '#eaa960', { glow: 0.98 }),
+    ];
+    const leaf = new THREE.Mesh(mergeGeometries(leafParts, false), lightMat);
+    leaf.position.set(doorX, doorY, side * (hw + 0.02));
+    group.add(leaf);
+    /* the 水牌 on the blank plate under the windows */
+    const P = CAR.plate;
+    const boardMat = new THREE.MeshBasicMaterial({
+        map: boardTexture(trip, Math.round((512 * P.h) / P.w)),
+        color: new THREE.Color(0.85, 0.85, 0.82),
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+    });
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(P.w - 0.04, P.h - 0.03), boardMat);
+    if (side < 0) board.rotation.y = Math.PI;
+    board.position.set(sideX(P.x), CAR.rail + P.y, side * (P.z + 0.004));
+    group.add(board);
+    const { halo, red } = halos(group, [-0.3, 1.5], [L + 0.2, 0.15]);
+    const spill = windowSpill(group, CAR.windows.map(sideX), L, side, hw);
+    group.visible = false;
+    const applyFade = (k: number) => {
+        bodyMat.color.setScalar(k);
+        lightMat.color.setScalar(k);
+        boardMat.color.setRGB(0.85 * k, 0.85 * k, 0.82 * k);
+        halo.material.opacity = 0.95 * k;
+        red.material.opacity = 0.85 * Math.min(1, k * 1.6);
+        spill.material.opacity = 0.85 * k;
+    };
+    return motion({ group, leaf, doorX, doorW, halfWidth: hw, applyFade });
 }
 
 /* The tunnel mouth at the far (left) end of the platform: a black opening over the track in an arched concrete frame,

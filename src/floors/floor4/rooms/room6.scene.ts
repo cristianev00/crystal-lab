@@ -31,7 +31,7 @@ import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { type Floor4Data, HOME, LOCKOUT } from '../data.ts';
-import { pictureUrl } from '../kit/art.ts';
+import { type FilmName, pictureUrl } from '../kit/art.ts';
 import { padRow } from '../kit/board.ts';
 import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
 import {
@@ -91,19 +91,22 @@ const SHOTS = {
     gate: { camera: { x: -0.15, y: 1.45, z: -4.45 }, look: { x: -0.15, y: 1.42, z: -5.6 }, fov: 40 },
     leave: { camera: { x: 4.2, y: 1.6, z: -10.4 }, look: { x: -2.5, y: 1.1, z: -14.2 }, fov: 56 },
 };
-/* the ending's pictures (kit/ending.ts): the station's front that night, Felix boarding, home in 巩县 (Gongyi) */
+/* the ending's pictures (kit/ending.ts): the station's front that night; 1936, Felix with his mother and father (the
+   film flashback-1936 over the photograph); Felix boarding; home in 巩县 (Gongyi), the film ending-home over its still,
+   its last shot. The low tier gets the stills (kit/reel.ts makes no film there): the same beats. */
 function endingPictures(skipped = false): EndingPicture[] {
-    const beats: [Parameters<typeof pictureUrl>[0], number][] = skipped
+    const beats: [Parameters<typeof pictureUrl>[0], number, FilmName?][] = skipped
         ? [['gongyi-home', 0]]
         : [
               /* the first once the train's tail lamps are gone into the tunnel */
               ['station-facade-1996', 2.6],
-              ['ending-card', 7.0],
-              ['gongyi-home', 12.5],
+              ['photo-felix-clara', 6.0, 'flashback-1936'],
+              ['ending-card', 15.6],
+              ['gongyi-home', 20.6, 'ending-home'],
           ];
-    return beats.flatMap(([n, t]) => {
+    return beats.flatMap(([n, t, film]) => {
         const url = pictureUrl(n);
-        return url ? [[url, t] as EndingPicture] : [];
+        return url ? [(film ? [url, t, film] : [url, t]) as EndingPicture] : [];
     });
 }
 
@@ -592,9 +595,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 ending = showEnding(endingLines(d), {
                     gap: 1.1,
                     pictures: endingPictures(),
-                    /* each line with its picture: the station, the word, Felix boarding, home (his mother's song,
-                       his father waiting), then the lesson and done */
-                    at: [0.4, 3.4, 7.2, 12.6, 16.2, 18.8],
+                    low: () => !!st.stage.lowQuality,
+                    /* each line with its picture: the station, the word over 1936, Felix boarding, home (his mother's
+                       song, his father waiting) under its film, then the lesson and done */
+                    at: [0.4, 6.4, 15.8, 20.8, 26.2, 28.8],
                 });
                 await at(going);
             } catch (e) {
