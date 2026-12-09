@@ -30,6 +30,8 @@ CAR_X0, CAR_X1 = 2.25, 5.25     # its sides
 COLS = (-4.0, -11.0, -18.0)     # canopy columns (z), on x = COL_X
 COL_X = -0.4
 SIGN_CELLS = 11
+CANOPY_X = XE + 1.0             # the canopy's edge over the track: a metre past the platform, the carriage's roof and the
+                                # yard beyond it open to the night sky
 
 
 def platform(K):
@@ -64,10 +66,10 @@ def platform(K):
     # the building wall (tiled, as every room), the near end wall, the canopy ceiling over the platform and track
     P += kit.wall(K, "bwall", "left", XW, (ZE, Z1), holes=[(-2.0 - 0.55, -2.0 + 0.55, 0.0, 2.3)])
     P += kit.wall(K, "endwall", "front", Z1, (XW, XE))
-    ce = box("canopy", (XE - XW + 2.6, 0.12, L), ((XW + XE) / 2 + 1.3, kit.H + 0.06, zc), K.ceiling)
+    ce = box("canopy", (CANOPY_X - XW, 0.12, L), ((XW + CANOPY_X) / 2, kit.H + 0.06, zc), K.ceiling)
     world_uvs(ce, 2.0)
     P.static.append(ce)
-    P.static.append(bbox("canopy_fascia", (0.12, 0.45, L), (XE + 2.55, kit.H - 0.2, zc), K.steel, 0.01, 1))
+    P.static.append(bbox("canopy_fascia", (0.12, 0.3, L), (CANOPY_X - 0.05, kit.H - 0.12, zc), K.steel, 0.01, 1))
     P.static.append(bbox("cornice_l", (0.08, 0.12, L), (XW + 0.04, kit.H - 0.06, zc), K.paint, 0.02, 2))
     for k, z in enumerate(COLS):
         P += kit.pillar(K, f"col{k}", COL_X, z, w=0.5)
@@ -289,8 +291,8 @@ def build(K):
         lid = f"L{k + 1}"
         P += kit.fluorescent(K, lid, COL_X + 1.3, -0.6 - k * 4.4, flicker=lid == "L5", rot_y=math.pi / 2, watts=82.0, spread=118.0, up=0.25)
         kit.bpy.data.objects[f"M.lamp.{lid}"]["order"] = k
-    # one more over the track, lighting the carriage's end and its route box
-    P += kit.fluorescent(K, "L7", TRACK_X - 0.6, CAR_Z + 1.6, rot_y=0.0, watts=55.0, spread=100.0)
+    # one more at the canopy's edge over the track, lighting the carriage's end and its route box
+    P += kit.fluorescent(K, "L7", CANOPY_X - 0.3, CAR_Z + 1.6, rot_y=math.pi / 2, watts=85.0, spread=110.0)
     kit.bpy.data.objects["M.lamp.L7"]["order"] = 2
     kit.world(0.18)
     atmos.configure(yard_lamps=yard_lamps)
@@ -302,7 +304,10 @@ def build(K):
     P += dress(K)
 
     marker("character", "felix", (1.25, 0.0, -12.2), look_at=(CAR_X0, 0.0, -12.0), who="felix", height=1.45)
-    marker("camera", "rest", (-1.3, 1.6, 0.9), look_at=(0.9, 1.45, -16.0), fov=55.0)
+    # the rest view: back by the end wall, turned a quarter right, so the clock pillar and its notice, the carriage's end
+    # with its route box and plate, and the yard and the city beyond the canopy's edge are all in the first view; the
+    # bench with the ticket at its left (16:9 keeps it some 7 degrees inside the frame)
+    marker("camera", "rest", (-1.6, 1.62, 1.3), look_at=(4.91, 1.6, -13.32), fov=56.0)
     # where Felix may stand when nobody looks: half behind the second column, at the platform's dark far end, at the edge
     # looking at the carriage
     marker("scare", "column", (-0.15, 0.0, -11.6), look_at=(-0.15, 0.0, -26.0), note="half behind the second column, facing down the platform")

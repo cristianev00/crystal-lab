@@ -583,16 +583,16 @@
   },
   {
     "room": "room5",
-    "rawKB": 14986,
-    "optimisedKB": 2134,
-    "triangles": 26403,
-    "drawCalls": 114,
+    "rawKB": 15334,
+    "optimisedKB": 2151,
+    "triangles": 26349,
+    "drawCalls": 112,
     "markers": 25,
     "textures": [
       {
         "name": "room5_detail_lightmap",
         "px": "2048x2048",
-        "KB": 429,
+        "KB": 430,
         "mime": "image/webp"
       },
       {
@@ -688,7 +688,7 @@
       {
         "name": "room5_lightmap",
         "px": "2048x2048",
-        "KB": 327,
+        "KB": 337,
         "mime": "image/webp"
       },
       {
@@ -730,19 +730,19 @@
       {
         "name": "room5_yard_lightmap",
         "px": "2048x2048",
-        "KB": 275,
+        "KB": 278,
         "mime": "image/webp"
       },
       {
         "name": "facade_a",
         "px": "512x512",
-        "KB": 22,
+        "KB": 30,
         "mime": "image/webp"
       },
       {
         "name": "facade_b",
         "px": "512x512",
-        "KB": 23,
+        "KB": 21,
         "mime": "image/webp"
       },
       {
@@ -758,12 +758,12 @@
         "mime": "image/webp"
       }
     ],
-    "texturesKB": 1847,
+    "texturesKB": 1866,
     "blender": {
-      "objects": 88,
-      "meshes": 53,
-      "triangles": 26403,
-      "draw_calls": 114,
+      "objects": 91,
+      "meshes": 51,
+      "triangles": 26349,
+      "draw_calls": 112,
       "materials": 74
     }
   },
