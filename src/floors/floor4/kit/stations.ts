@@ -53,7 +53,27 @@ const NAMES: Record<string, [string, string]> = {
 
 /* the names with a recorded voice (src/floors/floor4/media/station-<PINYIN>.mp3): room 1's new names (data.ts SAID),
    the only names the floor says aloud */
-const RECORDED = ['XIAN', 'WUHAN', 'JINAN', 'HEFEI', 'YANAN', 'DATONG'];
+const RECORDED = [
+    'XIAN',
+    'WUHAN',
+    'JINAN',
+    'HEFEI',
+    'YANAN',
+    'DATONG',
+    /* Henan, and the Longhai and Jingguang lines (wave 16) */
+    'GONGYI',
+    'ANYANG',
+    'LUOHE',
+    'HEBI',
+    'PUYANG',
+    'YANSHI',
+    'LANKAO',
+    'WEIHUI',
+    'XUZHOU',
+    'BAOJI',
+    'WEINAN',
+    'HANDAN',
+];
 
 /* { zh: '延安', en: "Yan'an" } for 'YANAN'; an unknown name is spelled as it is */
 export function stationName(pinyin: string): { zh: string; en: string } {
