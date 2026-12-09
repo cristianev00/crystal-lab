@@ -4,13 +4,24 @@ import type { Game } from './support/game';
 /* Floor 4's films (kit/reel.ts, art/*.mp4), played in the real Chrome (H.264): the opening before the title arrival,
    the window scare in room 5, the flashback and the home in the ending. None ever holds the student up: a key skips a
    film and still lands in the editor; the 惊吓 switch and #calm keep the scare film away; the low tier makes no film at
-   all and shows the stills. Read through window.__F4_REEL__ (log: name, how it ended) and the DOM. */
+   all and shows the stills. Each film's sound bed (film-*) plays with it and stops with it; none in #calm. Read through
+   window.__F4_REEL__ (log: name, how it ended, its bed), window.__FLOOR4_AUDIO__ and the DOM. */
 
 interface ReelLog {
     name: string;
     ended: string | null;
     reason?: string;
     shown: number;
+    /* its sound bed (kit/reel.ts), once it started */
+    sound?: { name: string; from: number };
+}
+
+/* the recorded one-shots playing now (kit/samples.ts) */
+async function live(game: Game): Promise<string[]> {
+    return game.page.evaluate(() => {
+        const a = (window as unknown as { __FLOOR4_AUDIO__?: () => { live: { name: string }[] } }).__FLOOR4_AUDIO__;
+        return (a?.().live ?? []).map((l) => l.name);
+    });
 }
 
 async function reels(game: Game): Promise<{ active: string | null; log: ReelLog[] }> {
@@ -66,8 +77,13 @@ test('the opening film plays full frame before the title arrival, and a key skip
 
 test('the opening film played through hands over to the title arrival', async ({ game, page }) => {
     await game.open();
+    await expect
+        .poll(async () => (await reels(game)).log[0]?.sound?.name, { message: 'its sound bed plays with it' })
+        .toBe('film-opening');
+    expect(await live(game)).toContain('film-opening');
     await expect.poll(async () => (await reels(game)).log[0]?.ended, { timeout: 20_000 }).toBe('done');
     await expect(page.locator('#scene .f4-title .zh')).toHaveText('郑州站 · 末班车');
+    await expect.poll(() => live(game), { message: 'the bed ends with the film' }).not.toContain('film-opening');
     await expect
         .poll(
             () =>
@@ -94,11 +110,15 @@ test('room 5: found against the window, the scare film flashes up; never with #c
         .poll(async () => (await reels(game)).log.some((e) => e.name === 'scare-window'), { timeout: 15_000 })
         .toBe(true);
     await expect.poll(() => videoTime(game)).toBeGreaterThan(0.2);
-    /* a key ends it at once */
+    await expect
+        .poll(async () => (await reels(game)).log.find((e) => e.name === 'scare-window')?.sound?.name)
+        .toBe('film-scare');
+    /* a key ends it at once, its sound with it */
     await page.keyboard.press('ArrowLeft');
     await expect
         .poll(async () => (await reels(game)).log.find((e) => e.name === 'scare-window')?.ended)
         .toBe('skipped');
+    await expect.poll(() => live(game), { timeout: 3_000 }).not.toContain('film-scare');
 
     /* the switch off: the fright may be forced (the screenshots), the film never comes */
     await page.locator('#scares').click();
@@ -119,6 +139,7 @@ test('#calm: the opening film still plays, the scare film never', async ({ game,
     await fire(game, 'window');
     await page.waitForTimeout(4000);
     expect((await reels(game)).log.map((e) => e.name)).toEqual(['opening-station']);
+    expect((await reels(game)).log[0]?.sound, '#calm: no film sound').toBeUndefined();
     game.expectNoProblems();
 });
 
@@ -144,6 +165,10 @@ test('the ending plays the 1936 flashback over the photograph, then the home fil
     /* the last shot stays on its last frame */
     await expect(ending.locator('.pic video.f4-reel')).toHaveCount(1);
     expect((await reels(game)).log.find((e) => e.name === 'flashback-1936')?.ended).toBe('done');
+    /* each with its own sound bed */
+    const log = (await reels(game)).log;
+    expect(log.find((e) => e.name === 'flashback-1936')?.sound?.name).toBe('film-flashback');
+    expect(log.find((e) => e.name === 'ending-home')?.sound?.name).toBe('film-home');
     await expect(ending).toContainText('第四层通关！');
     game.expectNoProblems();
 });
@@ -175,5 +200,8 @@ test('the low tier makes no film: the stills of the ending, no scare film', asyn
     expect(still).toContain('data:image/webp');
     await expect(page.locator('#scene video')).toHaveCount(0);
     expect((await reels(game)).log.length, 'no film made on the low tier').toBe(before);
+    expect(await live(game), 'no film sound on the low tier').not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/^film-/)]),
+    );
     game.expectNoProblems();
 });

@@ -38,7 +38,7 @@ import { type Fx, fx } from './fx.ts';
 import { type Lens, lens } from './lens.ts';
 import { type StationLights, stationLights } from './lights.ts';
 import { platformClock } from './platformClock.ts';
-import { SAMPLE } from './sampleNames.ts';
+import { humsNow, SAMPLE } from './sampleNames.ts';
 import * as samples from './samples.ts';
 import { codeRunning } from './scares.ts';
 import * as sfx from './sound.ts';
@@ -91,6 +91,9 @@ export interface StationOptions {
     announce?: string;
     /* recorded sounds the room will play: decoded from the first click on */
     prefetch?: readonly string[];
+    /* a far train horn across the yard now and then (a sample name): only when no code runs, no fright plays and
+       the student has not typed for a moment; ambience, not a fright, so it plays with the 惊吓 switch off too */
+    farHorn?: string;
 }
 
 export type FrightState = 'waiting' | 'playing' | 'done' | 'cancelled';
@@ -207,7 +210,12 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
 
     samples.setBed(o.platform ? SAMPLE.ambPlatform : SAMPLE.ambHall);
     samples.setMusic(o.music === false ? null : SAMPLE.musicRooms);
-    samples.prefetch(...(o.prefetch ?? []), ...(o.announce ? [o.announce] : []));
+    samples.prefetch(
+        ...(o.prefetch ?? []),
+        ...(o.announce ? [o.announce] : []),
+        ...(o.farHorn ? [o.farHorn] : []),
+        SAMPLE.felixHum,
+    );
     const hum = sfx.hum(1);
     sfx.primeVoices();
     /* the tubes flicker and falter; the other lamps (a desk lamp's bulb, carriage windows: marker prop `kind`) are the
@@ -284,9 +292,11 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
             await apparition(ctl, stage, boy, spot, {
                 hold: 7 + o.tier,
                 onSeen: () => {
-                    /* the moment you see him: the hum drops for a breath */
+                    /* the moment you see him: the hum drops for a breath; now and then he hums a few notes, soft
+                       and far off (the recording only: nothing made in code stands in for it) */
                     hum.level(0.4);
                     setTimeout(() => hum.level(1), 700);
+                    if (humsNow(Math.random())) samples.play(SAMPLE.felixHum, { delay: 0.3, speaker: 'soft' });
                 },
             });
         },
@@ -367,6 +377,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         frightPlaying: () => !!director?.playing,
     });
     let nextChime = 40 + Math.random() * 25;
+    let nextHorn = 25 + Math.random() * 30;
     let t = 0;
     const stops: (() => void)[] = [];
 
@@ -397,6 +408,12 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                        station's background, like the chime) */
                     if (o.announce) samples.play(o.announce, { delay: 2.2, speaker: 'radio', duck: true });
                 }
+            }
+            if (o.farHorn && t > nextHorn) {
+                nextHorn = t + 55 + Math.random() * 50;
+                /* (not on top of the chime) */
+                if (!codeRunning() && !director.playing && typedAgo() > 2 && Math.abs(nextChime - t) > 8)
+                    samples.play(o.farHorn, { volume: 0.7 + Math.random() * 0.3, rate: 0.96 + Math.random() * 0.08 });
             }
         },
     ];

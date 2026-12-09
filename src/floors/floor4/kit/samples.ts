@@ -16,6 +16,7 @@
    QA: window.__FLOOR4_AUDIO__() says what is decoded, what played and when, and any decode error or missing name. */
 import { audioOut, soundOn } from '../../../engine/audio/sound.ts';
 import { isCalm } from '../../../engine/flags.ts';
+import { useFilmSound } from './filmSound.ts';
 import { levelOf } from './sampleNames.ts';
 
 const files = import.meta.glob<string>('../media/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -384,6 +385,9 @@ function wake(): void {
 }
 window.addEventListener('pointerdown', wake);
 window.addEventListener('keydown', wake);
+
+/* the films' sound beds (kit/reel.ts) play through here */
+useFilmSound({ prefetch, play });
 
 (window as unknown as { __FLOOR4_AUDIO__: unknown }).__FLOOR4_AUDIO__ = () => ({
     enabled: enabled(),
