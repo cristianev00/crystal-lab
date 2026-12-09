@@ -16,8 +16,17 @@
    - code starting to run ends it at once (Run never waits); so does the stage dropping to its low tier
    - the low tier never makes one: low() true at the start ends it 'none' with nothing made (the callers then use
      their stills: the plain arrival, the photograph, the home picture)
-   QA (window.__F4_REEL__): log (name, how it ended, seconds shown), active() (the film playing now, or null), skip(). */
+   - its sound: the film stays muted, and its sound bed (kit/sampleNames.ts FILM_SOUND, a recorded film-* sample)
+     plays on the floor's effects channel (kit/samples.ts, through kit/filmSound.ts) in step with the picture: started when the picture starts (or, if it is
+     still decoding then, as soon as it is ready, at the picture's own time), stopped with the film however it ends
+     (played through, skipped, failed, stopped). So it follows the 声音 switch and #calm (kit/samples.ts plays nothing
+     there) and the film's own rules: no film on the low tier, no bed; the scare's bed only with the scare film. A test
+     playing a film faster (rate > 1) gets no bed.
+   QA (window.__F4_REEL__): log (name, how it ended, seconds shown, the bed when it played), active() (the film
+   playing now, or null), skip(). */
 import { type FilmName, filmUrl } from './art.ts';
+import { type FilmBed, filmSound } from './filmSound.ts';
+import { FILM_SOUND } from './sampleNames.ts';
 import { codeRunning } from './scares.ts';
 
 export type ReelEnd = 'done' | 'skipped' | 'failed' | 'none' | 'stopped';
@@ -57,6 +66,8 @@ interface LogEntry {
     shown: number;
     reason?: string;
     at: number;
+    /* its sound bed, once it started (and how far into it, seconds) */
+    sound?: { name: string; from: number };
 }
 
 const playing = new Set<Reel & { skip(reason: string): void }>();
@@ -172,10 +183,23 @@ export function playReel(name: FilmName, o: ReelOptions = {}): Reel {
     const timers: ReturnType<typeof setTimeout>[] = [];
     let watch = 0;
 
+    /* the sound bed: at the picture's own time, as long as there is more than a moment of it left */
+    const bedName = FILM_SOUND[name] ?? null;
+    if (bedName && !(o.rate && o.rate > 1)) filmSound()?.prefetch(bedName);
+    let bed: FilmBed | null = null;
+    const startBed = () => {
+        if (bed || !bedName || state !== 'playing' || (o.rate && o.rate > 1)) return;
+        const at = v.currentTime;
+        if (!Number.isFinite(at) || (Number.isFinite(v.duration) && at > v.duration - 0.5)) return;
+        bed = filmSound()?.play(bedName, { offset: at }) ?? null;
+        if (bed) entry.sound = { name: bedName, from: +at.toFixed(2) };
+    };
+
     const finish = (how: ReelEnd, fade: number, reason?: string) => {
         if (state === 'ended') return;
         state = 'ended';
         playing.delete(self);
+        bed?.stop(how === 'done' ? 0.3 : Math.min(0.35, Math.max(0.05, fade)));
         for (const t of timers) clearTimeout(t);
         clearInterval(watch);
         entry.ended = how;
@@ -225,6 +249,7 @@ export function playReel(name: FilmName, o: ReelOptions = {}): Reel {
         state = 'playing';
         started = performance.now();
         v.classList.add('on');
+        startBed();
     });
     /* it has to start within a moment, or the caller goes on without it */
     timers.push(
@@ -240,6 +265,7 @@ export function playReel(name: FilmName, o: ReelOptions = {}): Reel {
         if (codeRunning()) finish('stopped', 0.2, 'run');
         else if (o.low?.()) finish('stopped', 0.4, 'low');
         else if (!v.isConnected) finish('stopped', 0, 'removed');
+        else startBed();
     }, 100) as unknown as number;
 
     playing.add(self);

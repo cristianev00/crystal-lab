@@ -42,17 +42,19 @@ cheerful.*
 
 Station names, one file each (`station-XIAN.mp3` = 西安, and so on). Floor 4 is set in 郑州站 (Zhengzhou station), so
 the names are mostly Henan and the Longhai and Jingguang lines; room 1 says only names of 6 letters or fewer.
-In the game now (recorded): 西安 XIAN · 武汉 WUHAN · 济南 JINAN · 合肥 HEFEI · 延安 YANAN · 大同 DATONG
-
-Wanted next (not recorded yet; with them room 1 can say Henan names. When they are in, add each to
-src/floors/floor4/kit/stations.ts RECORDED and data.ts SAID):
+In the game now (recorded): 西安 XIAN · 武汉 WUHAN · 济南 JINAN · 合肥 HEFEI · 延安 YANAN · 大同 DATONG, and (wave 16,
+premade voice "Matilda", eleven_v3: the earlier announcer voice came from another account and could not be reused)
 巩义 GONGYI · 安阳 ANYANG · 漯河 LUOHE · 鹤壁 HEBI · 濮阳 PUYANG · 偃师 YANSHI · 兰考 LANKAO · 卫辉 WEIHUI ·
-徐州 XUZHOU · 宝鸡 BAOJI · 渭南 WEINAN · 邯郸 HANDAN
+徐州 XUZHOU · 宝鸡 BAOJI · 渭南 WEINAN · 邯郸 HANDAN. All 18 are in kit/stations.ts RECORDED and data.ts SAID.
 
 (The 29 earlier names, 北京 BEIJING … 南昌 NANCHANG, were removed with the move to Henan; they are in git history,
 commit e383730, src/floors/floor4/media/.)
 
-### 1b. Felix (`felix-*.mp3`)
+### 1b. Felix (`felix-*.mp3`) · recorded in wave 16
+
+Felix is now an 11-year-old mixed-race boy from 1936 who grew up in Zhengzhou and speaks native Mandarin. The free
+ElevenLabs plan has no voice design and no child voice, so the three files use the gentlest young premade voice
+("Jessica", eleven_v3). A designed boy's voice on a paid plan would be closer.
 **Voice prompt:** *A boy of about 11, speaking Mandarin softly and shyly, a little out of breath, as if he has
 waited a very long time. Gentle and sad, then relieved. Not creepy, no whisper effects, no reverb.*
 
@@ -80,7 +82,12 @@ Ask for dry, realistic recordings with no music. Mono is fine.
 | `sfx-clockbell.mp3` | 5 s | *A large station wall clock striking midnight: one deep electric bell ring with a long echo in a tiled hall.* |
 | `sfx-footsteps.mp3` | 4 s | *A child's slow footsteps on a stone platform at night, echoing slightly, about one step every half second.* |
 | `amb-hall.mp3` | 30 s, seamless loop | *The room tone of an empty railway station hall at midnight: the hum of fluorescent tubes, a faint draught, a very distant train far away, a soft echo. No voices, no music.* |
-| `amb-platform.mp3` | 30 s, seamless loop | *An empty underground railway platform at night: wind moving through the tunnel, a faint electric buzz, a far-off drip of water. No voices, no music.* |
+| `amb-platform.mp3` | 30 s, seamless loop | (wave 16, room 5 is now an open yard) *An open railway yard at night in light drizzle: the soft hum of overhead electric wires, rain ticking on a concrete canopy, a very distant train horn once, far city traffic murmur. No voices, no music.* |
+| `sfx-horn-far.mp3` | 4 s | *A distant 1990s Chinese diesel locomotive horn at night, far across an open railway yard.* (room 5, now and then) |
+| `film-opening.mp3` | 8 s | *A station square at night, cold wind, distant city, a far clock-tower bell at the end.* |
+| `film-flashback.mp3` | 9.5 s | *Old film projector flicker and crackle; a 1930s steam locomotive hissing and chuffing at a platform; a murmuring crowd, muffled and warm.* |
+| `film-home.mp3` | 8 s | *A quiet snowy night in a small town, a wooden door opening, the warm crackle of a stove inside, the door closing softly.* |
+| `film-scare.mp3` | 5 s | *Heavy rain on a train window, a low rising drone, a soft wet thud of a small hand on glass at about 2.5 s.* (no screech) |
 
 ---
 
