@@ -23,7 +23,6 @@ only in this game.
   poster-henan-1..3.webp   railway travel posters (Shaolin, Longmen, the Yellow River bridge)
   gongyi-home.webp         a cave-house in Gongyi with its lamp lit, snow
   ending-card.webp         Felix boarding the last train in the snow
-  felix-bench.webp         Felix alone on a bench in the waiting hall
   opening-station.mp4      the station's front at night, pushing in (the floor's opening: kit/cinema.ts)
   flashback-1936.mp4       the family photograph comes alive (the ending: kit/ending.ts)
   ending-home.mp4          the home in Gongyi at night, the boy runs in (the ending's last shot)

@@ -88,7 +88,7 @@ const PICTURES: [string, number, number, boolean?][] = [
     ['poster-henan-3', 768, 88],
     ['gongyi-home', 2048, 88],
     ['ending-card', 2048, 88],
-    ['felix-bench', 1280, 86],
+    /* felix-bench (Felix alone on a bench in the waiting hall) is not converted: no beat of the floor needs it */
 ];
 
 function arg(name: string, fallback: string): string {

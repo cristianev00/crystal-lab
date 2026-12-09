@@ -296,7 +296,7 @@ test('Felix is the rigged model and moves; the hollow face and the platform cloc
             'thermos',
         ]),
     );
-    expect(art?.pictures.length, 'the twelve pictures').toBe(12);
+    expect(art?.pictures.length, 'the eleven pictures').toBe(11);
     await game.jumpTo(2);
     /* show him (the room's QA hook, past the director) and read his joints twice, half a second apart */
     const joints = () =>

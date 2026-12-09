@@ -2,7 +2,7 @@
    generations; see its LICENSE.txt and scripts/assets/floor4-art.ts): Felix's rigged model and his hollow face for the
    jump scare, the last train's carriage, the Erqi tower, the open suitcase and the thermos, the platform clock; the
    city at night, the tunnel, the posters, the two ticket cards, the 1936 photograph, the station's front, the home in
-   Gongyi, the ending card and Felix on his bench; the four films (kit/reel.ts plays them).
+   Gongyi and the ending card; the four films (kit/reel.ts plays them).
 
    Only this floor's build inlines them: the globs below live inside src/floors/floor4, which only Floor 4's entry
    imports (like kit/samples.ts), so Floors 1-3 do not grow.
@@ -46,8 +46,7 @@ export type PictureName =
     | 'poster-henan-2'
     | 'poster-henan-3'
     | 'gongyi-home'
-    | 'ending-card'
-    | 'felix-bench';
+    | 'ending-card';
 
 const models = new Map<string, Three>();
 const textures = new Map<string, Three>();
