@@ -7,12 +7,21 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore, freshStartIfStale } from '../../src/engine/store.ts';
 import { roomData } from '../../src/floors/floor4/data.ts';
-import { filmOver, hasSuitcase, keepSuitcase, LINES, SUITCASE_KEY } from '../../src/floors/floor4/kit/belongings.ts';
+import {
+    filmOver,
+    freshSuitcase,
+    hasSuitcase,
+    keepSuitcase,
+    LINES,
+    SUITCASE_KEY,
+    suitcaseStale,
+} from '../../src/floors/floor4/kit/belongings.ts';
 import { endingAt, endingLines, SUITCASE_LINE } from '../../src/floors/floor4/kit/ending.ts';
 import { floor4 } from '../../src/floors/floor4/manifest.ts';
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
 });
 
 describe('the suitcase flag', () => {
@@ -54,6 +63,51 @@ describe('the suitcase flag', () => {
             vi.clearAllTimers();
             vi.useRealTimers();
         }
+    });
+});
+
+describe('the suitcase flag is found again each run', () => {
+    /* an earlier visit set it (another student, another browser window): the flag is there, this tab never saw it */
+    const leftOver = () => {
+        keepSuitcase();
+        sessionStorage.clear();
+    };
+
+    it('the rule: room 4 not solved yet, or room 1 with nothing solved; never what this visit set', () => {
+        expect(suitcaseStale(4, [], false)).toBe(true);
+        expect(suitcaseStale(4, [1, 2, 3], false)).toBe(true);
+        expect(suitcaseStale(4, [1, 2, 3, 4], false)).toBe(false);
+        expect(suitcaseStale(1, [], false)).toBe(true);
+        expect(suitcaseStale(1, [1], false)).toBe(false);
+        for (const room of [2, 3, 5, 6]) expect(suitcaseStale(room, [], false)).toBe(false);
+        expect(suitcaseStale(4, [1, 2, 3], true)).toBe(false);
+        expect(suitcaseStale(1, [], true)).toBe(false);
+    });
+
+    it('room 4 played from scratch drops a flag left from an earlier run', () => {
+        leftOver();
+        localStorage.setItem(`${floor4.slot}solved`, '[1,2,3]');
+        expect(freshSuitcase(4)).toBe(true);
+        expect(hasSuitcase()).toBe(false);
+    });
+
+    it('a fresh run at room 1 drops it; a run that has solved room 4 keeps it', () => {
+        leftOver();
+        expect(freshSuitcase(1)).toBe(true);
+        expect(hasSuitcase()).toBe(false);
+        leftOver();
+        localStorage.setItem(`${floor4.slot}solved`, '[1,2,3,4]');
+        expect(freshSuitcase(4)).toBe(false);
+        expect(freshSuitcase(1)).toBe(false);
+        expect(hasSuitcase()).toBe(true);
+    });
+
+    it('found in this visit, it stays through a reload of room 4 (or room 1)', () => {
+        localStorage.setItem(`${floor4.slot}solved`, '[1,2,3]');
+        keepSuitcase();
+        expect(freshSuitcase(4)).toBe(false);
+        expect(freshSuitcase(1, [])).toBe(false);
+        expect(hasSuitcase()).toBe(true);
     });
 });
 

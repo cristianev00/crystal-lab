@@ -15,7 +15,7 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Floor4Data } from '../data.ts';
-import { type Belongings, belongings } from '../kit/belongings.ts';
+import { type Belongings, belongings, freshSuitcase } from '../kit/belongings.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { type DisplayRow, displayRow } from '../kit/display.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
@@ -121,6 +121,8 @@ export interface Room4Built extends BuiltRoom {
 }
 
 function build(ctx: SceneContext, d: Floor4Data): Room4Built {
+    /* room 4 played from scratch: a suitcase flag from an earlier run is dropped (kit/belongings.ts) */
+    freshSuitcase(4);
     if (!hasBakedRoom('room4')) return { ...emptyRoom(), data: d, labels: [] } as unknown as Room4Built;
     const st = station(ctx, {
         name: 'room4',

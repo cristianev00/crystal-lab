@@ -1,0 +1,506 @@
+[
+ {
+  "level": 1,
+  "rest": true,
+  "ok": false,
+  "i": 0,
+  "name": "board_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   105,
+   34
+  ],
+  "c": [
+   256,
+   170
+  ],
+  "centre": 0,
+  "offs": [
+   0,
+   0,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 1,
+  "rest": true,
+  "ok": false,
+  "i": 1,
+  "name": "door_hinge",
+  "vis": true,
+  "inView": true,
+  "size": [
+   37,
+   69
+  ],
+  "c": [
+   410,
+   225
+  ],
+  "centre": 1,
+  "offs": [
+   -1,
+   -1,
+   1,
+   1
+  ]
+ },
+ {
+  "level": 2,
+  "rest": true,
+  "ok": false,
+  "i": 0,
+  "name": "door_hinge",
+  "vis": true,
+  "inView": true,
+  "size": [
+   47,
+   89
+  ],
+  "c": [
+   434,
+   213
+  ],
+  "centre": 0,
+  "offs": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ {
+  "level": 2,
+  "rest": true,
+  "ok": false,
+  "i": 1,
+  "name": "clue_ratecard_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   10,
+   7
+  ],
+  "c": [
+   289,
+   210
+  ],
+  "centre": 1,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 2,
+  "rest": true,
+  "ok": false,
+  "i": 2,
+  "name": "ticket",
+  "vis": true,
+  "inView": true,
+  "size": [
+   6,
+   0
+  ],
+  "c": [
+   269,
+   219
+  ],
+  "centre": 2,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 3,
+  "rest": true,
+  "ok": false,
+  "i": 0,
+  "name": "door_hinge",
+  "vis": true,
+  "inView": true,
+  "size": [
+   36,
+   68
+  ],
+  "c": [
+   419,
+   217
+  ],
+  "centre": 0,
+  "offs": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ {
+  "level": 3,
+  "rest": true,
+  "ok": true,
+  "i": 1,
+  "name": "clue_scratch_hit",
+  "vis": true,
+  "inView": false,
+  "size": [
+   545,
+   137
+  ],
+  "c": [
+   2156,
+   581
+  ],
+  "centre": 1,
+  "offs": [
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "level": 3,
+  "rest": true,
+  "ok": false,
+  "i": 2,
+  "name": "display_tt0",
+  "vis": true,
+  "inView": true,
+  "size": [
+   34,
+   6
+  ],
+  "c": [
+   250,
+   174
+  ],
+  "centre": -1,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": true,
+  "i": 0,
+  "name": "door_hinge",
+  "vis": true,
+  "inView": true,
+  "size": [
+   57,
+   101
+  ],
+  "c": [
+   443,
+   200
+  ],
+  "centre": 0,
+  "offs": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 1,
+  "name": "desklamp",
+  "vis": true,
+  "inView": true,
+  "size": [
+   18,
+   31
+  ],
+  "c": [
+   329,
+   207
+  ],
+  "centre": 1,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 2,
+  "name": "clue_note_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   18,
+   8
+  ],
+  "c": [
+   327,
+   220
+  ],
+  "centre": 2,
+  "offs": [
+   -1,
+   6,
+   -1,
+   1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 3,
+  "name": "display_lab0",
+  "vis": true,
+  "inView": true,
+  "size": [
+   12,
+   3
+  ],
+  "c": [
+   238,
+   210
+  ],
+  "centre": 3,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 4,
+  "name": "display_lab1",
+  "vis": true,
+  "inView": true,
+  "size": [
+   12,
+   3
+  ],
+  "c": [
+   247,
+   192
+  ],
+  "centre": 4,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 5,
+  "name": "display_lab2",
+  "vis": true,
+  "inView": true,
+  "size": [
+   12,
+   3
+  ],
+  "c": [
+   241,
+   173
+  ],
+  "centre": 5,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 6,
+  "name": "belongings_photo_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   16,
+   5
+  ],
+  "c": [
+   301,
+   219
+  ],
+  "centre": 6,
+  "offs": [
+   2,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": true,
+  "i": 7,
+  "name": "belongings_suitcase_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   66,
+   65
+  ],
+  "c": [
+   139,
+   290
+  ],
+  "centre": 7,
+  "offs": [
+   7,
+   7,
+   7,
+   7
+  ]
+ },
+ {
+  "level": 4,
+  "rest": true,
+  "ok": false,
+  "i": 8,
+  "name": "belongings_thermos_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   11,
+   21
+  ],
+  "c": [
+   187,
+   205
+  ],
+  "centre": 8,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 5,
+  "rest": true,
+  "ok": true,
+  "i": 0,
+  "name": "door_hinge",
+  "vis": true,
+  "inView": false,
+  "size": [
+   103,
+   283
+  ],
+  "c": [
+   15,
+   242
+  ],
+  "centre": 0,
+  "offs": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "level": 5,
+  "rest": true,
+  "ok": false,
+  "i": 1,
+  "name": "clue_notice_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   23,
+   18
+  ],
+  "c": [
+   291,
+   175
+  ],
+  "centre": 1,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 5,
+  "rest": true,
+  "ok": false,
+  "i": 2,
+  "name": "ticket",
+  "vis": true,
+  "inView": true,
+  "size": [
+   8,
+   1
+  ],
+  "c": [
+   169,
+   237
+  ],
+  "centre": 2,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "level": 6,
+  "rest": true,
+  "ok": false,
+  "i": 0,
+  "name": "clue_codebook_hit",
+  "vis": true,
+  "inView": true,
+  "size": [
+   23,
+   30
+  ],
+  "c": [
+   230,
+   190
+  ],
+  "centre": 0,
+  "offs": [
+   -1,
+   -1,
+   -1,
+   -1
+  ]
+ }
+]

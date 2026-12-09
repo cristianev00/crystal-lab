@@ -18,6 +18,7 @@ import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Stage, StageRoom } from '../../../engine/render/stage.ts';
 import type { Floor4Data } from '../data.ts';
+import { freshSuitcase } from '../kit/belongings.ts';
 import { angleTo } from '../kit/dread.ts';
 import type { Felix } from '../kit/felix.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
@@ -124,6 +125,8 @@ function boardHitBox(room: BakedRoom): Three {
 }
 
 function build(ctx: SceneContext, d: Floor4Data): Room1Built {
+    /* a fresh run (nothing solved): a suitcase flag from an earlier run is dropped (kit/belongings.ts) */
+    freshSuitcase(1);
     if (!hasBakedRoom('room1')) return emptyRoom(d);
     const stage = ctx.stage as Stage;
     const st = station(ctx, {
