@@ -217,9 +217,14 @@ def dress(K):
     P += dressing.litter(K, "litter", 15, 34, (X0 + 0.4, X1 - 0.4, Z0 + 0.5, Z1 - 0.4), avoid)
     P += dressing.litter(K, "litter_gate", 16, 16, (-1.2, 3.0, -5.3, -3.2), avoid)
     # walls
+    # the route map: three stops on one track, each name centred under its dot. The dots are 9 dashes apart, which at this
+    # size (FONT_EN 0.04) is 0.201 m centre to centre (measured in Blender; 8 dashes give 0.181 m, 10 give 0.222 m)
+    track = "●" + "─" * 9 + "●" + "─" * 9 + "●"
+    stop_dx = 0.201
     P.detail.append(K.letters.face("poster_map", 1.0, 0.7, (X1 - 0.008, 1.9, -4.6), [
-        Line("全国铁路线路示意图", FONT_ZH, 0.07, 0, 0.25), Line("郑 州 — 巩 义 南", FONT_ZH, 0.055, 0, 0.1),
-        Line("●───────●───────●───────●", FONT_EN, 0.04, 0, -0.04), Line("郑州   荥阳   巩义   巩义南", FONT_ZH, 0.03, 0, -0.12),
+        Line("全国铁路线路示意图", FONT_ZH, 0.07, 0, 0.25), Line("郑 州 — 巩 县", FONT_ZH, 0.055, 0, 0.1),
+        Line(track, FONT_EN, 0.04, 0, -0.04),
+        Line("郑州", FONT_ZH, 0.03, -stop_dx, -0.12), Line("荥阳", FONT_ZH, 0.03, 0, -0.12), Line("巩县", FONT_ZH, 0.03, stop_dx, -0.12),
         Line("末班车 23:59", FONT_ZH, 0.045, 0, -0.26, "CENTER", (0.5, 0.08, 0.06))], bg=(0.8, 0.78, 0.68), ink=(0.12, 0.12, 0.14),
         rot_y=-math.pi / 2, grime=0.55, tex="paper"))
     P += dressing.board_with_notes(K, "board_left", X0 + 0.025, 1.8, 0.2, 0.8, 0.6, [
