@@ -28,21 +28,24 @@ export function rng(seed: number): () => number {
     return next;
 }
 
-/* Felix's last train: from 郑州站 (Zhengzhou station, where the floor is) home to 巩义南 (Gongyi South). Only the finale
-   shows these two (the train's destination board, his ticket): they are drawn on canvas, not on the baked flap rows,
-   so their 9 letters need no flap cell. */
+/* Felix's last train, one winter night in 1936: from 郑州站 (Zhengzhou station, where the floor is) home to 巩县
+   (Gongxian, Gongyi's old name), his father's hometown. Only the finale shows it (the train's destination board, his
+   old ticket with its year): drawn on canvas, not on the baked flap rows, so the 9-letter ZHENGZHOU needs no flap cell. */
 export interface Trip {
     from: { zh: string; pinyin: string };
     to: { zh: string; pinyin: string };
+    /* the year printed on the ticket (the destination board leaves it off) */
+    year?: string;
 }
 export const HOME: Trip = {
     from: { zh: '郑州', pinyin: 'ZHENGZHOU' },
-    to: { zh: '巩义南', pinyin: 'GONGYINAN' },
+    to: { zh: '巩县', pinyin: 'GONGXIAN' },
+    year: '1936',
 };
 
 /* station names (pinyin, real stations), 3–8 letters, no spaces: mostly Henan (郑州 is the floor's station) and the
    Longhai and Jingguang lines that cross there. 8 is the limit because every baked row has 8 cells (room 1's flaps,
-   room 2's ticket, room 3's timetable, room 4's labels), so the 9-letter ZHENGZHOU, GONGYINAN and SANMENXIA stay out.
+   room 2's ticket, room 3's timetable, room 4's labels), so the 9-letter ZHENGZHOU and SANMENXIA stay out.
    Several carry a G, O, U, H, N or I two or more times, for rooms 3 and 4. kit/stations.ts has their Chinese names. */
 export const STATIONS = [
     /* Henan */
@@ -118,15 +121,15 @@ export const TICKET_PAIRS: [string, string][] = [
 export const PASSWORDS: { word: string; zh: string; en: string }[] = [
     { word: 'TRAIN', zh: '火车：他一直在等的那一班。', en: 'train: the one he kept waiting for.' },
     { word: 'NIGHT', zh: '夜：他最怕一个人过的那一夜。', en: 'night: the one he was afraid to spend alone.' },
-    { word: 'CLARA', zh: '克拉拉：他的姑姑，会唱歌给他听。', en: 'Clara: his aunt, who sang to him.' },
+    { word: 'CLARA', zh: '克拉拉：他的妈妈，会唱歌给他听。', en: 'Clara: his mother, who sang to him.' },
     { word: 'LIGHT', zh: '光：家里窗口留着的那盏灯。', en: 'light: the lamp left on in the window at home.' },
-    { word: 'CLOCK', zh: '钟：爸爸做的钟，停在 23:59。', en: "clock: his father's clock, stopped at 23:59." },
+    { word: 'CLOCK', zh: '钟：舅舅做的钟，停在 23:59。', en: "clock: his uncle's clock, stopped at 23:59." },
     {
         word: 'FELIX',
         zh: '菲利克斯：他自己的名字，终于拼完整了。',
         en: 'Felix: his own name, spelled in full at last.',
     },
-    { word: 'MUSIC', zh: '音乐：姑姑的歌，他一直记得。', en: "music: his aunt's song, which he never forgot." },
+    { word: 'MUSIC', zh: '音乐：妈妈的歌，他一直记得。', en: "music: his mother's song, which he never forgot." },
     { word: 'HEART', zh: '心：他一直没有放弃。', en: 'heart: he never gave up.' },
     { word: 'DREAM', zh: '梦：他梦见火车终于进站了。', en: 'dream: he dreamed the train finally came in.' },
     { word: 'RIVER', zh: '河：火车要过的那座桥下面的河。', en: 'river: the one under the bridge the train crosses.' },
@@ -137,8 +140,8 @@ export const PASSWORDS: { word: string; zh: string; en: string }[] = [
     },
     {
         word: 'TRACK',
-        zh: '铁轨：从郑州一直铺到巩义，铺到家门口。',
-        en: 'track: the rails from Zhengzhou all the way home to Gongyi.',
+        zh: '铁轨：从郑州一直铺到巩县，铺到家门口。',
+        en: 'track: the rails from Zhengzhou all the way home to Gongxian.',
     },
 ];
 

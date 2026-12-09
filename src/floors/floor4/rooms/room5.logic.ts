@@ -1,7 +1,7 @@
 /* Floor 4 · Room 5 ★★★  The platform. The last carriage waits with one light on, its destination sign blank. An old
    ticket left on the bench says where the carriage goes, but it starts with the train number, K characters (2 or 3,
    per PC; the notice on the platform pillar says how long a train number is). (It is not Felix's ticket: his says
-   郑州 → 巩义南, data.ts HOME, and shows in the finale.) Concept: copy a string, then end it with '\0'.
+   郑州 → 巩县 · 1936, data.ts HOME, and shows in the finale.) Concept: copy a string, then end it with '\0'.
    The starter starts at 0 and forgets the '\0'. Fix 2 things. */
 import type { CheckStep, Program, RoomLogic } from '../contract.ts';
 import type { Floor4Data } from '../data.ts';

@@ -55,7 +55,8 @@ function glowTexture(): Three {
 }
 
 /* the destination board (水牌): white enamel, black characters, like the boards hung on the side of old carriages:
-   郑州 → 巩义南 large, the pinyin small under it; with no trip, just 末班车 → 家 */
+   郑州 → 巩县 large, the pinyin small under it (ZHENGZHOU — GONGXIAN; no year, a board names only the stations); with
+   no trip, just 末班车 → 家 */
 function boardTexture(trip: Trip | null): Three {
     const c = document.createElement('canvas');
     c.width = 512;
