@@ -15,6 +15,7 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Floor4Data } from '../data.ts';
+import { type Belongings, belongings } from '../kit/belongings.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { type DisplayRow, displayRow } from '../kit/display.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
@@ -114,6 +115,8 @@ export interface Room4Built extends BuiltRoom {
         lamp(): Promise<void>;
         clue(): Promise<void>;
         felix(hold?: number): Promise<void>;
+        /* his things on the counter and the floor (kit/belongings.ts) */
+        belongings: Belongings['qa'];
     };
 }
 
@@ -215,6 +218,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
             },
         })),
     );
+
+    /* his photograph, thermos and open suitcase (kit/dress.ts placed them): close-ups, the flashback, the flag */
+    const things = belongings(st);
 
     /* the school bag on the top shelf, and the suitcase of the fright */
     const bm = room.markers.require('part', 'schoolbag');
@@ -370,6 +376,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room4Built {
                 await note.read();
             },
             felix: (hold = 30) => st.felix.show(hold),
+            belongings: things.qa,
         },
     }) as Room4Built;
 }
