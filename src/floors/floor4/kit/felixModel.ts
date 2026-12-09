@@ -83,6 +83,7 @@ uniform vec3 f4Tint;
 uniform float f4Desat;
 uniform float f4Pale;
 uniform float f4Feet;
+uniform vec2 f4Fade;
 `;
 /* after the textures and the normal map; replaces the (absent) scene lighting */
 const FRAG_LIGHT = `
@@ -97,7 +98,7 @@ const FRAG_LIGHT = `
     outgoingLight = albedo * ( f4Ambient + f4KeyColor * wrap ) + f4Rim * fres;
     vec3 ghost = vec3( 0.55, 0.6, 0.64 ) * ( 0.35 + lum * 1.1 ) * ( 0.55 + 0.45 * wrap ) + f4Rim * fres * 1.6;
     outgoingLight = mix( outgoingLight, ghost, f4Pale );
-    diffuseColor.a *= mix( f4Feet, 1.0, smoothstep( 0.02, 0.32, f4Y ) );
+    diffuseColor.a *= mix( f4Feet, 1.0, smoothstep( f4Fade.x, f4Fade.y, f4Y ) );
     /* the stare: his eyes go dark, two hollows (bind-pose space: the eyes of the model) */
     if ( f4Hollow > 0.0 && f4P.z > 0.035 ) {
         vec3 sc = vec3( 1.0, 1.45, 0.55 );
@@ -109,27 +110,34 @@ const FRAG_LIGHT = `
 }
 #include <opaque_fragment>`;
 
-function ghostMaterial(src: Three): Three {
+/* Felix's paint, for the figure and for the hollow face (kit/hollow.ts): his own textures, lit in the shader */
+export function ghostMaterial(
+    src: Three,
+    o: { see?: boolean; desat?: number; feet?: number; fade?: [number, number]; name?: string } = {},
+): Three {
+    const see = o.see !== false;
     const m = new THREE.MeshLambertMaterial({
+        color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1),
         map: src.map ?? null,
         normalMap: src.normalMap ?? null,
         normalScale: src.normalScale ? src.normalScale.clone() : new THREE.Vector2(1, 1),
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
+        transparent: see,
+        opacity: see ? 0 : 1,
+        depthWrite: !see,
         depthFunc: THREE.LessEqualDepth,
         side: THREE.FrontSide,
     });
-    m.name = 'felix-ghost';
+    m.name = o.name ?? 'felix-ghost';
     const u = {
         f4Key: { value: new THREE.Vector3(0.25, 1, 0.45).normalize() },
         f4KeyColor: { value: new THREE.Color(0.62, 0.64, 0.66) },
         f4Ambient: { value: new THREE.Color(0.1, 0.115, 0.13) },
         f4Rim: { value: new THREE.Color(0.1, 0.15, 0.2) },
         f4Tint: { value: new THREE.Color(0.86, 0.92, 1.0) },
-        f4Desat: { value: 0.55 },
+        f4Desat: { value: o.desat ?? 0.55 },
         f4Pale: { value: 0 },
-        f4Feet: { value: 0.25 },
+        f4Feet: { value: o.feet ?? 0.25 },
+        f4Fade: { value: new THREE.Vector2(...(o.fade ?? [0.02, 0.32])) },
         f4Hollow: { value: 0 },
     };
     m.userData.f4 = u;
@@ -143,7 +151,7 @@ function ghostMaterial(src: Three): Three {
             );
         shader.fragmentShader = FRAG_PARS + shader.fragmentShader.replace('#include <opaque_fragment>', FRAG_LIGHT);
     };
-    m.customProgramCacheKey = () => 'f4-felix-ghost';
+    m.customProgramCacheKey = () => `f4-${m.name}-${see ? 'see' : 'solid'}`;
     return m;
 }
 

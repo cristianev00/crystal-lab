@@ -14,6 +14,7 @@
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import {
+    type BakedClock,
     type BakedDoor,
     type BakedLamp,
     type BakedRoom,
@@ -25,6 +26,7 @@ import { clearSubtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { apparition, pickSpot, type Spot, spotsOf } from './apparition.ts';
+import { warmUp } from './art.ts';
 import { type Atmos, type AtmosOptions, atmos } from './atmos.ts';
 import { doorShot, type Wide } from './doorShot.ts';
 import { type Ctl, type Dread, dread, type Fright, typedAgo } from './dread.ts';
@@ -33,6 +35,7 @@ import { type Field, field } from './field.ts';
 import { type Fx, fx } from './fx.ts';
 import { type Lens, lens } from './lens.ts';
 import { type StationLights, stationLights } from './lights.ts';
+import { platformClock } from './platformClock.ts';
 import { SAMPLE } from './sampleNames.ts';
 import * as samples from './samples.ts';
 import { codeRunning } from './scares.ts';
@@ -64,6 +67,8 @@ export interface StationOptions {
     door?: string;
     /* the clock marker */
     clock: string;
+    /* on the platform side: the cast-iron platform clock over the baked one (kit/platformClock.ts) */
+    platformClock?: boolean;
     /* where Felix stands: a character marker, or [x, z, facing (rad, 0 = towards +z)] where the room has none */
     felix: string | readonly [number, number, number];
     /* seconds in the room (not in a close-up, no code running) before the room's own fright may come */
@@ -91,6 +96,8 @@ export type FrightState = 'waiting' | 'playing' | 'done' | 'cancelled';
 export interface Station {
     stage: Stage;
     room: BakedRoom;
+    /* the room's clock (the platform clock where there is one) */
+    clock: BakedClock;
     rest: Shot;
     device: Shot;
     lens: Lens;
@@ -190,7 +197,8 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     const room = bakedRoom(o.name, o.markers);
     const rest = room.shot('camera', 'rest');
     const device = o.deviceShot ?? room.shot('focus', o.device);
-    room.clock(o.clock).set(23, 59);
+    const clockOf: BakedClock = (o.platformClock ? platformClock(room, o.clock) : null) ?? room.clock(o.clock);
+    clockOf.set(23, 59);
     bulbs(room, o.look.bulb ?? 2.6);
 
     samples.setBed(o.platform ? SAMPLE.ambPlatform : SAMPLE.ambHall);
@@ -214,6 +222,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     });
     /* the dynamic light over the baked materials: before anything else joins the room's group */
     const fieldOf = field(room);
+    fieldOf.adopt(room.group);
     const fxOf = fx(stage);
 
     const door = o.door ? wallDoor(room.door(o.door)) : null;
@@ -226,6 +235,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         boy.group.rotation.y = o.felix[2];
     }
     room.group.add(boy.group);
+    warmUp(stage, boy.group);
     const spots = spotsOf(room, o.spots ?? []);
 
     /* the air: dust over the lit part of the room (the lamps' extent and the camera), beams under the tubes */
@@ -253,7 +263,6 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     let roomCtl: Ctl | null = null;
     let roomState: FrightState = 'waiting';
     const frights: Fright[] = [];
-    const clockOf = room.clock(o.clock);
     let lastSpot: Spot | null = null;
     frights.push({
         id: 'felix',
@@ -388,6 +397,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     const self: Station = {
         stage,
         room,
+        clock: clockOf,
         rest,
         device,
         lens: lensOf,

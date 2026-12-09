@@ -118,3 +118,23 @@ if (typeof window !== 'undefined')
         pictures: [...images.keys()].sort(),
         errors: errors.slice(),
     });
+
+/* compile an object's shaders now (while the room is being built), not on the frame it first shows: the scares'
+   cuts must not stall on a shader */
+export function warmUp(stage: { renderer?: Three; camera?: Three; scene?: Three } | null, object: Three): void {
+    const r = stage?.renderer;
+    if (!r?.compile || !stage?.camera) return;
+    const was: Three[] = [];
+    object.traverse((o: Three) => {
+        if (!o.visible) {
+            was.push(o);
+            o.visible = true;
+        }
+    });
+    try {
+        r.compile(object, stage.camera, stage.scene ?? null);
+    } catch {
+        /* it compiles when it first shows instead */
+    }
+    for (const o of was) o.visible = false;
+}
