@@ -260,3 +260,59 @@ def sheen(s, wet):
     val = acc * fres * weight * float(c["shine"]) * 0.45
     out[sel] = val
     return np.repeat(out[:, None], 3, 1) * np.array([0.9, 0.97, 1.0], np.float32)[None, :]
+
+
+# ------------------------------------------------------------------ outdoors (room 5's yard)
+
+def yard(s, L):
+    """The yard's light (n, 3) after AO: soot and damp on the ground and walls (no indoor rules: no floor at y 0, no
+    ceiling), and the wet sheen of the yard's lamps seen from the rest camera: long streaks down the polished rail
+    tops, a broken glint on the wet ballast and on the island's concrete. Lamps: configure(yard_lamps=[(x, y, z,
+    power, (r, g, b)), ...])."""
+    c = _CFG
+    g = float(c["grime"])
+    n = len(s.x)
+    m = np.ones((n, 3), np.float32)
+    blot = fbm(s.x * 0.35, s.y * 0.35, s.z * 0.35, 4, 21)
+    m *= (1.0 - np.clip(0.35 * sstep(0.45, 0.75, blot) * g, 0, 0.6)[:, None] * BROWN[None, :]).astype(np.float32)
+    w = s.wall
+    if w.any():
+        st = fbm(s.u[w] * 5.0, s.y[w] * 0.4, s.d[w] + 31.0, 3, 22)
+        a = 0.3 * sstep(0.55, 0.8, st) + 0.3 * np.exp(-(s.y[w] + 1.24) / 0.6)
+        m[w] *= (1.0 - np.clip(a * g, 0, 0.8)[:, None] * BROWN[None, :]).astype(np.float32)
+    L = L * m
+    lamps = c.get("yard_lamps") or []
+    cam = c["cam"]
+    if not lamps or cam is None:
+        return L
+    rail = (s.ny > 0.9) & (s.y > -1.0) & (s.y < -0.9)
+    ground = (s.ny > 0.8) & (s.y < -1.1)
+    slab = (s.ny > 0.8) & (s.y > -0.05) & (s.y < 0.05)
+    sel = np.flatnonzero(rail | ground | slab)
+    if len(sel) == 0:
+        return L
+    P = np.stack([s.x[sel], s.y[sel], s.z[sel]], 1).astype(np.float32)
+    N = np.stack([s.nx[sel], s.ny[sel], s.nz[sel]], 1).astype(np.float32)
+    V = np.array(cam, np.float32)[None, :] - P
+    V /= np.linalg.norm(V, axis=1, keepdims=True) + 1e-6
+    nv = np.clip((N * V).sum(1), 0.02, 1.0)
+    R = 2 * nv[:, None] * N - V
+    fres = 0.04 + 0.96 * (1 - nv) ** 5
+    wet = sstep(0.42, 0.62, fbm(P[:, 0] * 0.7 + 3.0, 1.0 + 0 * P[:, 0], P[:, 2] * 0.7, 4, 23))
+    isr, isg = rail[sel], ground[sel]
+    shin = np.where(isr, 220.0, np.where(isg, 45.0, 70.0)).astype(np.float32)
+    weight = np.where(isr, 2.2, np.where(isg, 0.5 * wet, 0.6 * wet)).astype(np.float32)
+    albedo = np.where(isr, 0.48, np.where(isg, 0.28, 0.6)).astype(np.float32)
+    acc = np.zeros((len(sel), 3), np.float32)
+    for (lx, ly, lz, power, col) in lamps:
+        Ld = np.array([lx, ly, lz], np.float32)[None, :] - P
+        d2 = (Ld * Ld).sum(1) + 1e-3
+        Ld /= np.sqrt(d2)[:, None]
+        cosr = np.clip((R * Ld).sum(1), 0, 1)
+        facing = np.clip((N * Ld).sum(1), 0, 1)
+        v = facing * (cosr ** shin) * (shin + 2) / (2 * math.pi) * power / (1.0 + d2 * 0.08)
+        acc += v[:, None] * np.array(col, np.float32)[None, :]
+    add = acc * (fres * weight * float(c["shine"]) * 0.3 / albedo)[:, None]
+    L[sel] += add
+    print(f"YARD sheen texels {len(sel)}, rail {int(rail.sum())}, max {float(add.max()):.3f} p99 {float(np.percentile(add.max(1), 99)):.3f}")
+    return L
