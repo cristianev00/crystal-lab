@@ -4,7 +4,9 @@
    - the railway posters of Henan (Shaolin, Longmen, the Yellow River bridge) on the side walls of the halls, between
      what the rooms already hang there (signs, notice boards, the extinguisher), each on the wall's own baked light
      and a little crooked, the way posters are after years on a station wall
-   - room 4, the lost-property counter: the old photograph of Felix and Clara, lying by the clerk's note
+   - room 4, the lost-property counter: the 1936 photograph of Felix with Clara and his father, lying by the clerk's
+     note; his red thermos in its wicker basket at the counter's other end; and, on the floor in front of the counter,
+     unclaimed, the open 1930s suitcase with a boy's coat and cap in it and three blank tags (kit/models.ts)
    - room 5, the covered platform: the city at night (the Erqi tower lit, snow on the roofs) far out beyond the low
      retaining wall across the track, where the room had only black; seen as you look right, over the track in front
      of the carriage
@@ -14,6 +16,7 @@
    Places are in each room's own coordinates (blender/floor4/roomN.py: the walls at X0/X1, the things on them). */
 import type { BakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import type { PictureName } from './art.ts';
+import { prop, tower } from './models.ts';
 import { backdrop, onWall } from './props.ts';
 
 const L = Math.PI / 2; /* a left wall (x = X0) faces +x */
@@ -61,16 +64,30 @@ export function dress(room: BakedRoom, name: string): void {
             lift: 0.0025,
             grime: 0.92,
         });
+    if (name === 'room4') {
+        /* the counter top is at y 1.0 from x -6 to 2.3, z -3.2 … -2.6 (room4.py: the ledger at x -0.7, the shoe at
+           -3.1): the thermos in the free stretch between them, turned to the rest view, its peony towards you */
+        prop(room, 'thermos', { at: [-1.6, 1.0, -2.93], yaw: 0.55, light: 0.62 });
+        /* on the floor in front of the counter, left of the middle of the rest view (the boxes are at x -3.85) */
+        prop(room, 'suitcase-open', { at: [-1.55, 0.0, -1.75], yaw: 0.72, light: 0.6 });
+    }
     if (name === 'room5')
-        /* the low wall is at x = 7, its top 0.35 m up; the canopy's edge at x = 4.6, 4.2 m up: from the rest camera the
-           gap reaches about -8 … +28 m up at x = 60. The panorama's roofs start just over the wall's top. */
+        /* the low wall is at x = 7, its top 0.35 m up; the canopy's edge at x = 4.6, 4.2 m up. The panorama stands at
+           x = 56 (it was at 60, on the camera's far plane, which cut most of it away): the same picture, as much
+           smaller, so from the rest view it covers what it did, about -8 … +28 m up at x = 60. The panorama's roofs
+           start just over the wall's top. */
         backdrop(room, 'zhengzhou-night', {
-            at: [60, 9, -4],
+            at: [56, 8.5, -3.67],
             facing: -Math.PI / 2,
-            width: 140,
+            width: 130.7,
             dark: 0.7,
             fade: [0.12, 0.12, 0.2, 0.12],
         });
+    if (name === 'room5')
+        /* the Erqi tower: in front of the panorama's own painted tower (u 0.51; its base 2.9 m and its top 17.9 m up
+           as the picture stood at x = 60), a little nearer (x = 54) and as much smaller, so from the rest view it
+           stands where the painted one does and covers it */
+        tower(room, { at: [54, 2.77, -2.26], height: 13.9, yaw: -Math.PI / 2 });
     if (name === 'room6')
         /* the track (z -14.4, rails 1.02 m below the platform) runs out of the room at x = 12: the picture's rails go on
            into the fog from there, its horizon at the eye (1.55 m), turned so its platform is on the room's side */
