@@ -3,9 +3,16 @@
 
      pnpm tsx scripts/assets/floor4-audio.ts [source folder]      (default: media-in/floor4)
 
+   It converts every .mp3 in the folder it is given. The main checkout's media-in/floor4 also keeps the raw files of
+   names the floor no longer uses (the 29 old station names), so to add new files, give it a folder holding only those.
+
    Per category (artifacts/media-requests-floor4.md names the files):
-     voice   announcer-*, station-*   trim silence, -16 LUFS, 32 kHz, 48 kb/s
+     voice   announcer-*, station-*,  trim silence, -16 LUFS, 32 kHz, 48 kb/s
+             felix-*
      sfx     sfx-*                    trim silence (long tails kept), -18 LUFS, 32 kHz, 48 kb/s
+     film    film-*                   a sound bed for one of the four films (kit/reel.ts): kept at the film's exact length
+                                      (padded or cut to the next 0.5 s, never trimmed, so it stays in sync), a 0.03 s
+                                      fade in and a 0.3 s fade out, -20 LUFS, 32 kHz, 48 kb/s
      amb     amb-*                    30 s loops: the last 2 s crossfaded into the first 2 s (no click), -30 LUFS, 48 kb/s
      music   music-rooms              cut on its 4 s piano cycle (first strike at 4.12 s, 19 cycles) with a 0.5 s
                                       crossfade into the bar before the first strike, -24 LUFS, 64 kb/s
@@ -60,8 +67,19 @@ const duration = (file: string): number =>
     );
 
 function planFor(name: string): Plan | null {
-    if (/^(announcer|station)-/.test(name))
+    if (/^(announcer|station|felix)-/.test(name))
         return { target: -16, rate: 32000, kbps: 48, shape: () => trimBoth(-50), loop: false };
+    if (/^film-/.test(name))
+        return {
+            target: -20,
+            rate: 32000,
+            kbps: 48,
+            shape: (file) => {
+                const len = Math.round(duration(file) * 2) / 2;
+                return `apad,atrim=0:${len},afade=t=in:d=0.03,afade=t=out:st=${len - 0.3}:d=0.3`;
+            },
+            loop: false,
+        };
     if (/^sfx-/.test(name)) return { target: -18, rate: 32000, kbps: 48, shape: () => trimBoth(-60), loop: false };
     if (/^amb-/.test(name))
         return {
