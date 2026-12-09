@@ -20,10 +20,12 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { clearSubtitle, subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Floor4Data } from '../data.ts';
+import { warmUp } from '../kit/art.ts';
 import { clue, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
 import { angleTo, type Ctl, inView } from '../kit/dread.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
+import { hollowFace } from '../kit/hollow.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
@@ -73,6 +75,8 @@ export interface Room5Built extends BuiltRoom {
         fright(): Promise<void>;
         clue(): Promise<void>;
         felix(hold?: number): Promise<void>;
+        /* the jump scare's hit alone, held for `hold` seconds (the screenshots) */
+        hit(hold?: number): Promise<void>;
     };
 }
 
@@ -88,6 +92,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         device: 'sign',
         door: 'room6',
         clock: 'platform',
+        platformClock: true,
         felix: 'felix',
         frightAfter: LOOK.frightAfter,
         tier: 5,
@@ -183,13 +188,20 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
          (field.shade) follows them.
        3 three times the lights stutter back: Felix stands on the platform, nearer each time, facing you.
        4 black and silence; a rush rising out of nothing; the hit: the lights flash on, he is right in front of you
-         for a third of a second, the picture tears; a cut to black; then the lights come slowly back, and he is gone. */
+         for a third of a second, the picture tears; a cut to black; then the lights come slowly back, and he is gone.
+         The hit is his hollow face (kit/hollow.ts: black eyes, wet hair) filling the view; without that model, the
+         whole figure a step in front of you. */
     const order = [...st.tubes].sort((a, b) => Number(b.marker.props.order ?? 0) - Number(a.marker.props.order ?? 0));
     const NEARER: [number, number][] = [
         [-1.7, -13.8],
         [-2.0, -9.6],
         [-2.1, -5.6],
     ];
+    const face = st.stage.lowQuality ? null : hollowFace();
+    if (face) {
+        room.group.add(face.group);
+        warmUp(st.stage, face.group);
+    }
     const jump = async (ctl: Ctl) => {
         const { lights, field, fx, felix: boy, stage } = st;
         const all = (k: number) => {
@@ -202,6 +214,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
             fx.reset();
             boy.pop(0);
             boy.group.position.y = 0;
+            face?.hide();
             clearSubtitle();
             samples.hush(1, 1.5);
         });
@@ -274,15 +287,18 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         spook.swell({ seconds: 2.3 });
         fx.lean(1, 2.3);
         if (!(await ctl.wait(2.3))) return;
-        const c = stage.camera.position;
-        const ahead = new THREE.Vector3();
-        stage.camera.getWorldDirection(ahead);
-        ahead.y = 0;
-        ahead.normalize();
-        /* right in front of you, a little right of the middle: his head against the lit carriage, not the dark pillar */
-        facing(c.x + ahead.x * 1.3 - ahead.z * 0.32, c.z + ahead.z * 1.3 + ahead.x * 0.32);
-        boy.group.position.y = 0.2;
-        boy.pop(1);
+        if (face) face.hit(stage.camera);
+        else {
+            const c = stage.camera.position;
+            const ahead = new THREE.Vector3();
+            stage.camera.getWorldDirection(ahead);
+            ahead.y = 0;
+            ahead.normalize();
+            /* right in front of you, a little right of the middle: his head against the lit carriage, not the pillar */
+            facing(c.x + ahead.x * 1.3 - ahead.z * 0.32, c.z + ahead.z * 1.3 + ahead.x * 0.32);
+            boy.group.position.y = 0.2;
+            boy.pop(1);
+        }
         all(1);
         lights.shade(1.25);
         field.shade({ k: 0 });
@@ -294,6 +310,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         all(0);
         lights.shade(0.05);
         fx.dark(1, 0);
+        face?.hide();
         boy.pop(0);
         boy.group.position.y = 0;
         if (!(await ctl.wait(1.1))) return;
@@ -391,6 +408,18 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
             fright: () => st.fright.run(),
             clue: () => notice.read(),
             felix: (hold = 30) => st.felix.show(hold),
+            hit: async (hold = 3) => {
+                const { lights, field, fx, stage } = st;
+                for (const l of order) lights.set(l, 1);
+                lights.shade(1.25);
+                field.shade({ k: 0 });
+                if (face) face.hit(stage.camera, { lunge: 0.02, seconds: hold });
+                fx.kick({ split: 0.6, warp: 0.6, flash: 0.3, fall: 2 });
+                await wait(hold);
+                face?.hide();
+                lights.shade(1);
+                fx.reset();
+            },
         },
     }) as Room5Built;
 }

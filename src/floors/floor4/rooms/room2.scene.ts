@@ -8,7 +8,7 @@
    runs off the ticket when the loop never stops), the lights falter. Right: the first ticket clicks out and slides
    towards you, the camera leans over it (ticketShot: the ticket fills most of the 3D window, so the name and the fare read at 1280x720), then
    the door shot. The printed letters are drawn darker than the atlas (inkier(): thin dot-matrix strokes would go grey
-   at this size). Frights: the window's shutter drops by itself, the printer runs behind it, and it rises on a ticket for FELIX;
+   at this size); on the pink card picture only their ink is printed, multiplied onto the card. Frights: the window's shutter drops by itself, the printer runs behind it, and it rises on a ticket for FELIX;
    knocks from inside the dark window; lean in to the rate card and a small hand fogs onto its glass. */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
@@ -17,6 +17,7 @@ import { sound } from '../../../engine/audio/sound.ts';
 import { subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } from '../../../engine/contract.ts';
 import type { Floor4Data } from '../data.ts';
+import { texture } from '../kit/art.ts';
 import { clue, HAND, paper, SANS, text } from '../kit/clue.ts';
 import { displayRow } from '../kit/display.ts';
 import type { Ctl } from '../kit/dread.ts';
@@ -65,6 +66,8 @@ export interface Room2Built extends BuiltRoom {
         fright(): Promise<void>;
         clue(): Promise<void>;
         felix(hold?: number): Promise<void>;
+        /* the printed ticket out on the counter, and the close-up on it (the screenshots) */
+        ticket(nm: string, fr: string, hold?: number): Promise<void>;
     };
 }
 
@@ -104,7 +107,18 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
     const fare = displayRow(room, 'ticket_fare');
     name.set('');
     fare.set('');
-    inkier(name.mesh, fare.mesh);
+    /* the card is the pink hard-card ticket of the art (kit/art.ts), under the printed rows */
+    const cardMesh = room.node('ticket_card') as Three;
+    const cardMap = texture('ticket-zhengzhou');
+    if (cardMesh?.material && cardMap) {
+        const m = cardMesh.material.clone();
+        const k = Number(m.userData.light ?? 1);
+        m.map = cardMap;
+        m.color = new THREE.Color(1, 1, 1).multiplyScalar(Math.min(1, k * 1.05));
+        m.alphaTest = 0.4;
+        cardMesh.material = m;
+    }
+    inkier([name.mesh, fare.mesh], !!(cardMesh?.material && cardMap));
     ticket.visible = false;
 
     /* the shutter of the window (up at rest) */
@@ -289,6 +303,14 @@ function build(ctx: SceneContext, d: Floor4Data): Room2Built {
             fright: () => st.fright.run(),
             clue: () => card.read(),
             felix: (hold = 30) => st.felix.show(hold),
+            ticket: async (nm: string, fr: string, hold = 4) => {
+                ticket.visible = true;
+                slide(out, 0.01);
+                await wait(0.05);
+                name.set(nm);
+                fare.set(fr);
+                await st.lens.focus(ticketShot(), hold, 0.4);
+            },
         },
     }) as Room2Built;
     return built;
@@ -351,19 +373,31 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
 
 /* The printed letters, darker: the atlas's thin dot-matrix strokes go grey when filtered down, so anything darker than
    the card is pushed towards the ink (one cloned material for both rows of the ticket, nothing else changes). */
-function inkier(...meshes: Three[]): void {
+function inkier(meshes: Three[], onCard = false): void {
     const src = meshes[0]?.material;
     if (!src) return;
     const mat = src.clone();
     mat.onBeforeCompile = (shader: { fragmentShader: string }) => {
         shader.fragmentShader = shader.fragmentShader.replace(
             '#include <map_fragment>',
-            `#include <map_fragment>
+            onCard
+                ? /* only the ink, multiplied onto the card picture under it: the cell's paper is the card's own */
+                  `#include <map_fragment>
+            float f4ink = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / max(0.02, dot(diffuse, vec3(0.3, 0.59, 0.11)));
+            diffuseColor.rgb = mix(vec3(0.07, 0.06, 0.09), vec3(1.0), smoothstep(0.12, 0.45, f4ink));`
+                : `#include <map_fragment>
             float f4ink = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
             diffuseColor.rgb *= mix(0.22, 1.0, smoothstep(0.07, 0.24, f4ink));`,
         );
     };
-    mat.customProgramCacheKey = () => 'f4-ticket-ink';
+    mat.customProgramCacheKey = () => (onCard ? 'f4-ticket-ink-card' : 'f4-ticket-ink');
+    if (onCard) {
+        mat.transparent = true;
+        mat.premultipliedAlpha = true;
+        mat.blending = THREE.MultiplyBlending;
+        mat.depthWrite = false;
+        mat.fog = false;
+    }
     for (const m of meshes) m.material = mat;
 }
 

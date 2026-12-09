@@ -217,7 +217,7 @@ test('rooms 2-4 are solvable from the task box alone: no clue opened, the notebo
    so with the switch on frights come within seconds; with it off, none may come and Felix never shows. */
 async function scareRun(game: Game, seconds: number, off: boolean) {
     const page = game.page;
-    const seen: { room: number; log: { id: string }[]; felix: number }[] = [];
+    const seen: { room: number; log: { id: string }[]; felix: number; model: boolean }[] = [];
     await game.open();
     if (off) {
         /* the header's switch, as a teacher turns it off */
@@ -250,7 +250,14 @@ async function scareRun(game: Game, seconds: number, off: boolean) {
         const log = await page.evaluate(
             () => (window as unknown as { __F4_DREAD__?: { log: { id: string }[] } }).__F4_DREAD__?.log.slice() ?? [],
         );
-        seen.push({ room: index + 1, log, felix });
+        /* the station's Felix is the rigged model (kit/felixModel.ts), not the old figure */
+        const model = await page.evaluate(() => {
+            const room = window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as unknown as
+                | { station?: { felix: { group: { userData: { felixModel?: boolean } } } } }
+                | undefined;
+            return room?.station?.felix.group.userData.felixModel === true;
+        });
+        seen.push({ room: index + 1, log, felix, model });
     }
     return seen;
 }
@@ -260,7 +267,72 @@ test('with the 惊吓 switch off, no scare ever fires and Felix never shows', as
     for (const r of seen) {
         expect(r.log, `room ${r.room}: frights with the switch off`).toEqual([]);
         expect(r.felix, `room ${r.room}: Felix with the switch off`).toBe(0);
+        expect(r.model, `room ${r.room}: the Felix kept away is the rigged model`).toBe(true);
     }
+    game.expectNoProblems();
+});
+
+/* The art of src/floors/floor4/art (kit/art.ts): Felix is the rigged model and moves (his joints turn from one frame to
+   the next while he stands there), room 5's jump scare has his hollow face, the platform clocks are the cast-iron one. */
+test('Felix is the rigged model and moves; the hollow face and the platform clock are there', async ({ game }) => {
+    const page = game.page;
+    await game.open();
+    const art = await page.evaluate(
+        () =>
+            (
+                window as unknown as { __F4_ART__?: () => { models: string[]; pictures: string[]; errors: string[] } }
+            ).__F4_ART__?.() ?? null,
+    );
+    expect(art?.errors, 'nothing failed to load').toEqual([]);
+    expect(art?.models).toEqual(expect.arrayContaining(['felix', 'felix-hollow', 'platform-clock']));
+    expect(art?.pictures.length, 'the ten pictures').toBe(10);
+    await game.jumpTo(2);
+    /* show him (the room's QA hook, past the director) and read his joints twice, half a second apart */
+    const joints = () =>
+        page.evaluate(() => {
+            // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+            const room = window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as any;
+            const g = room?.station?.felix.group;
+            // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+            let mesh: any = null;
+            // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+            g?.traverse((o: any) => {
+                if (o.isSkinnedMesh && !mesh) mesh = o;
+            });
+            return {
+                model: g?.userData.felixModel === true,
+                visible: !!g?.visible,
+                bones: mesh?.skeleton.bones.length ?? 0,
+                // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+                q: (mesh?.skeleton.bones ?? []).flatMap((b: any) => b.quaternion.toArray()) as number[],
+            };
+        });
+    await page.evaluate(() => {
+        // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+        const room = window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as any;
+        /* standing in the aisle, a little aside of the view's middle (he is gone when looked at straight on) */
+        void room.qa.felix(8);
+    });
+    await page.waitForTimeout(800);
+    const a = await joints();
+    await page.waitForTimeout(1000);
+    const b = await joints();
+    expect(a.model, 'the station Felix is the model').toBe(true);
+    expect(a.bones, 'his 21 joints').toBe(21);
+    expect(a.visible, 'shown').toBe(true);
+    const moved = a.q.reduce((m, v, i) => Math.max(m, Math.abs(v - (b.q[i] ?? v))), 0);
+    expect(moved, 'his joints turn while he stands (breath, sway, the head)').toBeGreaterThan(0.001);
+    await game.jumpTo(4);
+    const room5 = await page.evaluate(() => {
+        // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+        const g = (window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as any)?.group;
+        return {
+            hollow: !!g?.getObjectByName('felix-hollow'),
+            clock: !!g?.getObjectByName('platform_clock_platform'),
+            city: !!g?.getObjectByName('art_zhengzhou-night'),
+        };
+    });
+    expect(room5).toEqual({ hollow: true, clock: true, city: true });
     game.expectNoProblems();
 });
 

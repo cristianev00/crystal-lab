@@ -6,6 +6,7 @@
 import { loadBakedRooms } from '../../engine/assets/bakedRoom.ts';
 import type { ContractRoom, FloorManifest } from '../../engine/contract.ts';
 import { type Floor4Data, roomData } from './data.ts';
+import { loadArt } from './kit/art.ts';
 import { withResult } from './kit/notebook.ts';
 import { SCARES_KEY } from './kit/scares.ts';
 import { fitTask } from './kit/taskFit.ts';
@@ -46,6 +47,6 @@ export const floor4: FloorManifest<Floor4Data> = {
     keepAcrossReset: ['sound', 'seed'],
     /* engine/game.ts calls this with pcSeed('escape4.'): #seed=N, else this PC's saved seed */
     data: (seed) => roomData(seed),
-    prepare: [() => loadBakedRooms(models), fitTask],
+    prepare: [() => loadBakedRooms(models), loadArt, fitTask],
     rooms: rooms as unknown as ContractRoom[],
 };
