@@ -221,7 +221,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room1Built {
             await board.idle();
         },
         async openDoor(s: Stage) {
-            if (st.door) await doorShot(s, st.door);
+            if (!st.door) return;
+            await doorShot(s, st.door);
+            /* the hall's own door shot ends in the dark doorway too: the next room travels on from it */
+            st.film.exited();
         },
         qa: {
             state: () => ({

@@ -28,6 +28,7 @@ import type { Stage } from '../../../engine/render/stage.ts';
 import { apparition, pickSpot, type Spot, spotsOf } from './apparition.ts';
 import { warmUp } from './art.ts';
 import { type Atmos, type AtmosOptions, atmos } from './atmos.ts';
+import { type Film, film } from './cinema.ts';
 import { doorShot, type Wide } from './doorShot.ts';
 import { type Ctl, type Dread, dread, type Fright, typedAgo } from './dread.ts';
 import { dress } from './dress.ts';
@@ -117,6 +118,8 @@ export interface Station {
     spots: Spot[];
     door: BakedDoor | null;
     hum: ReturnType<typeof sfx.hum>;
+    /* the room as a shot of the film (kit/cinema.ts): its arrival, the drift and lean, and the door shot's hand-off */
+    film: Film;
     frames: ((dt: number, t: number) => void)[];
     pickables: { object: Three; react(): unknown; busy?: boolean }[];
     /* nothing may happen by itself now: a close-up, a door shot, or code running */
@@ -352,11 +355,23 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         });
 
     let director: Dread | null = null;
+    /* the arrival and the life of the room (kit/cinema.ts); it drives the camera before the director's first frame */
+    const filmOf = film({
+        stage,
+        room: Number(o.name.replace(/\D/g, '')) || 0,
+        rest: { camera: rest.camera, look: rest.look, fov: rest.fov },
+        fx: fxOf,
+        lights,
+        hum,
+        tier: o.tier,
+        frightPlaying: () => !!director?.playing,
+    });
     let nextChime = 40 + Math.random() * 25;
     let t = 0;
     const stops: (() => void)[] = [];
 
     const frames: ((dt: number, t: number) => void)[] = [
+        (dt) => filmOf.frame(dt),
         (dt) => lights.frame(dt),
         (dt) => air.frame(dt),
         (dt) => boy.frame(dt, { away: !lookingAt(stage, boy.group.position), quiet: true }),
@@ -417,6 +432,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         spots,
         door,
         hum,
+        film: filmOf,
         frames,
         pickables,
         quiet,
@@ -465,6 +481,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                 fov: 52,
             };
             await doorShot(stage, door, wide);
+            filmOf.exited();
         },
         onStop(fn) {
             stops.push(fn);
@@ -484,6 +501,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                 frames,
                 pickables,
                 stop() {
+                    filmOf.stop();
                     hum.stop();
                     clearSubtitle();
                     director?.stop();

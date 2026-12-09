@@ -342,3 +342,86 @@ test('with the 惊吓 switch on, the same visit does bring frights (the check ab
     expect(all.length, JSON.stringify(seen)).toBeGreaterThan(2);
     game.expectNoProblems();
 });
+
+/* The film (kit/cinema.ts): the floor opens on the title shot, every new room on its own arrival move that ends exactly
+   on the room's rest view, a solved room's door shot leads into the next room's travel shot, and none of it ever holds
+   the student up: typing during a move cuts it to the rest view and the key still reaches the editor. Read through the
+   film's QA object (window.__F4_CINEMA__) and the stage. */
+interface CinemaLog {
+    room: number;
+    kind: string;
+    ended: string | null;
+    reason?: string;
+}
+
+async function cinema(game: Game): Promise<{ active: string | null; log: CinemaLog[] }> {
+    return game.page.evaluate(() => {
+        const c = (window as unknown as { __F4_CINEMA__?: { active(): string | null; log: CinemaLog[] } })
+            .__F4_CINEMA__;
+        return { active: c?.active() ?? null, log: (c?.log ?? []).map((e) => ({ ...e })) };
+    });
+}
+
+/* how far the camera is from the room's rest view (its position, what it looks at, its lens) */
+async function offRest(game: Game): Promise<number> {
+    return game.page.evaluate(() => {
+        // biome-ignore lint/suspicious/noExplicitAny: three.js objects
+        const s = window.__THREE_GAME_TEST_HOOKS__?.stage() as any;
+        const room = s.room;
+        const look = room.look;
+        return Math.max(
+            Math.abs(s.rest.x - room.camera.x),
+            Math.abs(s.rest.y - room.camera.y),
+            Math.abs(s.rest.z - room.camera.z),
+            Math.abs(s.look.x - look.x),
+            Math.abs(s.look.y - look.y),
+            Math.abs(s.look.z - look.z),
+            Math.abs(s.camera.fov - (room.fov ?? s.camera.fov)) / 10,
+        );
+    });
+}
+
+test('the film: the title shot, each room its own arrival ending on the rest view, typing cuts it short, the door shot leads into the next room', async ({
+    game,
+    page,
+    plan,
+}) => {
+    await game.open();
+    /* the opening, with the station's name over it */
+    await expect.poll(async () => (await cinema(game)).active, { message: 'the title shot plays' }).toBe('title');
+    await expect(page.locator('#scene .f4-title')).toContainText('郑州站 · 1996 · 末班车');
+    await expect.poll(async () => (await cinema(game)).active, { timeout: 15_000 }).toBeNull();
+    expect((await cinema(game)).log[0]).toMatchObject({ room: 1, kind: 'title', ended: 'done' });
+    expect(await offRest(game), 'the opening ends on the rest view').toBeLessThan(1e-4);
+
+    /* a level jump: the room's own move, away from the rest view while it plays, settling on it */
+    await game.jumpTo(1);
+    await expect.poll(async () => (await cinema(game)).active).toBe('jump');
+    expect(await offRest(game), 'the camera is moving, not at rest').toBeGreaterThan(0.05);
+    await expect.poll(async () => (await cinema(game)).active, { timeout: 10_000 }).toBeNull();
+    expect((await cinema(game)).log.at(-1)).toMatchObject({ room: 2, kind: 'jump', ended: 'done' });
+    expect(await offRest(game), 'the move ends on the rest view').toBeLessThan(1e-4);
+
+    /* typing during a move: the move cuts to the rest view at once, and the editor gets every key */
+    await game.jumpTo(2);
+    await expect.poll(async () => (await cinema(game)).active).toBe('jump');
+    await page.locator('#code .cm-content').click();
+    expect((await cinema(game)).active, 'a click in the editor does not stop the move').toBe('jump');
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type('// typed while the camera moved');
+    expect((await cinema(game)).log.at(-1)).toMatchObject({ room: 3, kind: 'jump', ended: 'skipped', reason: 'key' });
+    expect(await offRest(game), 'cut to the rest view').toBeLessThan(1e-4);
+    expect(await game.editorText()).toContain('// typed while the camera moved');
+
+    /* a solved room's door shot hands over to the next room's travel shot */
+    await game.jumpTo(0);
+    await game.setCode(plan.rooms[0].answer);
+    const solved = await game.run();
+    expect(solved.kind, solved.text).toBe('solved');
+    await game.nextButton.click();
+    await expect.poll(async () => (await cinema(game)).log.at(-1)?.kind).toBe('travel');
+    expect((await cinema(game)).log.at(-1)?.room).toBe(2);
+    await expect.poll(async () => (await cinema(game)).active, { timeout: 10_000 }).toBeNull();
+    expect(await offRest(game), 'the travel shot ends on the rest view').toBeLessThan(1e-4);
+    game.expectNoProblems();
+});
