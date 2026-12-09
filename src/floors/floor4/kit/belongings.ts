@@ -92,15 +92,25 @@ export function drawTag(g: CanvasRenderingContext2D, w: number, h: number): void
     g.lineTo(w * 0.88, h * 0.4);
     g.stroke();
     text(g, '郑州', w / 2, h * 0.5, w * 0.2, { font: HAND, color: ink, maxW: w * 0.8 });
-    text(g, '↓', w / 2, h * 0.6, w * 0.13, { font: HAND, color: ink });
+    /* the arrow, in the same pen: 郑州 → 巩县, written downwards */
+    g.strokeStyle = ink;
+    g.lineWidth = w * 0.02;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(w / 2, h * 0.565);
+    g.lineTo(w / 2 + w * 0.005, h * 0.64);
+    g.moveTo(w / 2 - w * 0.05, h * 0.61);
+    g.lineTo(w / 2 + w * 0.005, h * 0.642);
+    g.lineTo(w / 2 + w * 0.055, h * 0.606);
+    g.stroke();
     text(g, '巩县', w / 2, h * 0.7, w * 0.2, { font: HAND, color: ink, maxW: w * 0.8 });
-    text(g, 'Felix · Zhengzhou → Gongxian', w / 2, h * 0.84, w * 0.075, {
+    text(g, 'Felix · Zhengzhou → Gongxian', w / 2, h * 0.835, w * 0.085, {
         font: 'Georgia,serif',
         weight: 'italic 400',
         color: ink,
         maxW: w * 0.88,
     });
-    text(g, '1936', w / 2, h * 0.91, w * 0.075, { font: 'Georgia,serif', weight: 'italic 400', color: ink });
+    text(g, '1936', w / 2, h * 0.91, w * 0.085, { font: 'Georgia,serif', weight: 'italic 400', color: ink });
 }
 
 let tagTex: Three = null;
@@ -208,7 +218,15 @@ function steam(at: Three): Steam {
     const map = wispTexture();
     const puffs = Array.from({ length: 7 }, (_, k) => {
         const s = new THREE.Sprite(
-            new THREE.SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+            new THREE.SpriteMaterial({
+                map,
+                color: new THREE.Color(0.55, 0.55, 0.53),
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                fog: false,
+                blending: THREE.AdditiveBlending,
+            }),
         );
         s.renderOrder = 24;
         s.userData.t = k / 7;
@@ -238,7 +256,7 @@ function steam(at: Three): Steam {
             for (const s of puffs) {
                 const t = (s.userData.t + dt / 2.4) % 1;
                 s.userData.t = t;
-                s.position.set(Math.sin(t * 5 + s.id) * 0.012 * t, t * 0.16, Math.cos(t * 4 + s.id) * 0.008 * t);
+                s.position.set(Math.sin(t * 5 + s.id) * 0.012 * t, t * 0.12, Math.cos(t * 4 + s.id) * 0.008 * t);
                 const size = 0.025 + t * 0.07;
                 s.scale.set(size, size * 1.3, 1);
                 s.material.opacity = fade * Math.sin(Math.PI * t) * 0.75;
@@ -299,10 +317,10 @@ export function belongings(st: Station): Belongings {
         down.y = 0;
         down.normalize();
         const fov = 30;
-        /* about 60 % of the room window's height (it is wider than 16:9 on the lab screens) */
-        const d = Math.max(p.height / 0.6, p.width / (0.6 * 1.78)) / (2 * Math.tan(((fov / 2) * Math.PI) / 180));
+        /* about half the room window's height (it is wider than 16:9 on the lab screens) */
+        const d = Math.max(p.height / 0.52, p.width / (0.52 * 1.78)) / (2 * Math.tan(((fov / 2) * Math.PI) / 180));
         /* aimed a little nearer than its middle, so it sits above the subtitle bar */
-        const aim = at.clone().addScaledVector(down, d * 0.09);
+        const aim = at.clone().addScaledVector(down, d * 0.11);
         const cam = at
             .clone()
             .addScaledVector(up, d * 0.94)
@@ -314,9 +332,8 @@ export function belongings(st: Station): Belongings {
         };
         const hit = hitBox(p.width * 1.4 + 0.03, p.height * 1.4 + 0.03, 0.04);
         hit.name = 'belongings_photo_hit';
-        hit.position.copy(at);
-        hit.quaternion.copy(photo.quaternion);
-        room.group.add(hit);
+        /* on the photograph itself, so its glint (kit/glint.ts) lights the picture */
+        photo.add(hit);
         photoLook = async () => {
             looked.photo = true;
             const first = !filmShown && !codeRunning() && !low();
@@ -374,9 +391,14 @@ export function belongings(st: Station): Belongings {
         hit.name = 'belongings_suitcase_hit';
         hit.position.set(0, 0.2, 0);
         suitcase.add(hit);
+        /* it glints until he has it back (kit/glint.ts: one-shot); once the flag is set on this PC it no longer does
+           (a hidden hit box still takes the click: the raycaster does not look at visibility) */
+        hit.userData.glintOnce = true;
+        hit.visible = !hasSuitcase();
         suitcaseLook = async () => {
             looked.suitcase = true;
             keepSuitcase();
+            hit.visible = false;
             await look(shot, LINES.suitcase, 5);
         };
         st.pickables.push({ object: hit, react: () => suitcaseLook?.() });
@@ -388,11 +410,13 @@ export function belongings(st: Station): Belongings {
     if (thermos) {
         const base = thermos.getWorldPosition(new THREE.Vector3());
         const front = new THREE.Vector3(0, 0, 1).applyQuaternion(thermos.getWorldQuaternion(new THREE.Quaternion()));
-        const at = base.clone().add(new THREE.Vector3(0, 0.19, 0));
-        const cam = at.clone().addScaledVector(front, 0.78).addScaledVector(up, 0.16);
+        /* framed from its waist up, with room over the cork for the steam */
+        const at = base.clone().add(new THREE.Vector3(0, 0.25, 0));
+        const cam = at.clone().addScaledVector(front, 1.2).addScaledVector(up, 0.1);
         const shot: LensShot = {
             camera: { x: cam.x, y: cam.y, z: cam.z },
-            look: { x: at.x, y: at.y - 0.05, z: at.z },
+            /* aimed under its middle: it sits above the subtitle bar, with the steam over it */
+            look: { x: at.x, y: at.y - 0.08, z: at.z },
             fov: 30,
         };
         wisp = steam(base.clone().add(new THREE.Vector3(0, 0.325, 0)));
@@ -545,7 +569,7 @@ export interface Carry {
 
 /* Felix carries his suitcase in his right hand: fixed to the rig's right-hand bone (felixModel.ts JOINT), hanging
    straight down from it whatever the arm does, broadside along his body, fading with him. */
-export function carrySuitcase(boy: Felix, size = 0.42): Carry {
+export function carrySuitcase(boy: Felix, size = 0.58): Carry {
     const { group: kase, materials } = closedSuitcase();
     const name = JOINT['Hand.R'] ?? 'RightHand';
     let bone: Three = null;
@@ -561,12 +585,16 @@ export function carrySuitcase(boy: Felix, size = 0.42): Carry {
     const qb = new THREE.Quaternion();
     const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
     const sb = new THREE.Vector3();
+    const side = new THREE.Vector3();
     const place = () => {
         if (!state.on) return;
         const parent = kase.parent;
         if (bone) bone.getWorldPosition(hand);
         else boy.group.localToWorld(hand.set(-0.2, 0.62, 0.02));
         hand.y -= 0.045;
+        /* held a little out from his side, so it clears his coat (his right is his own -x) */
+        boy.group.getWorldQuaternion(q);
+        hand.addScaledVector(side.set(-1, 0, 0).applyQuaternion(q), size * 0.17);
         /* upright, its long side along the way he faces */
         boy.group.getWorldQuaternion(q).multiply(turn);
         parent.getWorldQuaternion(qb);
