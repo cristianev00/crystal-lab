@@ -285,8 +285,18 @@ test('Felix is the rigged model and moves; the hollow face and the platform cloc
             ).__F4_ART__?.() ?? null,
     );
     expect(art?.errors, 'nothing failed to load').toEqual([]);
-    expect(art?.models).toEqual(expect.arrayContaining(['felix', 'felix-hollow', 'platform-clock']));
-    expect(art?.pictures.length, 'the ten pictures').toBe(10);
+    expect(art?.models).toEqual(
+        expect.arrayContaining([
+            'felix',
+            'felix-hollow',
+            'platform-clock',
+            'train-car',
+            'erqi-tower',
+            'suitcase-open',
+            'thermos',
+        ]),
+    );
+    expect(art?.pictures.length, 'the twelve pictures').toBe(12);
     await game.jumpTo(2);
     /* show him (the room's QA hook, past the director) and read his joints twice, half a second apart */
     const joints = () =>
@@ -319,7 +329,7 @@ test('Felix is the rigged model and moves; the hollow face and the platform cloc
     await page.waitForTimeout(1000);
     const b = await joints();
     expect(a.model, 'the station Felix is the model').toBe(true);
-    expect(a.bones, 'his 21 joints').toBe(21);
+    expect(a.bones, 'his 52 joints').toBe(52);
     expect(a.visible, 'shown').toBe(true);
     const moved = a.q.reduce((m, v, i) => Math.max(m, Math.abs(v - (b.q[i] ?? v))), 0);
     expect(moved, 'his joints turn while he stands (breath, sway, the head)').toBeGreaterThan(0.001);
@@ -388,9 +398,9 @@ test('the film: the title shot, each room its own arrival ending on the rest vie
     plan,
 }) => {
     await game.open();
-    /* the opening, with the station's name over it */
+    /* the opening: the film (kit/reel.ts, test/e2e/floor4-films.spec.ts), then the push with the station's name */
     await expect.poll(async () => (await cinema(game)).active, { message: 'the title shot plays' }).toBe('title');
-    await expect(page.locator('#scene .f4-title .zh')).toHaveText('郑州站 · 末班车');
+    await expect(page.locator('#scene .f4-title .zh')).toHaveText('郑州站 · 末班车', { timeout: 15_000 });
     await expect(page.locator('#scene .f4-title .years')).toHaveText('1936 → 1996');
     await expect.poll(async () => (await cinema(game)).active, { timeout: 15_000 }).toBeNull();
     expect((await cinema(game)).log[0]).toMatchObject({ room: 1, kind: 'title', ended: 'done' });

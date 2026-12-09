@@ -3,15 +3,19 @@
    It sits inside #scene (like the subtitle bar), so it never covers the editor or the task box; a click on it, or the
    room being left, takes it away. endingLines() is pure, so the tests use it.
    Behind the card, when the floor's pictures loaded (kit/art.ts; room 6 passes their URLs), the ending's pictures
-   follow one another, each fading in over the last with a slow push in: the station's front that night, Felix
-   stepping up into the carriage with his ticket, then home - the cave house in 巩县 (Gongyi) with its lamp lit, in the
-   snow, where his father waits. Felix is Clara's son (Floor 3's singer); his father is from 巩县. He waited for this
+   follow one another, each fading in over the last with a slow push in: the station's front that night, 1936 (the
+   film flashback-1936: Felix with his mother and father), Felix stepping up into the carriage with his ticket, then
+   home - the cave house in 巩县 (Gongyi) with its lamp lit, in the snow, where his father waits (the film ending-home,
+   held on its last frame). A picture that has a film plays it inside itself (kit/reel.ts), over its still: on the low
+   tier, or when the film fails, or a press or key skips it, the still is what shows. Felix is Clara's son (Floor 3's singer); his father is from 巩县. He waited for this
    train one winter night in 1936 and was still waiting 60 years later.
    The card then sits low on the left as a caption, one line at a time (the last two stay), so the pictures read.
    skipControl() is the finale's way out for the teacher: a small 跳过 Skip button in the corner of the 3D window, the
    Esc key, or a click anywhere on the 3D window jumps to the ending card. */
 import type { Bilingual } from '../../../engine/contract.ts';
 import type { Floor4Data } from '../data.ts';
+import type { FilmName } from './art.ts';
+import { playReel, type Reel } from './reel.ts';
 
 export function endingLines(d: Floor4Data): Bilingual[] {
     const w = d.room6.word;
@@ -45,7 +49,7 @@ const CSS = `
   background: rgba(0, 0, 0, 0); transition: background 1.6s; cursor: pointer; }
 .f4-ending.on { background: rgba(0, 0, 0, 0.35); }
 .f4-ending.pics { align-items: flex-end; justify-content: flex-start; padding: 0 0 12px 12px; box-sizing: border-box; }
-.f4-ending .pic { position: absolute; inset: 0; background: #000 center / cover no-repeat; opacity: 0;
+.f4-ending .pic { position: absolute; inset: 0; background: #000 center / cover no-repeat; opacity: 0; overflow: hidden;
   transition: opacity 2.2s ease-in-out; filter: saturate(0.82) brightness(0.86) contrast(1.04); }
 .f4-ending .pic.on { opacity: 1; animation: f4-push 16s linear forwards; }
 .f4-ending .shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.2s;
@@ -83,13 +87,18 @@ export interface Ending {
     remove(): void;
 }
 
-/* the pictures behind the card: [url, seconds after the start it fades in] */
-export type EndingPicture = [string, number];
+/* the pictures behind the card: [url of the still, seconds after the start it fades in, the film it plays, if any] */
+export type EndingPicture = [string, number, FilmName?];
 
 /* show the ending in #scene, a line every `gap` seconds */
 export function showEnding(
     lines: Bilingual[],
-    { gap = 1.4, pictures = [], at }: { gap?: number; pictures?: EndingPicture[]; at?: number[] } = {},
+    {
+        gap = 1.4,
+        pictures = [],
+        at,
+        low,
+    }: { gap?: number; pictures?: EndingPicture[]; at?: number[]; low?: () => boolean } = {},
 ): Ending | null {
     const scene = document.getElementById('scene');
     if (!scene) return null;
@@ -107,8 +116,28 @@ export function showEnding(
     scene.appendChild(el);
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(setTimeout(() => el.classList.add('on'), 30));
+    const reels: Reel[] = [];
     el.querySelectorAll('.pic').forEach((pic, i) => {
-        timers.push(setTimeout(() => pic.classList.add('on'), 30 + (pictures[i]?.[1] ?? 0) * 1000));
+        const film = pictures[i]?.[2];
+        timers.push(
+            setTimeout(
+                () => {
+                    pic.classList.add('on');
+                    /* its film inside it, over the still; the last picture's film stays on its last frame */
+                    if (film)
+                        reels.push(
+                            playReel(film, {
+                                parent: pic as HTMLElement,
+                                low,
+                                fadeIn: 1.2,
+                                fadeOut: 1.0,
+                                hold: i === pictures.length - 1,
+                            }),
+                        );
+                },
+                30 + (pictures[i]?.[1] ?? 0) * 1000,
+            ),
+        );
     });
     const ps = [...el.querySelectorAll('p')];
     ps.forEach((p, i) => {
@@ -126,6 +155,7 @@ export function showEnding(
     });
     const remove = () => {
         for (const t of timers) clearTimeout(t);
+        for (const r of reels) r.stop('stopped', 0);
         el.remove();
     };
     el.addEventListener('click', remove);

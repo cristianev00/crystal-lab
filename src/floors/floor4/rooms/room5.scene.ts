@@ -8,7 +8,7 @@
    number when it starts at 0, the old '#' flaps after the name when it forgets the '\0'. Wrong: the flaps that
    differ from the right sign jam, the lights falter. Right: the name clacks in, the old flaps after it turn blank one
    by one, the lights come on in the carriage, its door slides open, and Felix stands by it. Then the door shot.
-   Frights: Felix black against the carriage's lit window; and the floor's jump scare (see `jump` below): the
+   Frights: Felix black against the carriage's lit window (found, the film scare-window flashes up full frame); and the floor's jump scare (see `jump` below): the
    announcer breaks off, the dark comes down the platform, Felix nearer each time the lights stutter back, then right
    in front of you.
    Sound: the recorded platform ambience; now and then after the far chime, the full announcement (announcer-arriving)
@@ -27,8 +27,10 @@ import { angleTo, type Ctl, inView } from '../kit/dread.ts';
 import { type FlapBoard, flapBoard } from '../kit/flaps.ts';
 import { hollowFace } from '../kit/hollow.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import { playReel } from '../kit/reel.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
+import { codeRunning, scaresOn } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
 import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
@@ -360,11 +362,36 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
                     boy.pop(k / 12);
                     if (!(await ctl.wait(0.1))) return;
                 }
+                let found = false;
                 for (let k = 0; k < 70; k++) {
                     if (!(await ctl.wait(0.1))) return;
-                    if (!ctl.forced && angleTo(st.stage, head) < 0.16) break;
+                    if (!ctl.forced && angleTo(st.stage, head) < 0.16) {
+                        found = true;
+                        break;
+                    }
                 }
+                /* found him: he is gone from the platform, and for a moment the window fills the screen with him
+                   behind it (the film scare-window, kit/reel.ts): only with the 惊吓 switch on and no #calm (even
+                   when the screenshots force the fright), never on the low tier, never while code runs; a press or a
+                   key ends it; when it cannot play, he is simply gone, as before */
                 boy.hide(true);
+                if ((found || ctl.forced) && scaresOn() && !codeRunning() && !st.stage.lowQuality) {
+                    const film = playReel('scare-window', {
+                        low: () => !!st.stage.lowQuality,
+                        fadeIn: 0.06,
+                        fadeOut: 0.6,
+                        className: 'f4-reel-scare',
+                    });
+                    if (film.playing) {
+                        ctl.undo(() => film.stop('stopped', 0));
+                        sfx.buzz({ volume: 0.7 });
+                        while (film.playing)
+                            if (!(await ctl.wait(0.1)) || !scaresOn()) {
+                                film.stop('stopped', 0);
+                                return;
+                            }
+                    }
+                }
                 await ctl.wait(0.5);
                 boy.group.position.y = 0;
             },
