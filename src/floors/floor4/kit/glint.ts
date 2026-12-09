@@ -21,10 +21,9 @@
    QA (window.__F4_GLINT__): off (true: nothing is drawn, for screenshots that must not change), warp (time runs this
    many times faster: the tests), list() (every glint of the room now). */
 import * as THREE from 'three';
-import { isTeacher } from '../../../engine/flags.ts';
+import { isCalm, isTeacher } from '../../../engine/flags.ts';
 import { hit } from '../../../engine/render/picking.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
-import { calmMotion } from './cinema.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -38,11 +37,11 @@ export const EVERY: readonly [number, number] = [6, 9];
 export const EVERY_USED: readonly [number, number] = [15, 20];
 /* the star's brightness held on hover, and the steady glow of #calm */
 export const HOVER = 0.85;
-export const CALM = 0.22;
+export const CALM = 0.3;
 /* the star's size as a share of the view's height (so it reads the same near and far) */
-const SIZE = 0.05;
+const SIZE = 0.085;
 /* warm white; above 1 so the core passes the stage's bloom threshold (engine/render/stage.ts: 1.35) */
-const STAR = new THREE.Color(1.0, 0.9, 0.74).multiplyScalar(1.7);
+const STAR = new THREE.Color(1.0, 0.9, 0.74).multiplyScalar(2.2);
 const SHEEN = new THREE.Color(1.0, 0.88, 0.7);
 /* the surface pass: its peak during a bloom, and its level on hover */
 const SWEEP = 0.5;
@@ -58,6 +57,9 @@ export interface ClueGlint {
     blocked?: () => boolean;
     at: { x: number; y: number; z: number };
     normal: { x: number; y: number; z: number };
+    /* the face's size, metres */
+    w: number;
+    h: number;
 }
 
 export interface Pickable {
@@ -151,9 +153,9 @@ function starTexture(): Three {
     g.globalCompositeOperation = 'lighter';
     const core = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
     core.addColorStop(0, 'rgba(255,250,240,1)');
-    core.addColorStop(0.08, 'rgba(255,240,212,0.7)');
-    core.addColorStop(0.25, 'rgba(255,222,176,0.16)');
-    core.addColorStop(0.6, 'rgba(255,210,160,0)');
+    core.addColorStop(0.05, 'rgba(255,240,212,0.75)');
+    core.addColorStop(0.16, 'rgba(255,222,176,0.14)');
+    core.addColorStop(0.45, 'rgba(255,210,160,0)');
     g.fillStyle = core;
     g.fillRect(0, 0, S, S);
     const ray = (angle: number, len: number, thin: number, a: number) => {
@@ -171,8 +173,8 @@ function starTexture(): Three {
         g.fill();
         g.restore();
     };
-    ray(0, 1, 0.05, 0.95);
-    ray(Math.PI / 2, 1, 0.05, 0.95);
+    ray(0, 1, 0.035, 1);
+    ray(Math.PI / 2, 1, 0.035, 1);
     ray(Math.PI / 4, 0.45, 0.06, 0.35);
     ray(-Math.PI / 4, 0.45, 0.06, 0.35);
     starTex = new THREE.CanvasTexture(c);
@@ -222,6 +224,9 @@ const box = new THREE.Box3();
 const v = new THREE.Vector3();
 const centre = new THREE.Vector3();
 const dims = new THREE.Vector3();
+const n = new THREE.Vector3();
+const up = new THREE.Vector3();
+const right = new THREE.Vector3();
 
 interface Glint {
     p: Pickable;
@@ -270,6 +275,7 @@ export function glints(o: GlintOptions): Glints {
     let hintSeen = false;
     let drawn = 0;
     let stopped = false;
+    let hovered: Pickable | null = null;
     const between = (r: readonly [number, number]) => r[0] + (r[1] - r[0]) * rand();
 
     const armed = () => o.env.teacher() || hintSeen || t >= HUNT;
@@ -312,7 +318,7 @@ export function glints(o: GlintOptions): Glints {
         o.group.add(sprite);
         const g: Glint = {
             p,
-            name: p.object.name || `${kind}${list.length}`,
+            name: p.object.name || p.object.parent?.name || `${kind}${list.length}`,
             kind,
             clue,
             hidden: !!clue?.hidden,
@@ -355,11 +361,21 @@ export function glints(o: GlintOptions): Glints {
         return true;
     }
 
-    /* where the star sits: on a card its middle, on anything else the top corner nearest you; a hair towards you */
+    /* where the star sits: on a clue card its top right corner, on another small flat card its middle, on anything else the top corner nearest you; a hair towards you */
     function place(g: Glint, cam: Three): void {
         if (g.clue) {
-            const { at, normal } = g.clue;
-            g.anchor.set(at.x + normal.x * 0.035, at.y + normal.y * 0.035, at.z + normal.z * 0.035);
+            /* a card: its top right corner, a little in (off the writing, against the darker wall round it) */
+            const { at, normal, w, h } = g.clue;
+            n.set(normal.x, normal.y, normal.z).normalize();
+            up.set(0, 1, 0);
+            if (Math.abs(n.y) > 0.8) up.set(0, 0, -1);
+            right.crossVectors(up, n).normalize();
+            up.crossVectors(n, right).normalize();
+            g.anchor
+                .set(at.x, at.y, at.z)
+                .addScaledVector(right, w * 0.42)
+                .addScaledVector(up, h * 0.38)
+                .addScaledVector(n, 0.035);
             return;
         }
         box.makeEmpty();
@@ -382,8 +398,8 @@ export function glints(o: GlintOptions): Glints {
                         g.anchor.copy(v);
                     }
                 }
-            /* a little in from the very corner, so it sits on the thing */
-            g.anchor.lerp(v.set(centre.x, box.max.y, centre.z), 0.12);
+            /* well in from the very corner, so it sits on the thing, not in the air beside it */
+            g.anchor.lerp(v.set(centre.x, box.max.y, centre.z), 0.4);
         }
         if (cam) g.anchor.add(v.copy(cam.position).sub(g.anchor).setLength(0.03));
     }
@@ -433,6 +449,7 @@ export function glints(o: GlintOptions): Glints {
             const fov = cam?.fov ?? 50;
             drawn = 0;
             for (const g of list) {
+                g.hover = !!hovered && g.p === hovered;
                 const ok = eligible(g);
                 let want = 0;
                 let sheenWant = 0;
@@ -502,7 +519,7 @@ export function glints(o: GlintOptions): Glints {
             }
         },
         hover(p) {
-            for (const g of list) g.hover = !!p && g.p === p;
+            hovered = p;
         },
         get armed() {
             return armed();
@@ -541,6 +558,7 @@ export function glints(o: GlintOptions): Glints {
             if (current === self) current = null;
         },
     };
+    for (const p of o.pickables) adopt(p);
     current = self;
     return self;
 }
@@ -557,6 +575,17 @@ export function glintQuiet(s: {
     fright: boolean;
 }): boolean {
     return s.arrival || s.film || s.closeUp || s.sway < 0.9 || (s.walking ?? 0) > 0 || s.fright;
+}
+
+/* #calm or reduced motion: kit/cinema.ts calmMotion(), the same test (not imported: cinema.ts pulls in the audio,
+   which needs a window, and the unit tests run without one) */
+function calmMotion(): boolean {
+    if (isCalm()) return true;
+    try {
+        return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+        return false;
+    }
 }
 
 const reelPlaying = (): boolean => {
