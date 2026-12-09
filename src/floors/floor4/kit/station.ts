@@ -30,6 +30,7 @@ import { warmUp } from './art.ts';
 import { type Atmos, type AtmosOptions, atmos } from './atmos.ts';
 import { doorShot, type Wide } from './doorShot.ts';
 import { type Ctl, type Dread, dread, type Fright, typedAgo } from './dread.ts';
+import { dress } from './dress.ts';
 import { type Felix, felix } from './felix.ts';
 import { type Field, field } from './field.ts';
 import { type Fx, fx } from './fx.ts';
@@ -221,6 +222,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
         onTick: (k) => sfx.tink({ volume: k }),
     });
     /* the dynamic light over the baked materials: before anything else joins the room's group */
+    dress(room, o.name);
     const fieldOf = field(room);
     fieldOf.adopt(room.group);
     const fxOf = fx(stage);
