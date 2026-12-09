@@ -7,8 +7,14 @@
    names the floor no longer uses (the 29 old station names), so to add new files, give it a folder holding only those.
 
    Per category (artifacts/media-requests-floor4.md names the files):
-     voice   announcer-*, station-*,  trim silence, -16 LUFS, 32 kHz, 48 kb/s
+     voice   announcer-*, station-*,  trim silence (station names -40 dB, the rest -50 dB), -16 LUFS, 32 kHz, 48 kb/s
              felix-*
+             The 12 Henan station names (wave 21) are made by ElevenLabs eleven_v3, voice "Matilda" (XrExE9yKIg1WjnnlVkGX),
+             language_code zh, from the sentence "下一站，<characters>。" (e.g. 下一站，邯郸。): a bare name was misread
+             (安阳 as 潘阳, 邯郸 as 韩登). The name is cut out of the sentence at its first character (from the word
+             timestamps of ElevenLabs speech-to-text scribe_v1, 0.1 s early) and saved as media-in/floor4/station-<NAME>.mp3
+             (mono, 44.1 kHz, 128 kb/s); this script then trims and normalises it. Each was checked by transcribing
+             it back (scribe_v1, zh) to characters that read the same in pinyin.
      sfx     sfx-*                    trim silence (long tails kept), -18 LUFS, 32 kHz, 48 kb/s
      film    film-*                   a sound bed for one of the four films (kit/reel.ts): kept at the film's exact length
                                       (padded or cut to the next 0.5 s, never trimmed, so it stays in sync), a 0.03 s
@@ -67,7 +73,10 @@ const duration = (file: string): number =>
     );
 
 function planFor(name: string): Plan | null {
-    if (/^(announcer|station|felix)-/.test(name))
+    /* a station name is cut from the end of a v3 sentence ("下一站，邯郸。") and keeps a faint low-level tail, so its
+       trim threshold is -40 dB instead of -50 */
+    if (/^station-/.test(name)) return { target: -16, rate: 32000, kbps: 48, shape: () => trimBoth(-40), loop: false };
+    if (/^(announcer|felix)-/.test(name))
         return { target: -16, rate: 32000, kbps: 48, shape: () => trimBoth(-50), loop: false };
     if (/^film-/.test(name))
         return {
