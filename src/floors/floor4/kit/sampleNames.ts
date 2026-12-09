@@ -6,7 +6,8 @@
    -18, ambience -30, music -24); LEVEL is the gain each plays at on top of that, so the categories sit under each
    other (file loudness + gain, before the speaker filters): announcements ≈ -21 LUFS, station names ≈ -22, the far
    announcement in room 5 ≈ -30, effects ≈ -21…-26 (the footsteps -33, soft), the finale's music ≈ -27.5, the rooms'
-   music ≈ -32 (-40 while ducked; Floor 2's music plays at ≈ -29.5), the ambience bed ≈ -39.5. Three effects came out
+   music ≈ -32 (-40 while ducked; Floor 2's music plays at ≈ -29.5), the ambience bed ≈ -39.5; Felix ≈ -18.5 (his hum ≈ -26, his sigh ≈ -24), the far horn ≈ -29, the films' beds
+   ≈ -24.5 (the scare's -26). Three effects came out
    of the converter quieter than -18 because their peaks were limited (flapboard -24.4, footsteps -27.4, gate -20.1). */
 import { recordedStations } from './stations.ts';
 
@@ -19,6 +20,12 @@ export const SAMPLE = {
     arriving: 'announcer-arriving',
     broken: 'announcer-broken',
     doors: 'sfx-train-doors',
+    hornFar: 'sfx-horn-far',
+    /* Felix: his thanks in the finale, a hum when his silhouette is seen (now and then), a sigh as he stands up from
+       room 5's bench */
+    felixThanks: 'felix-thanks',
+    felixHum: 'felix-hum',
+    felixSigh: 'felix-sigh',
     /* room 6 and its finale */
     shutter: 'sfx-shutter',
     clockbell: 'sfx-clockbell',
@@ -34,7 +41,24 @@ export const SAMPLE = {
     ambHall: 'amb-hall',
     ambPlatform: 'amb-platform',
     musicRooms: 'music-rooms',
+    /* the four films' sound beds (kit/reel.ts FILM_SOUND) */
+    filmOpening: 'film-opening',
+    filmFlashback: 'film-flashback',
+    filmHome: 'film-home',
+    filmScare: 'film-scare',
 } as const;
+
+/* Felix's hum when you see his silhouette (kit/station.ts): now and then, not every time (k: a random number 0..1) */
+export const HUM_CHANCE = 0.35;
+export const humsNow = (k: number): boolean => k < HUM_CHANCE;
+
+/* the sound bed each film (kit/art.ts FilmName) plays in step with its picture (kit/reel.ts) */
+export const FILM_SOUND: Record<string, string> = {
+    'opening-station': SAMPLE.filmOpening,
+    'flashback-1936': SAMPLE.filmFlashback,
+    'ending-home': SAMPLE.filmHome,
+    'scare-window': SAMPLE.filmScare,
+};
 
 export type SampleName = (typeof SAMPLE)[keyof typeof SAMPLE] | `station-${string}`;
 
@@ -65,6 +89,17 @@ export const LEVEL: Record<string, number> = {
     'amb-hall': 0.35,
     'amb-platform': 0.35,
     'music-rooms': 0.4,
+    /* far off across the yard, now and then */
+    'sfx-horn-far': 0.3,
+    /* Felix close: his thanks clear over the finale's music; the hum and the sigh soft, at a distance */
+    'felix-thanks': 0.75,
+    'felix-hum': 0.32,
+    'felix-sigh': 0.4,
+    /* the films' beds (file -20 LUFS): about -24.5, the scare's -26 (quiet dread, no jump) */
+    'film-opening': 0.6,
+    'film-flashback': 0.6,
+    'film-home': 0.6,
+    'film-scare': 0.5,
 };
 /* every station name */
 export const STATION_LEVEL = 0.55;

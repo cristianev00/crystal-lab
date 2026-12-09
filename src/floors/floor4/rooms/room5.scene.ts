@@ -12,7 +12,8 @@
    announcer breaks off, the dark comes down the platform, Felix nearer each time the lights stutter back, then right
    in front of you.
    Sound: the recorded platform ambience; now and then after the far chime, the full announcement (announcer-arriving)
-   half heard through the old speaker; the carriage door is the recorded train door (kit/sound.ts hiss). */
+   half heard through the old speaker; a far train horn across the yard now and then (sfx-horn-far, kit/station.ts
+   farHorn); the carriage door is the recorded train door (kit/sound.ts hiss); Felix's sigh as he stands up. */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { hasBakedRoom } from '../../../engine/assets/bakedRoom.ts';
@@ -89,7 +90,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         name: 'room5',
         platform: true,
         announce: SAMPLE.arriving,
-        prefetch: [SAMPLE.broken, SAMPLE.doors],
+        farHorn: SAMPLE.hornFar,
+        prefetch: [SAMPLE.broken, SAMPLE.doors, SAMPLE.felixSigh, SAMPLE.filmScare],
         markers: ROOM5_MARKERS,
         look: LOOK,
         device: 'sign',
@@ -478,6 +480,8 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
             await r.lightCarriage();
             await r.openCarDoor();
             st.felix.show(6);
+            /* his small sigh as he stands up (the recording only; else the subtitle alone, as before) */
+            samples.play(SAMPLE.felixSigh, { delay: 0.6, speaker: 'soft' });
             subtitle(
                 { zh: '（有人从长椅上站了起来）', en: '(someone stands up from the bench)' },
                 { delay: 0.6, hold: 2.6 },
