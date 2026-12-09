@@ -165,7 +165,7 @@ def carriage(K):
     props.part("cardoor", "car_door", (xs, 0.0, dz), slide=[0.0, 0.0, -0.8], w=0.78, h=1.9)
     P.detail.append(box("car_step", (0.3, 0.04, 0.8), (x0 - 0.05, 0.1, dz), K.iron))
     P.detail.append(K.letters.face("car_plate", 1.3, 0.3, (xs - 0.002, 2.4, zr - 2.6), [
-        Line("郑州 — 巩县", FONT_ZH, 0.11, 0, 0.05), Line("YZ 25B  345678  硬座车", FONT_EN, 0.06, 0, -0.08)],
+        Line("郑州 — 巩县", FONT_ZH, 0.11, 0, 0.05), Line("YZ 25B  345678  硬座车", FONT_ZH, 0.06, 0, -0.08)],
         bg=(0.07, 0.19, 0.12), ink=(0.72, 0.62, 0.28), rot_y=-math.pi / 2, grime=0.35))
     return P, (xc, by, ze + 0.11)
 
