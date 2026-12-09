@@ -17,9 +17,14 @@ import type { Floor4Data } from '../data.ts';
 import type { FilmName } from './art.ts';
 import { playReel, type Reel } from './reel.ts';
 
-export function endingLines(d: Floor4Data): Bilingual[] {
+/* the line the ending gains when the student brought him his suitcase (room 4, kit/belongings.ts) */
+export const SUITCASE_LINE: Bilingual = { zh: '他拿回了自己的箱子。', en: 'He has his suitcase back.' };
+/* where it goes: right after he boards */
+const SUITCASE_AT = 3;
+
+export function endingLines(d: Floor4Data, o: { suitcase?: boolean } = {}): Bilingual[] {
     const w = d.room6.word;
-    return [
+    const lines: Bilingual[] = [
         {
             zh: '钟走到了 00:00。1936 年的那班末班车，终于进站了。',
             en: 'The clock reaches 00:00. The last train of 1936 comes in at last.',
@@ -39,6 +44,17 @@ export function endingLines(d: Floor4Data): Bilingual[] {
         },
         { zh: '第四层通关！', en: 'Floor 4 is done!' },
     ];
+    if (o.suitcase) lines.splice(SUITCASE_AT, 0, SUITCASE_LINE);
+    return lines;
+}
+
+/* the lines' times (seconds) with the suitcase line slotted in when it is there: halfway between the boarding line
+   and the next, so every other line keeps its time (and the card its moment) */
+export function endingAt(at: number[], suitcase: boolean): number[] {
+    if (!suitcase) return at;
+    const a = at[SUITCASE_AT - 1] ?? 0;
+    const b = at[SUITCASE_AT] ?? a + 2;
+    return [...at.slice(0, SUITCASE_AT), +((a + b) / 2).toFixed(2), ...at.slice(SUITCASE_AT)];
 }
 
 const esc = (s: string) =>
