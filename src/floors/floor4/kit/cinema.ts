@@ -32,7 +32,16 @@ import * as THREE from 'three';
 import { sound } from '../../../engine/audio/sound.ts';
 import { isCalm } from '../../../engine/flags.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
-import { ARRIVALS, type ArrivalShot, arrivalSeconds, OPENING, TITLE } from './arrivals.ts';
+import {
+    ARRIVALS,
+    type ArrivalKind,
+    type ArrivalShot,
+    arrivalSeconds,
+    decideArrival,
+    type FloorSeen,
+    OPENING,
+    TITLE,
+} from './arrivals.ts';
 import { typedAgo } from './dread.ts';
 import type { Fx } from './fx.ts';
 import type { StationLights } from './lights.ts';
@@ -41,8 +50,6 @@ import { codeRunning } from './scares.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
-
-export type ArrivalKind = 'title' | 'travel' | 'jump' | 'none';
 
 export interface RestView {
     camera: { x: number; y: number; z: number };
@@ -93,7 +100,7 @@ interface Qa {
 }
 
 /* what the page remembers between rooms: the room shown last, the room whose door shot ended last, a room shown yet */
-const floor = { last: 0, exited: 0, shown: false };
+const floor: FloorSeen = { last: 0, exited: 0, shown: false };
 let active: Film | null = null;
 
 const qa: Qa = {
@@ -110,19 +117,6 @@ export function calmMotion(): boolean {
     } catch {
         return false;
     }
-}
-
-/* the arrival this room gets, from what the page did before (and remember it) */
-export function decide(room: number, state = floor): ArrivalKind {
-    let kind: ArrivalKind;
-    if (room === state.last) kind = 'none';
-    else if (!state.shown && room === 1) kind = 'title';
-    else if (state.exited > 0 && state.exited === room - 1) kind = 'travel';
-    else kind = 'jump';
-    state.last = room;
-    state.shown = true;
-    state.exited = 0;
-    return kind;
 }
 
 /* ---------------------------------------------------------------- the skip: a press in the 3D window or on Run, any key */
@@ -270,7 +264,7 @@ const easeTitle = gsap.parseEase('power1.inOut');
 export function film(o: FilmOptions): Film {
     listen();
     const { stage, room, rest } = o;
-    const kind = decide(room);
+    const kind = decideArrival(room, floor);
     const calm = calmMotion();
     const rig = rigOf(stage);
     let started = false;

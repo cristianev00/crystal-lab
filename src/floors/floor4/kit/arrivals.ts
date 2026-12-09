@@ -85,6 +85,33 @@ export const OPENING: ArrivalShot = {
 /* the title card of the opening */
 export const TITLE = { zh: '郑州站 · 1996 · 末班车', en: 'ZHENGZHOU STATION · 1996 · THE LAST TRAIN' } as const;
 
+export type ArrivalKind = 'title' | 'travel' | 'jump' | 'none';
+
+/* what the page remembers between rooms: the room shown last, the room whose door shot ended last (0: none since),
+   whether a room was shown yet */
+export interface FloorSeen {
+    last: number;
+    exited: number;
+    shown: boolean;
+}
+
+/* the arrival a room gets, from what the page did before (and remember this room):
+     none    the same room built again (Run after solving, Reset)
+     title   the first room of the page, if it is the hall
+     travel  the room before ended with its door shot
+     jump    anything else (a level button, teacher mode, the floor opened at a later room) */
+export function decideArrival(room: number, seen: FloorSeen): ArrivalKind {
+    let kind: ArrivalKind;
+    if (room === seen.last) kind = 'none';
+    else if (!seen.shown && room === 1) kind = 'title';
+    else if (seen.exited > 0 && seen.exited === room - 1) kind = 'travel';
+    else kind = 'jump';
+    seen.last = room;
+    seen.shown = true;
+    seen.exited = 0;
+    return kind;
+}
+
 /* how long a move lasts: a level jump (teacher mode, revisiting a room, opening the floor at a later room) is shorter
    than the walk from the room before, and the low tier shortens it a little more */
 export function arrivalSeconds(shot: ArrivalShot, kind: 'travel' | 'jump' | 'title', low: boolean): number {
