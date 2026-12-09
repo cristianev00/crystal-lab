@@ -71,15 +71,24 @@ export function dress(room: BakedRoom, name: string): void {
         /* on the floor in front of the counter, left of the middle of the rest view (the boxes are at x -3.85) */
         prop(room, 'suitcase-open', { at: [-1.55, 0.0, -1.75], yaw: 0.72, light: 0.6 });
     }
+    /* room 5's city and tower are pulled in towards the rest camera (-1.3, 1.6, 0.9) and shrunk by the same ratio:
+       from there they look exactly as placed below, but stay well inside the camera's far plane (60 m). Placed at
+       x = 56 they were cut off by it as soon as you looked right, leaving a black block with a straight edge. */
+    const NEAR = 0.6;
+    const near = (p: [number, number, number]): [number, number, number] => [
+        -1.3 + (p[0] + 1.3) * NEAR,
+        1.6 + (p[1] - 1.6) * NEAR,
+        0.9 + (p[2] - 0.9) * NEAR,
+    ];
     if (name === 'room5')
         /* the low wall is at x = 7, its top 0.35 m up; the canopy's edge at x = 4.6, 4.2 m up. The panorama stands at
            x = 56 (it was at 60, on the camera's far plane, which cut most of it away): the same picture, as much
            smaller, so from the rest view it covers what it did, about -8 … +28 m up at x = 60. The panorama's roofs
            start just over the wall's top. */
         backdrop(room, 'zhengzhou-night', {
-            at: [56, 8.5, -3.67],
+            at: near([56, 8.5, -3.67]),
             facing: -Math.PI / 2,
-            width: 130.7,
+            width: 130.7 * NEAR,
             dark: 0.7,
             fade: [0.12, 0.12, 0.2, 0.12],
         });
@@ -87,7 +96,7 @@ export function dress(room: BakedRoom, name: string): void {
         /* the Erqi tower: in front of the panorama's own painted tower (u 0.51; its base 2.9 m and its top 17.9 m up
            as the picture stood at x = 60), a little nearer (x = 54) and as much smaller, so from the rest view it
            stands where the painted one does and covers it */
-        tower(room, { at: [54, 2.77, -2.26], height: 13.9, yaw: -Math.PI / 2 });
+        tower(room, { at: near([54, 2.77, -2.26]), height: 13.9 * NEAR, yaw: -Math.PI / 2 });
     if (name === 'room6')
         /* the track (z -14.4, rails 1.02 m below the platform) runs out of the room at x = 12: the picture's rails go on
            into the fog from there, its horizon at the eye (1.55 m), turned so its platform is on the room's side */
