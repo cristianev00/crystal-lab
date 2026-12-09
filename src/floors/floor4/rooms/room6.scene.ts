@@ -21,7 +21,8 @@
    coming in (started as the camera turns to the clock, so its stop and hiss of air come as the carriage door opens),
    the clock's bell and announcer-midnight at 00:00, the gate, its own music from the gate opening (it swells as the
    train comes in and resolves under the ending card), announcer-boarding as the platform comes into view, the
-   carriage doors, announcer-departing and soft footsteps as Felix walks to the door, and the train leaving into the
+   carriage doors, Felix's own thanks (felix-thanks; the whisper made in code before it is decoded), announcer-departing
+   and soft footsteps as Felix walks to the door, and the train leaving into the
    tunnel. Every finale sound is tagged 'finale': Skip, Esc or leaving the room fades them all out. The lock-out
    shutter is the recorded roller shutter. */
 import { gsap } from 'gsap';
@@ -198,6 +199,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             SAMPLE.footsteps,
             SAMPLE.trainLeave,
             SAMPLE.printer,
+            SAMPLE.felixThanks,
+            /* the ending's films' sound beds (kit/reel.ts) */
+            SAMPLE.filmFlashback,
+            SAMPLE.filmHome,
         ],
     });
     const { room, stage } = st;
@@ -575,8 +580,11 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 await at(boy.holdTicket(true, 0.5));
                 await at(closer);
                 subtitle({ zh: '谢谢你，我可以回家了。', en: 'Thank you. I can go home now.' }, { hold: 2.6 });
-                sound('whisper', { volume: 0.3, rate: 0.9 });
-                await pause(2.0);
+                /* his own voice (felix-thanks), over the music; before it is decoded, with the sound off and in #calm,
+                   the soft whisper as before */
+                const thanks = rec(SAMPLE.felixThanks, { duck: true });
+                if (!thanks) sound('whisper', { volume: 0.3, rate: 0.9 });
+                await pause(Math.max(2.0, (thanks?.left() ?? 0) + 0.3));
                 /* he walks to the door with his ticket and gets on ("末班车就要开了……"; his soft steps) */
                 rec(SAMPLE.departing, { speaker: 'hall', duck: true });
                 const steps = rec(SAMPLE.footsteps, { fadeIn: 0.1 });

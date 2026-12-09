@@ -6,11 +6,15 @@ the crystal-lab escape room, by the project owner's own ElevenLabs account. The 
 artifacts/media-requests-floor4.md. Owned by the project owner; used only in this game.
 
   announcer-*.mp3   station announcer, Mandarin (text to speech)
-  station-*.mp3     the 6 station names room 1 says (kit/stations.ts RECORDED), Mandarin (text to speech)
+  station-*.mp3     the 18 station names room 1 says (kit/stations.ts RECORDED), Mandarin (text to speech; the 12
+                    Henan names of wave 16 with the premade voice "Matilda", eleven_v3)
+  felix-*.mp3       Felix: his thanks, a hum, a sigh (text to speech, eleven_v3, the premade voice "Jessica": the free
+                    plan offers no voice design and no child voice)
   sfx-*.mp3         sound effects
-  amb-*.mp3         ambience loops (hall, platform)
+  amb-*.mp3         ambience loops (hall; platform: the open night railway yard of wave 16)
+  film-*.mp3        the four films' sound beds (sound effects), played in step with the muted films (kit/reel.ts)
   music-*.mp3       music (rooms loop, finale cue)
 
 Converted for the single offline HTML file by scripts/assets/floor4-audio.ts: mono, trimmed, loudness-normalised
-per category (voice -16 LUFS, sound effects -18, ambience -30, music -24), loops crossfaded at the loop point,
+per category (voice -16 LUFS, sound effects -18, film beds -20, ambience -30, music -24), loops crossfaded at the loop point,
 MP3 at 32 kHz (48 kb/s, music 64 kb/s).

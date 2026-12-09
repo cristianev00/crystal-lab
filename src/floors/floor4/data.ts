@@ -99,7 +99,26 @@ export const STATIONS = [
 
 /* room 1's new names, the one name the floor says aloud: only the ones with a recorded voice (kit/stations.ts
    RECORDED, src/floors/floor4/media/station-*.mp3). 6 letters at most, so an old name 2 longer still fits 8 flaps. */
-export const SAID = ['XIAN', 'WUHAN', 'JINAN', 'HEFEI', 'YANAN', 'DATONG'];
+export const SAID = [
+    'XIAN',
+    'WUHAN',
+    'JINAN',
+    'HEFEI',
+    'YANAN',
+    'DATONG',
+    'GONGYI',
+    'ANYANG',
+    'LUOHE',
+    'HEBI',
+    'PUYANG',
+    'YANSHI',
+    'LANKAO',
+    'WEIHUI',
+    'XUZHOU',
+    'BAOJI',
+    'WEINAN',
+    'HANDAN',
+];
 
 /* room 5's tickets: pairs of real places where the short name is the long one without its first letter
    (南阳 NANYANG / 安阳 ANYANG, both in Henan, so they come up most). Every ticket is 2 random letters + a long name,
