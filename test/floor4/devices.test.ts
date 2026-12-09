@@ -3,7 +3,7 @@
    are the rooms' own, run on the real interpreter, like the game does. */
 import { describe, expect, it } from 'vitest';
 import type { CheckResult, Program, RoomLogic } from '../../src/engine/contract.ts';
-import { decode, type Floor4Data, LOCKOUT, PASSWORDS, roomData } from '../../src/floors/floor4/data.ts';
+import { decode, type Floor4Data, HOME, LOCKOUT, PASSWORDS, roomData } from '../../src/floors/floor4/data.ts';
 import { FLAP_CHARS } from '../../src/floors/floor4/kit/board.ts';
 import { cellsOf, glyphIndex } from '../../src/floors/floor4/kit/display.ts';
 import { endingLines } from '../../src/floors/floor4/kit/ending.ts';
@@ -232,10 +232,29 @@ describe('the bonus gate', () => {
         for (const seed of SEEDS.slice(0, 10)) {
             const d = roomData(seed);
             const lines = endingLines(d);
-            expect(lines).toHaveLength(5);
+            expect(lines).toHaveLength(6);
             expect(lines[1]?.zh).toContain(`「${d.room6.word}」`);
             expect(lines[1]?.en).toContain(d.room6.meaning.en);
             expect(lines.at(-1)?.zh).toBe('第四层通关！');
         }
+    });
+    it('the story: Felix is Clara’s son, his 1936 train goes home to 巩县, and no line calls her his aunt', () => {
+        const lines = endingLines(roomData(1));
+        expect(lines[0]?.zh).toContain('1936');
+        expect(lines[2]?.zh).toContain('克拉拉的儿子');
+        expect(lines[2]?.zh).toContain('巩县');
+        expect(lines[3]?.zh).toContain('妈妈的歌');
+        expect(lines[3]?.zh).toContain('爸爸');
+        expect(HOME).toEqual({
+            from: { zh: '郑州', pinyin: 'ZHENGZHOU' },
+            to: { zh: '巩县', pinyin: 'GONGXIAN' },
+            year: '1936',
+        });
+        const all = [...PASSWORDS.flatMap((p) => [p.zh, p.en]), ...lines.flatMap((l) => [l.zh, l.en])].join('\n');
+        for (const old of ['姑姑', 'aunt', 'nephew', '巩义南', 'GONGYINAN', "father's clock"])
+            expect(all).not.toContain(old);
+        expect(PASSWORDS.find((p) => p.word === 'CLARA')?.zh).toContain('妈妈');
+        expect(PASSWORDS.find((p) => p.word === 'MUSIC')?.zh).toContain('妈妈的歌');
+        expect(PASSWORDS.find((p) => p.word === 'CLOCK')?.zh).toContain('舅舅');
     });
 });

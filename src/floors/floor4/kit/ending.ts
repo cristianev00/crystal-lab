@@ -3,8 +3,10 @@
    It sits inside #scene (like the subtitle bar), so it never covers the editor or the task box; a click on it, or the
    room being left, takes it away. endingLines() is pure, so the tests use it.
    Behind the card, when the floor's pictures loaded (kit/art.ts; room 6 passes their URLs), the ending's pictures
-   follow one another, each fading in over the last with a slow push in: the station's front that night (1996), Felix
-   stepping up into the carriage with his ticket, then home - the cave house in Gongyi with its lamp lit, in the snow.
+   follow one another, each fading in over the last with a slow push in: the station's front that night, Felix
+   stepping up into the carriage with his ticket, then home - the cave house in 巩县 (Gongyi) with its lamp lit, in the
+   snow, where his father waits. Felix is Clara's son (Floor 3's singer); his father is from 巩县. He waited for this
+   train one winter night in 1936 and was still waiting 60 years later.
    The card then sits low on the left as a caption, one line at a time (the last two stay), so the pictures read.
    skipControl() is the finale's way out for the teacher: a small 跳过 Skip button in the corner of the 3D window, the
    Esc key, or a click anywhere on the 3D window jumps to the ending card. */
@@ -14,11 +16,18 @@ import type { Floor4Data } from '../data.ts';
 export function endingLines(d: Floor4Data): Bilingual[] {
     const w = d.room6.word;
     return [
-        { zh: '钟走到了 00:00。末班车进站了。', en: 'The clock reaches 00:00. The last train comes in.' },
+        {
+            zh: '钟走到了 00:00。1936 年的那班末班车，终于进站了。',
+            en: 'The clock reaches 00:00. The last train of 1936 comes in at last.',
+        },
         { zh: `他留下的词是「${w}」——${d.room6.meaning.zh}`, en: `The word he left was ${w}: ${d.room6.meaning.en}` },
         {
-            zh: '菲利克斯回过头，挥了挥车票，上了回巩义的末班车。',
-            en: 'Felix turns, waves his ticket and boards the train home to Gongyi.',
+            zh: '克拉拉的儿子菲利克斯挥了挥车票，上了回巩县的车。',
+            en: "Felix, Clara's son, waves his ticket and boards the train home to Gongxian.",
+        },
+        {
+            zh: '车厢里响起妈妈的歌。巩县家里亮着灯，爸爸在等他。',
+            en: "His mother's song plays in the carriage. In Gongxian the lamp is lit; his father is waiting.",
         },
         {
             zh: "五个房间，五个字母：一排字符，最后放一个 '\\0'，就是一句话。",

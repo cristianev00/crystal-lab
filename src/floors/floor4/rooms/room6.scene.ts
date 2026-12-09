@@ -91,7 +91,7 @@ const SHOTS = {
     gate: { camera: { x: -0.15, y: 1.45, z: -4.45 }, look: { x: -0.15, y: 1.42, z: -5.6 }, fov: 40 },
     leave: { camera: { x: 4.2, y: 1.6, z: -10.4 }, look: { x: -2.5, y: 1.1, z: -14.2 }, fov: 56 },
 };
-/* the ending's pictures (kit/ending.ts): the station's front that night, Felix boarding, home in Gongyi */
+/* the ending's pictures (kit/ending.ts): the station's front that night, Felix boarding, home in 巩县 (Gongyi) */
 function endingPictures(skipped = false): EndingPicture[] {
     const beats: [Parameters<typeof pictureUrl>[0], number][] = skipped
         ? [['gongyi-home', 0]]
@@ -330,7 +330,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     const p0 = room.markers.require('path', 'train0').position;
     const p1 = room.markers.require('path', 'train1').position;
     const fm = room.markers.get('character', 'felix') ?? null;
-    /* the last train goes home: 郑州 → 巩义南 on its board and on his ticket (data.ts HOME) */
+    /* his 1936 train, come at last: 郑州 → 巩县 on its board, 郑州 → 巩县 · 1936 on his ticket (data.ts HOME) */
     const last = train({ side: 1, trip: HOME });
     room.group.add(last.group);
     room.group.add(tunnelMouth({ x: PLATFORM.leftEnd + 0.06, z: p1.z - 0.1, width: 3.7, top: 3.6, facing: 1 }));
@@ -592,8 +592,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 ending = showEnding(endingLines(d), {
                     gap: 1.1,
                     pictures: endingPictures(),
-                    /* each line with its picture: the station, the word, Felix boarding, home, done */
-                    at: [0.4, 3.4, 7.2, 12.6, 15.2],
+                    /* each line with its picture: the station, the word, Felix boarding, home (his mother's song,
+                       his father waiting), then the lesson and done */
+                    at: [0.4, 3.4, 7.2, 12.6, 16.2, 18.8],
                 });
                 await at(going);
             } catch (e) {
@@ -617,7 +618,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                     ending = showEnding(endingLines(d), {
                         gap: 0.5,
                         pictures: endingPictures(true),
-                        at: [0.2, 1.1, 2.0, 2.9, 3.8],
+                        at: [0.2, 1.1, 2.0, 2.9, 3.8, 4.7],
                     });
             } finally {
                 sk.remove();
