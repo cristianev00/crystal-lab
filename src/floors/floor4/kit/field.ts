@@ -28,6 +28,8 @@ export interface Field {
     /* darkness past `front` metres along dir (x, z on the floor), `k` deep (0 none … 1 black), edge `soft` metres */
     shade(o: { dir?: [number, number]; front?: number; soft?: number; k?: number }): void;
     readonly front: number;
+    /* the shade as it stands now (room 5's yard: its halos follow the creeping dark) */
+    state(): { dir: [number, number]; front: number; soft: number; k: number };
     lights: [FieldLight, FieldLight];
     reset(): void;
     /* take in what a room adds after the field was made (its baked-style props: kit/props.ts) */
@@ -138,6 +140,7 @@ export function field(room: BakedRoom): Field {
         get front() {
             return shade.z;
         },
+        state: () => ({ dir: [shade.x, shade.y], front: shade.z, soft: shade.w, k: uniforms.uF4ShadeK.value }),
         lights,
         adopt(object) {
             object.traverse((o: Three) => {

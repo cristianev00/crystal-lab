@@ -34,6 +34,7 @@ import { codeRunning, scaresOn } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
 import * as spook from '../kit/spook.ts';
 import { emptyRoom, type Station, station, wait } from '../kit/station.ts';
+import { yardLife } from '../kit/yard.ts';
 import { signBeats } from './room5.sign.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
@@ -107,6 +108,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room5Built {
         air: { mist: { x: [-6.4, 6.6], z: [-25, 1.5], drift: [0.004, 0.018] } },
     });
     const { room } = st;
+    /* the yard across the tracks: the tower's beacon, windows, drizzle, a lorry beyond the wall (kit/yard.ts) */
+    yardLife(st);
 
     /* the carriage's destination sign: old '#' flaps */
     const row = room.flapRow('sign');
