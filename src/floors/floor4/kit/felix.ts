@@ -12,7 +12,7 @@
    felix(marker) gives { group, frame, show, hide, shown }: frame(dt) drives his visits. For the bonus room's finale he
    can also move: turnTo() turns him on the spot with small steps, walkTo() walks him (legs from the hip, arms against
    them, the body bobs once a step; the step rate follows the speed, a step being about 0.45 m), and holdTicket() raises
-   his left hand with the ticket (felix(marker, { ticket }) prints it on the pink card of art/ticket-zhengzhou). */
+   his left hand with the ticket (felix(marker, { ticket }) prints it on the pale-green 1930s card of art/ticket-1936). */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -125,41 +125,76 @@ function bodyParts(height: number): { body: Piece; legs: [Piece, Piece]; arms: [
     return { body, legs: [leg(-1), leg(1)], arms: [arm(-1), arm(1)] };
 }
 
-/* the ticket he holds: the old pink hard-card ticket (art/ticket-zhengzhou, cut out of its background) with where he
-   is going printed on it (郑州 → 巩县, the pinyin and the year under it: GONGXIAN · 1936); without the picture, a pale
-   card with a red band. Bright enough to catch the light. Also used for the close-up tickets of the rooms
-   (printedTicket). */
+/* the ticket he holds: the pale-green 1930s card (art/ticket-1936, cut out of its background) with where he is going
+   printed on it in dark green ink (郑州 → 巩县, the pinyin and the year under it: GONGXIAN · 1936): the ink is
+   multiplied into the card so the paper's grain and stains show through, and worn (specks of it gone, a little more
+   along the fold and the edges, the same wear every time). Without the picture, a pale card with a green band. */
 export function printTicket(trip: Trip | null, w = 512): HTMLCanvasElement {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = w / 2;
     const g = c.getContext('2d') as CanvasRenderingContext2D;
-    const card = picture('ticket-zhengzhou');
+    const card = picture('ticket-1936');
     const s = w / 256;
-    g.scale(s, s);
-    if (card) g.drawImage(card, 0, 0, 256, 128);
+    if (card) g.drawImage(card, 0, 0, w, w / 2);
     else {
-        g.fillStyle = '#f3ecd6';
-        g.fillRect(0, 0, 256, 128);
-        g.fillStyle = '#b0372c';
-        g.fillRect(0, 0, 256, 26);
+        g.fillStyle = '#dfe6c8';
+        g.fillRect(0, 0, w, w / 2);
+        g.fillStyle = '#3d6b45';
+        g.fillRect(0, 0, w, 26 * s);
     }
+    /* the print, on its own layer: the ink, then the wear */
+    const ink = document.createElement('canvas');
+    ink.width = c.width;
+    ink.height = c.height;
+    const p = ink.getContext('2d') as CanvasRenderingContext2D;
+    p.scale(s, s);
     const CJK = '"PingFang SC","Microsoft YaHei",sans-serif';
-    const ink = card ? '#3a2228' : '#26221c';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = card ? '#8c2a2c' : '#f3ecd6';
-    g.font = `700 ${card ? 15 : 18}px ${CJK}`;
-    g.fillText('末班车  LAST TRAIN', 124, card ? 19 : 14, 200);
-    g.fillStyle = ink;
+    const SERIF = '"Songti SC","SimSun","Noto Serif CJK SC",serif';
+    p.textAlign = 'center';
+    p.textBaseline = 'middle';
+    p.fillStyle = card ? '#1d3a24' : '#f0f2e6';
+    p.font = `700 ${card ? 13 : 16}px ${CJK}`;
+    p.fillText('末班车  LAST TRAIN', 128, card ? 24 : 14, 190);
+    p.fillStyle = '#1d3a24';
     if (trip) {
-        g.font = `700 32px ${CJK}`;
-        g.fillText(`${trip.from.zh} → ${trip.to.zh}`, 124, 54, 210);
-        g.font = '700 18px ui-monospace,Menlo,Consolas,monospace';
-        g.fillText(trip.year ? `${trip.to.pinyin} · ${trip.year}` : trip.to.pinyin, 124, 84, 210);
+        p.font = `900 31px ${SERIF}`;
+        p.fillText(`${trip.from.zh} → ${trip.to.zh}`, 128, 56, 196);
+        p.font = '700 16px ui-monospace,Menlo,Consolas,monospace';
+        p.fillText(trip.year ? `${trip.to.pinyin} · ${trip.year}` : trip.to.pinyin, 128, 84, 196);
     }
-    g.font = '400 13px ui-monospace,Menlo,Consolas,monospace';
-    g.fillText('23:59 → 00:00', 124, 106, 200);
+    p.font = '400 12px ui-monospace,Menlo,Consolas,monospace';
+    p.fillText('23:59 → 00:00', 128, 104, 190);
+    if (card) {
+        /* the wear: a fixed scatter of specks taken out of the ink, denser near the fold (x 128) and the edges */
+        p.setTransform(1, 0, 0, 1, 0, 0);
+        p.globalCompositeOperation = 'destination-out';
+        let seed = 1936;
+        const rnd = () => {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+        };
+        for (let i = 0; i < 900; i++) {
+            const x = rnd() * w;
+            const y = rnd() * (w / 2);
+            const fold = Math.max(0, 1 - Math.abs(x - w / 2) / (14 * s));
+            const edge = Math.max(0, 1 - Math.min(y, w / 2 - y) / (18 * s));
+            if (rnd() > 0.35 + 0.65 * Math.max(fold, edge)) continue;
+            p.globalAlpha = 0.35 + rnd() * 0.6;
+            p.beginPath();
+            p.arc(x, y, (0.4 + rnd() * 1.3) * s, 0, Math.PI * 2);
+            p.fill();
+        }
+        p.globalAlpha = 1;
+        p.globalCompositeOperation = 'source-over';
+        /* printed into the paper: multiplied, a touch soft */
+        g.globalCompositeOperation = 'multiply';
+        g.globalAlpha = 0.92;
+        g.drawImage(ink, 0, 0);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+    } else g.drawImage(ink, 0, 0);
+    /* the card's own cut-out edge stays (multiply keeps its alpha) */
     return c;
 }
 

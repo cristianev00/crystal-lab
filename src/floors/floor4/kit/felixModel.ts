@@ -1,5 +1,9 @@
-/* felixModel.ts  -  Felix's real body: the rigged model (art/felix.glb: 38.6k triangles, 21 joints, no clips, 1.40 m,
-   feet at y = 0, facing +z), cloned per room with SkeletonUtils and moved in code. kit/felix.ts owns what he does
+/* felixModel.ts  -  Felix's real body: the rigged model (art/felix.glb: the 1936 boy in his wool coat, red-cream scarf
+   and flat cap; 38k triangles, 52 joints (a humanoid rig with fingers: Hips, Spine, Spine1, Spine2, Neck, Head,
+   LeftShoulder, LeftArm, LeftForeArm, LeftHand, LeftUpLeg, LeftLeg, LeftFoot, ...), no clips, 1.40 m, feet at y = 0,
+   facing +z), cloned per room with SkeletonUtils and moved in code. The pose below speaks of the body's parts by
+   their own names (Chest, UpperArm.L, ...); JOINT says which of the rig's joints each one is (the fingers and toes
+   are not moved: they keep the model's own relaxed hand). kit/felix.ts owns what he does
    (visits, the look-away rule, walking, the ticket); this file only turns its pose numbers into bones and paint.
 
    The pose (every render, only while he is shown; it costs nothing when he is not):
@@ -62,6 +66,29 @@ const qa = new THREE.Quaternion();
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 
+/* the body's parts (the names the pose uses) -> the rig's joints (art/felix.glb) */
+export const JOINT: Record<string, string> = {
+    Hips: 'Hips',
+    Spine: 'Spine',
+    Chest: 'Spine2',
+    Neck: 'Neck',
+    Head: 'Head',
+    'Shoulder.L': 'LeftShoulder',
+    'UpperArm.L': 'LeftArm',
+    'LowerArm.L': 'LeftForeArm',
+    'Hand.L': 'LeftHand',
+    'Shoulder.R': 'RightShoulder',
+    'UpperArm.R': 'RightArm',
+    'LowerArm.R': 'RightForeArm',
+    'Hand.R': 'RightHand',
+    'UpperLeg.L': 'LeftUpLeg',
+    'LowerLeg.L': 'LeftLeg',
+    'Foot.L': 'LeftFoot',
+    'UpperLeg.R': 'RightUpLeg',
+    'LowerLeg.R': 'RightLeg',
+    'Foot.R': 'RightFoot',
+};
+
 interface Joint {
     bone: Three;
     /* the standing pose: local rotation, and the bone's rotation in the figure's space (to turn about body axes) */
@@ -102,8 +129,8 @@ const FRAG_LIGHT = `
     /* the stare: his eyes go dark, two hollows (bind-pose space: the eyes of the model) */
     if ( f4Hollow > 0.0 && f4P.z > 0.035 ) {
         vec3 sc = vec3( 1.0, 1.45, 0.55 );
-        float dl = length( ( f4P - vec3( 0.031, 1.279, 0.072 ) ) * sc );
-        float dr = length( ( f4P - vec3( -0.031, 1.279, 0.072 ) ) * sc );
+        float dl = length( ( f4P - vec3( 0.03, 1.281, 0.075 ) ) * sc );
+        float dr = length( ( f4P - vec3( -0.03, 1.281, 0.075 ) ) * sc );
         float hole = 1.0 - smoothstep( 0.009, 0.021, min( dl, dr ) );
         outgoingLight *= 1.0 - hole * f4Hollow * 0.94;
     }
@@ -182,8 +209,7 @@ export function modelBody(height = 1.4): ModelBody | null {
     pre.scale.copy(skinned.scale);
     skinned.parent.add(pre);
 
-    /* GLTFLoader drops the dot of Blender's names (Shoulder.L -> ShoulderL) */
-    const bone = (n: string): Three => root.getObjectByName(n) ?? root.getObjectByName(n.replace('.', ''));
+    const bone = (n: string): Three => root.getObjectByName(JOINT[n] ?? n);
     const names = [
         'Hips',
         'Spine',

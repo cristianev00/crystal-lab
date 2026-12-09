@@ -160,9 +160,7 @@ function main(): void {
     mkdirSync(tmp, { recursive: true });
     const cli = join(ROOT, 'node_modules', '.bin', 'gltf-transform');
     const report: string[] = [];
-    const only = arg('--only', '')
-        .split(',')
-        .filter(Boolean);
+    const only = arg('--only', '').split(',').filter(Boolean);
     const wanted = (n: string) => !only.length || only.includes(n);
     const blender = process.env.BLENDER ?? '/Applications/Blender.app/Contents/MacOS/Blender';
 
