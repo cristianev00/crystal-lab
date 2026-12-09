@@ -101,6 +101,22 @@ for (const a of SEEDS.slice(0, 30)) for (const b of SEEDS.slice(30, 60)) {
     }
 }
 
+/* the password never shows to a student before the codebook: not in any room's student text, calls line, hints or
+   starter, and not in what running the untouched starter prints (each step's call, got, want and note) */
+let leakChecks = 0;
+for (const s of SEEDS) {
+    const D = roomData(s);
+    const W = D.room6.word;
+    for (const room of rooms) {
+        const shown = [JSON.stringify(room.text(D, false)), JSON.stringify(room.hints(D)), room.starter(D)];
+        const v = verdict(room, room.starter(D), D);
+        shown.push(JSON.stringify(v.steps ?? []));
+        if (shown.some((t) => t.includes(W))) fail(`seed ${s}: room ${room.id} shows the password ${W} to a student`);
+        leakChecks++;
+    }
+}
+console.log(`password never shown before the codebook: ${leakChecks} room texts and starter runs checked`);
+
 /* variety across the 80 PCs */
 const seen = { price: new Set(), code: new Set(), fix: new Set(), k: new Set(), word: new Set() };
 for (const s of SEEDS) {

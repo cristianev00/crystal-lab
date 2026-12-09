@@ -296,16 +296,20 @@ export function roomData(seed: number): Floor4Data {
         };
     });
 
-    /* same(a, b): equal, last letter differs, one is longer (both ways), first letter differs, another equal pair */
+    /* same(a, b): equal, last letter differs, one is longer (both ways), first letter differs, another equal pair.
+       Built from station names, never from the password: the tests print in OUTPUT and the first is the task box's
+       example, so a test made of WORD would hand every student the answer without the codebook. */
     const other = (c: string) => (c === 'X' ? 'Z' : 'X');
     const st = pick(STATIONS);
+    let st2 = pick(STATIONS);
+    while (st2 === st) st2 = pick(STATIONS);
     const tests: SameTest[] = [
-        { a: WORD, b: WORD, want: 1 },
-        { a: WORD, b: WORD.slice(0, -1) + other(WORD[WORD.length - 1]), want: 0 },
-        { a: WORD, b: `${WORD}S`, want: 0 },
-        { a: `${WORD}S`, b: WORD, want: 0 },
-        { a: other(WORD[0]) + WORD.slice(1), b: WORD, want: 0 },
         { a: st, b: st, want: 1 },
+        { a: st, b: st.slice(0, -1) + other(st[st.length - 1]), want: 0 },
+        { a: st, b: `${st}S`, want: 0 },
+        { a: `${st}S`, b: st, want: 0 },
+        { a: other(st[0]) + st.slice(1), b: st, want: 0 },
+        { a: st2, b: st2, want: 1 },
     ];
     const room6 = { word: WORD, meaning: { zh: pw.zh, en: pw.en }, results, codebook, tests };
     return { room1, room2, room3, room4, room5, room6 };

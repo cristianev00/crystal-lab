@@ -61,7 +61,12 @@ export const room6: RoomLogic<Floor4Data> = {
                 task: "Write same(a, b): return 1 only if every letter matches and both reach '\\0' together. Then turn the five results into letters with the codebook, and fill password.",
                 call: 'two strings → a, b; the password main prints goes to the gate',
             },
-            calls: [`same("${W}", "${W}") → 1`, `same("${W}", "${W}S") → 0`, '…'],
+            /* station names, never the password (data.ts room6.tests) */
+            calls: [
+                `same("${d.room6.tests[0].a}", "${d.room6.tests[0].b}") → 1`,
+                `same("${d.room6.tests[2].a}", "${d.room6.tests[2].b}") → 0`,
+                '…',
+            ],
         };
     },
     hints() {
