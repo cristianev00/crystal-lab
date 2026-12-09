@@ -35,6 +35,7 @@ import { dress } from './dress.ts';
 import { type Felix, felix } from './felix.ts';
 import { type Field, field } from './field.ts';
 import { type Fx, fx } from './fx.ts';
+import { stationGlints } from './glint.ts';
 import { type Lens, lens } from './lens.ts';
 import { type StationLights, stationLights } from './lights.ts';
 import { platformClock } from './platformClock.ts';
@@ -427,6 +428,18 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
                 await door.rattle();
             },
         });
+
+    /* what you can click catches the light now and then (kit/glint.ts) */
+    const shine = stationGlints({
+        stage,
+        group: room.group,
+        pickables,
+        door: door ? { object: door.leaf, open: () => door.angle > 0.2 } : null,
+        arrival: () => filmOf.playing,
+        fright: () => !!director?.playing,
+    });
+    frames.push((dt) => shine.frame(dt));
+    stops.push(() => shine.stop());
 
     const self: Station = {
         stage,
