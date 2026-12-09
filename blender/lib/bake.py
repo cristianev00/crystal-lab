@@ -47,8 +47,9 @@ def _split_materials(objs, suffix):
             slot.material = copies[m.name]
 
 
-def lightmap_uvs(objs, margin=0.004):
-    """A second UV layer 'lightmap' packed over all objs together (one atlas), UVMap kept first."""
+def lightmap_uvs(objs, margin=0.004, weights=None):
+    """A second UV layer 'lightmap' packed over all objs together (one atlas), UVMap kept first.
+    weights: {material name: texel density factor} (thin rails get more texels, far facades fewer)."""
     for o in objs:
         if "UVMap" not in o.data.uv_layers:
             world_uvs(o, 1.0)
@@ -61,6 +62,19 @@ def lightmap_uvs(objs, margin=0.004):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, correct_aspect=True, scale_to_bounds=False)
+    if weights:
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for o in objs:
+            lm = o.data.uv_layers["lightmap"]
+            for p in o.data.polygons:
+                m = o.material_slots[p.material_index].material if o.material_slots else None
+                w = weights.get(m.name, 1.0) if m else 1.0
+                if w != 1.0:
+                    for li in p.loop_indices:
+                        lm.data[li].uv = lm.data[li].uv * w
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(margin=margin, rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
     for o in objs:
@@ -217,6 +231,11 @@ def compose(light, pos, nrm, ao, detail):
     dist, k = atmos.cfg()["ao"]
     a = ao[..., 0].reshape(-1)[idx]
     L *= (1.0 - k + k * np.clip(a, 0, 1) ** 1.6)[:, None]
+    if detail == "yard":
+        L = atmos.yard(s, L)
+        out = np.zeros((light.shape[0] * light.shape[1], 3), np.float32)
+        out[idx] = L
+        return out.reshape(light.shape[0], light.shape[1], 3), cov
     m, wet = atmos.dirt(s, detail)
     L *= m
     if not detail:
@@ -317,6 +336,100 @@ def cull_hidden(objs, touch=0.008):
     return removed, total
 
 
+def cull_unseen(objs, views, keep=0.05):
+    """Delete the faces of outdoor parts (room 5's yard) that none of the room's views can see: faces turned away
+    from every view, and faces behind something from every view (sampled at the centre and four inner points).
+    views: (x, y, z) game axes. The yard has no walls round it, so cull_hidden's 'looks at nothing' rule would take
+    all of it. Returns (removed, total)."""
+    from lib.geo import T
+    from mathutils import Vector
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    scene = bpy.context.scene
+    eyes = [Vector(T(*v)) for v in views]
+    removed = total = 0
+    for ob in objs:
+        mw = ob.matrix_world
+        m3 = mw.to_3x3()
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.faces.ensure_lookup_table()
+        dead = []
+        for f in bm.faces:
+            n = (m3 @ f.normal).normalized()
+            c = f.calc_center_median()
+            pts = [mw @ p for p in [c] + [c + (v.co - c) * 0.8 for v in f.verts]]
+            seen = False
+            for e in eyes:
+                if n.dot(e - pts[0]) <= -keep * (e - pts[0]).length:
+                    continue
+                for p in pts:
+                    o = p + n * 2e-3
+                    d = e - o
+                    dist = d.length
+                    hit, loc, _hn, _i, hob, _m = scene.ray_cast(dg, o, d.normalized(), distance=dist)
+                    if not hit or (loc - o).length > dist - 0.05:
+                        seen = True
+                        break
+                if seen:
+                    break
+            if not seen:
+                dead.append(f)
+        total += len(bm.faces)
+        removed += len(dead)
+        bmesh.ops.delete(bm, geom=dead, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(ob.data)
+        bm.free()
+    return removed, total
+
+
+def _views():
+    """Where the room's cameras stand: every camera and focus marker, and the door shot's wide view (a little up and
+    back from the rest camera)."""
+    out = []
+    bpy.context.view_layer.update()
+    for o in bpy.data.objects:
+        if o.type == "EMPTY" and (o.name.startswith("M.camera.") or o.name.startswith("M.focus.")):
+            p = o.matrix_world.translation
+            out.append((p.x, p.z, -p.y))
+    rest = _rest_camera()
+    if rest:
+        x, y, z = rest
+        out += [(x, y + 0.2, z + 0.4), (x + 0.05, y + 0.03, z), (x - 0.05, y - 0.03, z)]
+    return out
+
+
+def chop(ob, step=6.0):
+    """Cut a mesh into pieces no longer than `step` metres along every axis and split it along the cuts, so the
+    lightmap unwrap makes compact islands (a 54 m rail as one island lies across the whole atlas)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    from mathutils import Vector
+    cut_edges = set()
+    for axis in range(3):
+        lo = min(v.co[axis] for v in bm.verts)
+        hi = max(v.co[axis] for v in bm.verts)
+        c = math.floor(lo / step) * step + step
+        no = Vector([1.0 if i == axis else 0.0 for i in range(3)])
+        while c < hi:
+            co = Vector([c if i == axis else 0.0 for i in range(3)])
+            geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+            r = bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co, plane_no=no)
+            cut_edges.update(e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge))
+            c += step
+    edges = [e for e in cut_edges if e.is_valid and len(e.link_faces) == 2]
+    bmesh.ops.split_edges(bm, edges=edges)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+YARD_WEIGHTS = {"rail_steel_y": 2.0, "rail_top_y": 3.0, "facade_a_y": 0.45, "facade_b_y": 0.45, "iron_dark_y": 1.5,
+                "paint_yellow_y": 2.0}
+
+
 def _rest_camera():
     ob = bpy.data.objects.get("M.camera.rest")
     if ob is None:
@@ -344,8 +457,11 @@ def attach_lightmap(objs, img):
         m["lightmap_scale"] = LIGHTMAP_SCALE
 
 
-def finish(static, detail, dynamic, unbaked, out_dir, name, px=1024, samples=256, detail_px=None, cull=True):
-    """Join, cull, unwrap, bake both atlases and wire the lightmaps. Returns the baked mesh objects."""
+def finish(static, detail, dynamic, unbaked, out_dir, name, px=1024, samples=256, detail_px=None, cull=True, yard=None,
+           yard_px=None):
+    """Join, cull, unwrap, bake both atlases and wire the lightmaps. Returns the baked mesh objects.
+    yard: outdoor parts (room 5's view across the tracks) joined into room_yard, culled to what the room's views see,
+    baked into a third atlas <name>_yard_lightmap (yard_px) whose materials carry the extra yard: 1."""
     import time
     t0 = time.time()
     static = [o for o in static if o.type == "MESH"]
@@ -361,12 +477,26 @@ def finish(static, detail, dynamic, unbaked, out_dir, name, px=1024, samples=256
         print(f"CULL {name}: {r} of {t} faces were hidden and are gone")
     parts += dynamic
     _split_materials(parts, "_d")
+    yard = [o for o in (yard or []) if o.type == "MESH"]
+    ground = []
+    if yard:
+        for o in yard:
+            if "UVMap" not in o.data.uv_layers:
+                world_uvs(o, 1.0)
+        ground = [join(yard, "room_yard")]
+        r, t = cull_unseen(ground, _views())
+        print(f"CULL {name} yard: {r} of {t} faces no view can see are gone")
+        chop(ground[0])
+        _split_materials(ground, "_y")
+        for s_ in ground[0].material_slots:
+            if s_.material is not None and not s_.material.get("unbaked"):
+                s_.material["yard"] = 1
     cache = os.path.join(out_dir, "cache")
     os.makedirs(cache, exist_ok=True)
     reuse = bool(os.environ.get("F4_REUSE")) and all(
-        os.path.exists(os.path.join(cache, f"{name}_uv_{o.name}.npy")) for o in [room] + parts)
+        os.path.exists(os.path.join(cache, f"{name}_uv_{o.name}.npy")) for o in [room] + parts + ground)
     if reuse:                                     # the unwrap is not the same on every run: take the saved one
-        for o in [room] + parts:
+        for o in [room] + parts + ground:
             if "UVMap" not in o.data.uv_layers:
                 world_uvs(o, 1.0)
             o.data.uv_layers[0].name = "UVMap"
@@ -378,7 +508,9 @@ def finish(static, detail, dynamic, unbaked, out_dir, name, px=1024, samples=256
     else:
         lightmap_uvs([room], 0.003)
         lightmap_uvs(parts, 0.004)
-        for o in [room] + parts:
+        if ground:
+            lightmap_uvs(ground, 0.003, weights=YARD_WEIGHTS)
+        for o in [room] + parts + ground:
             uv = np.empty(len(o.data.loops) * 2, np.float32)
             o.data.uv_layers["lightmap"].data.foreach_get("uv", uv)
             np.save(os.path.join(cache, f"{name}_uv_{o.name}.npy"), uv.reshape(-1, 2))
@@ -396,13 +528,16 @@ def finish(static, detail, dynamic, unbaked, out_dir, name, px=1024, samples=256
     bpy.context.view_layer.update()
     lm_a = bake([room], f"{name}_lightmap", px, samples, out_dir, detail=False)
     lm_b = bake(parts, f"{name}_detail_lightmap", detail_px or px, samples, out_dir, detail=True)
+    lm_y = bake(ground, f"{name}_yard_lightmap", yard_px or px, samples, out_dir, detail="yard") if ground else None
     for o in hidden:
         o.hide_render = False
     for h in hinges:
         h.rotation_euler.z += h["ajar_rest"]
     attach_lightmap([room], lm_a)
     attach_lightmap(parts, lm_b)
-    return [room] + parts
+    if ground:
+        attach_lightmap(ground, lm_y)
+    return [room] + parts + ground
 
 
 # ------------------------------------------------------------------ stills that show what the game will show

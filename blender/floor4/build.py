@@ -52,7 +52,8 @@ def build_room(n, a, required):
         raise SystemExit(f"{name}: " + "; ".join(bad))
     bake.finish(parts.static, parts.detail, parts.dynamic, parts.unbaked, a.out, name,
                 px=a.lightmap or getattr(mod, "LIGHTMAP", 2048), samples=a.samples,
-                detail_px=getattr(mod, "DETAIL_LIGHTMAP", None), cull=getattr(mod, "CULL", True))
+                detail_px=getattr(mod, "DETAIL_LIGHTMAP", None), cull=getattr(mod, "CULL", True),
+                yard=parts.yard, yard_px=getattr(mod, "YARD_LIGHTMAP", None))
     print(f"TIME {name} bake {time.time() - t0:.0f} s")
     if a.render:
         stills = []

@@ -45,12 +45,14 @@ class Parts:
     detail: list = field(default_factory=list)     # joined into room_detail (furniture, small fixed parts)
     dynamic: list = field(default_factory=list)    # named parts the game moves; baked, kept separate
     unbaked: list = field(default_factory=list)    # self-lit parts (tubes): no lightmap
+    yard: list = field(default_factory=list)       # outdoors beyond the room (room 5's yard): its own atlas, room_yard
 
     def __iadd__(self, other):
         self.static += other.static
         self.detail += other.detail
         self.dynamic += other.dynamic
         self.unbaked += other.unbaked
+        self.yard += other.yard
         return self
 
 

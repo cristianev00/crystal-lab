@@ -18,6 +18,7 @@ import type { BakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import type { PictureName } from './art.ts';
 import { prop, tower } from './models.ts';
 import { backdrop, onWall } from './props.ts';
+import { yardDress } from './yard.ts';
 
 const L = Math.PI / 2; /* a left wall (x = X0) faces +x */
 const R = -Math.PI / 2; /* a right wall (x = X1) faces -x */
@@ -74,13 +75,16 @@ export function dress(room: BakedRoom, name: string): void {
     /* room 5's city and tower are pulled in towards the rest camera (-1.3, 1.6, 0.9) and shrunk by the same ratio:
        from there they look exactly as placed below, but stay well inside the camera's far plane (60 m). Placed at
        x = 56 they were cut off by it as soon as you looked right, leaving a black block with a straight edge. */
+    /* room 5 with its baked station yard (blender/floor4/yard.py): the yard, the city on its arc, the tower, the haze
+       (kit/yard.ts). The picture and tower below are the room as it was before the yard, for an older room5.glb. */
+    const yard = name === 'room5' ? yardDress(room) : null;
     const NEAR = 0.6;
     const near = (p: [number, number, number]): [number, number, number] => [
         -1.3 + (p[0] + 1.3) * NEAR,
         1.6 + (p[1] - 1.6) * NEAR,
         0.9 + (p[2] - 0.9) * NEAR,
     ];
-    if (name === 'room5')
+    if (name === 'room5' && !yard)
         /* the low wall is at x = 7, its top 0.35 m up; the canopy's edge at x = 4.6, 4.2 m up. The panorama stands at
            x = 56 (it was at 60, on the camera's far plane, which cut most of it away): the same picture, as much
            smaller, so from the rest view it covers what it did, about -8 … +28 m up at x = 60. The panorama's roofs
@@ -92,7 +96,7 @@ export function dress(room: BakedRoom, name: string): void {
             dark: 0.7,
             fade: [0.12, 0.12, 0.2, 0.12],
         });
-    if (name === 'room5')
+    if (name === 'room5' && !yard)
         /* the Erqi tower: in front of the panorama's own painted tower (u 0.51; its base 2.9 m and its top 17.9 m up
            as the picture stood at x = 60), a little nearer (x = 54) and as much smaller, so from the rest view it
            stands where the painted one does and covers it */

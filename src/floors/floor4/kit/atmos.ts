@@ -285,3 +285,88 @@ export function atmos(stage: Stage, o: AtmosOptions): Atmos {
         },
     };
 }
+
+/* drizzle: fine rain falling through the light of a few lamps out in the open (room 5's yard, kit/yard.ts), the same
+   kind of GPU-only points as the motes (the vertex shader moves them; nothing per frame on the CPU but the clock).
+   Each drop is a thin streak, bright only in its lamp's cone. Hidden on the low tier. */
+export interface Drizzle {
+    points: Three;
+    frame(dt: number): void;
+}
+
+export function drizzle(
+    stage: Stage,
+    pools: readonly [number, number, number, number][],
+    o: { perPool?: number; tint?: string } = {},
+): Drizzle {
+    const per = o.perPool ?? 260;
+    const count = per * pools.length;
+    const pos = new Float32Array(count * 3);
+    const seed = new Float32Array(count);
+    const lamp = new Float32Array(count * 4);
+    pools.forEach(([x, y, z, r], p) => {
+        for (let k = 0; k < per; k++) {
+            const i = p * per + k;
+            const a = Math.random() * Math.PI * 2;
+            const d = r * Math.sqrt(Math.random());
+            pos.set([x + Math.cos(a) * d, y, z + Math.sin(a) * d], i * 3);
+            seed[i] = Math.random();
+            lamp.set([x, y, z, r], i * 4);
+        }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+    geo.setAttribute('aLamp', new THREE.BufferAttribute(lamp, 4));
+    const m = new THREE.ShaderMaterial({
+        uniforms: {
+            uTime: { value: 0 },
+            uColor: { value: new THREE.Color(o.tint ?? '#ffb070') },
+            uScale: { value: 400 },
+        },
+        vertexShader: `uniform float uTime, uScale; attribute float aSeed; attribute vec4 aLamp; varying float vA;
+            void main(){
+                vec3 p = position;
+                float fall = aLamp.y + 1.3;                     /* from the lamp to the ground */
+                float y = mod(aSeed * fall - uTime * (5.5 + aSeed * 1.5), fall);
+                p.y = aLamp.y - y;
+                p.x += sin(uTime * 0.7 + aSeed * 30.0) * 0.08;
+                /* bright in the lamp's cone, fading with the distance from its axis and below */
+                float r = length(p.xz - aLamp.xz);
+                float cone = aLamp.w * (0.25 + 0.75 * y / fall);
+                vA = smoothstep(cone, cone * 0.2, r) * (0.35 + 0.65 * (1.0 - y / fall));
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                gl_PointSize = clamp(0.3 * uScale / max(1.0, -mv.z), 2.0, 22.0);
+                gl_Position = projectionMatrix * mv;
+            }`,
+        fragmentShader: `uniform vec3 uColor; varying float vA;
+            void main(){
+                vec2 c = gl_PointCoord - 0.5;
+                float a = smoothstep(0.09, 0.0, abs(c.x)) * smoothstep(0.5, 0.1, abs(c.y)) * vA * 0.5;
+                if (a < 0.004) discard;
+                gl_FragColor = vec4(uColor * a, 1.0);
+            }`,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+    });
+    const points = new THREE.Points(geo, m);
+    points.name = 'f4_drizzle';
+    points.frustumCulled = false;
+    points.renderOrder = 9;
+    let t = 0;
+    return {
+        points,
+        frame(dt) {
+            t += dt;
+            const low = !!stage.lowQuality;
+            points.visible = !low;
+            if (low) return;
+            m.uniforms.uTime.value = t;
+            const cam = stage.camera;
+            const hpx = stage.renderer?.domElement?.height ?? 540;
+            if (cam) m.uniforms.uScale.value = hpx / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+        },
+    };
+}

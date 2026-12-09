@@ -583,16 +583,16 @@
   },
   {
     "room": "room5",
-    "rawKB": 10954,
-    "optimisedKB": 1679,
-    "triangles": 22471,
-    "drawCalls": 99,
+    "rawKB": 14986,
+    "optimisedKB": 2134,
+    "triangles": 26403,
+    "drawCalls": 114,
     "markers": 25,
     "textures": [
       {
         "name": "room5_detail_lightmap",
         "px": "2048x2048",
-        "KB": 389,
+        "KB": 429,
         "mime": "image/webp"
       },
       {
@@ -688,7 +688,7 @@
       {
         "name": "room5_lightmap",
         "px": "2048x2048",
-        "KB": 277,
+        "KB": 327,
         "mime": "image/webp"
       },
       {
@@ -728,19 +728,43 @@
         "mime": "image/webp"
       },
       {
+        "name": "room5_yard_lightmap",
+        "px": "2048x2048",
+        "KB": 275,
+        "mime": "image/webp"
+      },
+      {
+        "name": "facade_a",
+        "px": "512x512",
+        "KB": 22,
+        "mime": "image/webp"
+      },
+      {
+        "name": "facade_b",
+        "px": "512x512",
+        "KB": 23,
+        "mime": "image/webp"
+      },
+      {
         "name": "ticket_glyphs",
         "px": "512x512",
         "KB": 21,
         "mime": "image/webp"
+      },
+      {
+        "name": "yard_palette",
+        "px": "64x16",
+        "KB": 0,
+        "mime": "image/webp"
       }
     ],
-    "texturesKB": 1437,
+    "texturesKB": 1847,
     "blender": {
-      "objects": 77,
-      "meshes": 48,
-      "triangles": 22471,
-      "draw_calls": 99,
-      "materials": 61
+      "objects": 88,
+      "meshes": 53,
+      "triangles": 26403,
+      "draw_calls": 114,
+      "materials": 74
     }
   },
   {
