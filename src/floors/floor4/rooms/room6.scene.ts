@@ -32,11 +32,13 @@ import type { BuiltRoom, CheckResult, PlayContext, RoomScene, SceneContext } fro
 import type { Stage } from '../../../engine/render/stage.ts';
 import { type Floor4Data, HOME, LOCKOUT } from '../data.ts';
 import { type FilmName, pictureUrl } from '../kit/art.ts';
+import { carrySuitcase, hasSuitcase } from '../kit/belongings.ts';
 import { padRow } from '../kit/board.ts';
 import { clue, MONO, paper, SANS, text, wrap } from '../kit/clue.ts';
 import {
     type Ending,
     type EndingPicture,
+    endingAt,
     endingLines,
     type SkipControl,
     showEnding,
@@ -141,6 +143,9 @@ export interface Room6Built extends BuiltRoom {
             clue: boolean;
             fright: string;
             ending: string;
+            /* he carries his suitcase (room 4's flag), and the bone it hangs from */
+            suitcase: boolean;
+            suitcaseBone: string | null;
         };
         fright(): Promise<void>;
         clue(): Promise<void>;
@@ -339,6 +344,9 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
     room.group.add(tunnelMouth({ x: PLATFORM.leftEnd + 0.06, z: p1.z - 0.1, width: 3.7, top: 3.6, facing: 1 }));
     const boy = felix(fm, { ticket: HOME, low: !!stage.lowQuality, eye: () => stage.camera?.position ?? null });
     room.group.add(boy.group);
+    /* his suitcase in his right hand, when it was brought to him in room 4 (kit/belongings.ts) */
+    const luggage = carrySuitcase(boy);
+    luggage.on = hasSuitcase();
     const boyAt = { x: boy.group.position.x, z: boy.group.position.z, yaw: boy.group.rotation.y };
     let ending: Ending | null = null;
     let skip: SkipControl | null = null;
@@ -495,6 +503,7 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
             const rec = (name: string, o: samples.PlayOptions = {}) => samples.play(name, { ...o, tag: FINALE });
             samples.setMusic(null);
             st.lights.calm(9999);
+            luggage.on = hasSuitcase();
             try {
                 /* 1. the flaps spell the word, each letter with its room's sound */
                 board.set('     ');
@@ -592,13 +601,13 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 gsap.to(s.look, { x: SHOTS.leave.look.x - 2.5, duration: 4.2, ease: 'sine.inOut' });
                 await pause(1.8);
                 sk.remove();
-                ending = showEnding(endingLines(d), {
+                ending = showEnding(endingLines(d, { suitcase: luggage.on }), {
                     gap: 1.1,
                     pictures: endingPictures(),
                     low: () => !!st.stage.lowQuality,
                     /* each line with its picture: the station, the word over 1936, Felix boarding, home (his mother's
                        song, his father waiting) under its film, then the lesson and done */
-                    at: [0.4, 6.4, 15.8, 20.8, 26.2, 28.8],
+                    at: endingAt([0.4, 6.4, 15.8, 20.8, 26.2, 28.8], luggage.on),
                 });
                 await at(going);
             } catch (e) {
@@ -619,10 +628,10 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 gateShot();
                 board.spell(padRow('FELIX', 5, chars), { volume: 0.3, maxFlips: 2 });
                 if (!ending)
-                    ending = showEnding(endingLines(d), {
+                    ending = showEnding(endingLines(d, { suitcase: luggage.on }), {
                         gap: 0.5,
                         pictures: endingPictures(true),
-                        at: [0.2, 1.1, 2.0, 2.9, 3.8, 4.7],
+                        at: endingAt([0.2, 1.1, 2.0, 2.9, 3.8, 4.7], luggage.on),
                     });
             } finally {
                 sk.remove();
@@ -648,6 +657,8 @@ function build(ctx: SceneContext, d: Floor4Data): Room6Built {
                 clue: book.found,
                 fright: st.fright.state,
                 ending: ending?.el.isConnected ? ending.el.textContent || '' : '',
+                suitcase: luggage.on,
+                suitcaseBone: luggage.bone,
             }),
             fright: () => st.fright.run(),
             clue: () => book.read(),
