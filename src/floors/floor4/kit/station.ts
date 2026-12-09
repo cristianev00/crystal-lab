@@ -134,6 +134,38 @@ const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 
 export { wait };
 
+/* The engine's door swings its leaf to absolute angles (0 shut, `open` open), which is right for a door in the back
+   wall. A door in a side wall (room 5's, to the ticket gate) has its hinge turned a quarter with the wall, so 0 left the
+   leaf sticking straight out and "open" laid it flat against the wall, as if shut. Here every angle is measured from
+   the wall's own turn: the hinge as baked (shut + ajar_rest), less the ajar, snapped to a quarter turn. Floor 4 only,
+   so floors 1–3 build unchanged. */
+export function wallDoor(d: BakedDoor): BakedDoor {
+    const q = d.leaf.quaternion;
+    const baked = 2 * Math.atan2(q.y, q.w);
+    const rest = Number(d.leaf.userData.ajar_rest ?? d.marker.props.rest ?? 0);
+    const base = Math.round((baked - rest) / (Math.PI / 2)) * (Math.PI / 2);
+    const open = Number(d.marker.props.open) || 1.5;
+    const leaf = d.leaf;
+    return {
+        marker: d.marker,
+        leaf,
+        at: d.at,
+        get angle() {
+            return leaf.rotation.y - base;
+        },
+        set: (a) => {
+            leaf.rotation.set(0, base + a, 0);
+        },
+        open: async (duration = 1.6) => {
+            await gsap.to(leaf.rotation, { y: base + open, duration, ease: 'power2.inOut' });
+        },
+        close: async (duration = 0.8) => {
+            await gsap.to(leaf.rotation, { y: base, duration, ease: 'power2.in' });
+        },
+        rattle: () => d.rattle(),
+    };
+}
+
 /* is the student looking (almost) straight at this point? (Felix is gone when you turn to look at him) */
 const toward = new THREE.Vector3();
 const forward = new THREE.Vector3();
@@ -184,7 +216,7 @@ export function station(ctx: SceneContext, o: StationOptions): Station {
     const fieldOf = field(room);
     const fxOf = fx(stage);
 
-    const door = o.door ? room.door(o.door) : null;
+    const door = o.door ? wallDoor(room.door(o.door)) : null;
     door?.set(0);
 
     const marker = typeof o.felix === 'string' ? (room.markers.get('character', o.felix) ?? null) : null;
