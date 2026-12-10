@@ -232,6 +232,34 @@ async function centreOf(page: Page, name: string): Promise<{ x: number; y: numbe
     }, name);
 }
 
+/* its unpadded box on the screen (the 8 corners of its bounding box, projected) */
+async function rectOf(page: Page, name: string): Promise<{ x0: number; y0: number; x1: number; y1: number } | null> {
+    return page.evaluate((n) => {
+        // biome-ignore lint/suspicious/noExplicitAny: the page's three.js objects
+        const stage = window.__THREE_GAME_TEST_HOOKS__?.stage() as any;
+        // biome-ignore lint/suspicious/noExplicitAny: the page's three.js objects
+        const p = stage?.pickables?.find((q: any) => q.object?.name === n);
+        if (!p) return null;
+        const o = p.object;
+        o.geometry.computeBoundingBox();
+        const b = o.geometry.boundingBox;
+        const r = stage.container.getBoundingClientRect();
+        const out = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        for (let k = 0; k < 8; k++) {
+            const v = b.min.clone();
+            v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z);
+            v.applyMatrix4(o.matrixWorld).project(stage.camera);
+            const x = r.left + ((v.x + 1) / 2) * r.width;
+            const y = r.top + ((1 - v.y) / 2) * r.height;
+            out.x0 = Math.min(out.x0, x);
+            out.y0 = Math.min(out.y0, y);
+            out.x1 = Math.max(out.x1, x);
+            out.y1 = Math.max(out.y1, y);
+        }
+        return out;
+    }, name);
+}
+
 const used = (page: Page, name: string): Promise<number> =>
     page.evaluate(
         (n) =>
@@ -283,7 +311,11 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             const all0 = await usedAll(page);
             /* every middle as it is when the click lands (a click that lands moves the camera) */
             const middles: Record<string, { x: number; y: number } | null> = {};
-            for (const n of PICKS) middles[n] = await centreOf(page, n);
+            const rects: Record<string, { x0: number; y0: number; x1: number; y1: number } | null> = {};
+            for (const n of PICKS) {
+                middles[n] = await centreOf(page, n);
+                rects[n] = await rectOf(page, n);
+            }
             const before = await used(page, name);
             await page.mouse.click(c.x + dx, c.y + dy);
             await page.waitForTimeout(300);
@@ -292,14 +324,17 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
                 const all1 = await usedAll(page);
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
                 /* the one allowed exception: the click went to a neighbour whose own middle is nearer the click
-                   than this one's, or about as near (at rest the register and the bells are about 23 px apart) */
+                   than this one's, or about as near, or the click is on the neighbour's own box (at rest the register and the
+                   bells are about 23 px apart, and the bells' box comes down to just above the register) */
                 const other = got.length === 1 && got[0] !== name ? (middles[got[0] as string] ?? null) : null;
                 const px = c.x + dx;
                 const py = c.y + dy;
                 const toOther = other ? Math.hypot(other.x - px, other.y - py) : Number.POSITIVE_INFINITY;
                 const toOwn = Math.hypot(c.x - px, c.y - py);
                 /* 6 px: the view sways a few px between measuring and clicking */
-                if (toOther < toOwn + 6) {
+                const box = got.length === 1 ? rects[got[0] as string] : null;
+                const onIt = !!box && got[0] !== name && px >= box.x0 && px <= box.x1 && py >= box.y0 && py <= box.y1;
+                if (onIt || toOther < toOwn + 6) {
                     nearer.push(`${name} ${dx},${dy} -> ${got[0]} (${toOther.toFixed(0)} px from its middle)`);
                     continue;
                 }
