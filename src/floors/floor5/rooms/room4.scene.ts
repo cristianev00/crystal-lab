@@ -224,12 +224,19 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
        box stays under the eave, 0.75 m behind the bells' beam, so where the bells hang they are nearer */
     const regBottom = rm.position.y - Number(rm.props.h) / 2;
     const regTop = 2.3;
+    /* From the rest view the 3D window is small (about 540 × 270 px at 1366x768) and the register and the bells sit side
+       by side far to the left, their boxes' middles only ~34 px apart, so a click 25 px off one middle landed on the
+       other. The two boxes are therefore grown AWAY from each other: the register's out to the side wall (x -6.95)
+       and forward along it (towards the camera, which moves it left on the screen), and its side towards the bells
+       pulled back a little; the bells' box (below) out into the yard. Each then holds a click 25 px off its middle */
+    const regX = [rm.position.x - Number(rm.props.w) / 2 - 0.3, rm.position.x + Number(rm.props.w) / 2 - 0.25];
+    const regZ = [rm.position.z - Number(rm.props.d) / 2, rm.position.z + Number(rm.props.d) / 2 + 1.5];
     const regHit = hitBox(
         room.node('display_register'),
-        { x: rm.position.x, y: (regBottom + regTop) / 2, z: rm.position.z },
-        Number(rm.props.w),
+        { x: (regX[0] + regX[1]) / 2, y: (regBottom + regTop) / 2, z: (regZ[0] + regZ[1]) / 2 },
+        regX[1] - regX[0],
         regTop - regBottom,
-        Number(rm.props.d),
+        regZ[1] - regZ[0],
     );
     regHit.name = 'register_hit';
     const bm = room.markers.require('pickable', 'bells');
@@ -242,10 +249,12 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
         b.getWorldPosition(v);
         return v.z;
     });
+    const bellW = Math.min(0.35, Number(bm.props.d));
+    /* grown 0.7 m out into the yard (away from the register on the screen; see the register's box) */
     const bellHit = hitBox(
         bells[2],
-        { x: bm.position.x, y: 1.96, z: (Math.min(...bz) + Math.max(...bz)) / 2 },
-        Math.min(0.35, Number(bm.props.d)),
+        { x: bm.position.x + 0.35, y: 1.96, z: (Math.min(...bz) + Math.max(...bz)) / 2 },
+        bellW + 0.7,
         0.68,
         Math.max(...bz) - Math.min(...bz) + 0.3,
     );

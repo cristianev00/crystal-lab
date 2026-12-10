@@ -5,6 +5,26 @@
    - lanternLine(): where the line of lanterns into the snow stands, from the fx.lanterns marker (count, spacing, the far
      end): evenly spaced from the door towards the far end, never past it and never further than max_dist_from_rest
      from the rest camera (the camera's far plane is 60 m). Pure, so the tests use it. */
+/* the finale's beats, seconds (room6.scene.ts): Run to the ending card about 25 s with the program's own run and the
+   rings (the 10 s ending film comes on top, before the card) */
+export const FINALE_BEATS = {
+    /* the rings lit, then the lid */
+    start: 0.6,
+    lid: 1.4,
+    /* to the letter, it unfolds, its two halves are brushed in */
+    toLetter: 1.0,
+    unfold: 0.7,
+    line1: 2.2,
+    line2: 3.6,
+    /* the song goes on under the door's opening by this much */
+    songOverlap: 0.6,
+    /* to the door, it opens, the lanterns light one by one, a moment on them */
+    toDoor: 1.4,
+    doorOpen: 1.1,
+    lamp: 0.05,
+    hold: 2.2,
+} as const;
+
 /* the fx channel (kit/samples.ts fxChannel()), passed in so this file stays free of the audio (the tests import it) */
 export type Channel = { ctx: AudioContext; fx: GainNode } | null;
 

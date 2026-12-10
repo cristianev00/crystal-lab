@@ -740,6 +740,20 @@ When the files are in `media-in/floor5/`, tell me. I will:
 
 ---
 
+### Wired so far (wave 27)
+
+- `img/title-arrival-2.png` → `art/title-arrival.webp` (2048 px, q86): the title card 巩县老宅 · 冬至 1936
+  (`kit/opening.ts`), shown once a page, after the arrival film.
+- `img/ending-card-felix.png` → `art/ending-card.webp` (2048 px, q88): behind the ending card (`kit/ending.ts`), the
+  text on a half-clear dark card on the right, the phrase and the credit line kept in view.
+- `video/arrival-draft.mp4` → `art/arrival.mp4` (1280×626, CRF 22, 8 s): before the title card, skippable by a click,
+  a key or Esc (`kit/reel.ts`).
+- `video/ending-lanterns-draft.mp4` → `art/ending-lanterns.mp4` (1280×626, CRF 22, 10 s): in the finale after the
+  lanterns light, before the ending card; 跳过 / Esc skips it with the rest of the finale.
+- The films are 1440×704 (about 2:1), not 16:9, so they are scaled to 1280 wide at their own aspect and shown
+  `object-fit: cover`. Low tier: no films, the stills and cards as usual. No sound beds yet (no `film-*` files).
+- Script: `scripts/assets/floor5-art.ts`. The 3D models in the drop are not converted yet.
+
 ## What to send first
 
 If you only make a few, make these, in this order:
