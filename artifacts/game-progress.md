@@ -61,6 +61,17 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
   Worktree crystal-lab-wt/floor5-blender2 kept detached as the bake cache. **Blender polish still open:** room 6 rest
   view dim and the strongbox/lock small in frame; room 4 cliff snow still in stripes; rooms 2/3 empty lower third;
   room 3 scroll at the frame edge; room 5 stage-door curtains pale. Scenes must read `hang` (pivots.ts is now a no-op).
+- Wave 27 Blender (wave27/floor5-blender3): the polish list above is done (room 6 brighter, camera closer on the
+  strongbox/lock, Felix moved to the altar's left end; room 4 cliff snow `patchy` (drifts + clumps, no stripes); rooms
+  2/3 floor dressing (rug/runner, brazier with coals, ledger chest, paper basket, joss paper); room 3 camera back and
+  right so the 世系图 is in frame; room 5 stage-door silk dark red; ring.rN note/`turn` now say +k*step). Generated
+  models made game-ready by `pnpm tsx scripts/assets/floor5-models.ts` into src/floors/floor5/models/props/ (a subfolder:
+  the manifest bundles only models/*.glb): father 12k tris, paper servant/maid 8k (eyes painted out), mantel clock 11.7k
+  (handle cut). Room 5: six paper figures (servant/maid alternating, ~1.5 m) and the clock body (round Roman dial laid
+  on its blank dial, hands unchanged); room 6: new `M.figure.father` (node figure_father, outside the back door,
+  exported at scale 0 = hidden; nothing in the game shows him yet). Bake (256 samples) all PASS: r1 2.6 MB/92k/81,
+  r2 1.1/28k/55, r3 1.1/15k/59, r4 2.6/86k/100, r5 4.7/133k/81, r6 1.5/27k/43. kit/lock.ts's comment still says the
+  marker reads -k*step (left: rooms/kit code outside this wave's scope).
 - `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)

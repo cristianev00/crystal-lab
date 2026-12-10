@@ -27,10 +27,11 @@ SPRING, RISE = 2.15, 1.55                     # the vault springs at 2.15 m and 
 DOOR = dict(xc=0.85, w=1.1, h=2.05)
 PART_Z = -4.9
 ALTAR = (0.0, -3.75)
-CAM = (0.95, 1.5, 0.35)
-CAM_LOOK = (-0.25, 1.15, -8.0)
-CAM_FOV = 52.0
-HIDE_IN_STILLS = ("display_letter",)
+CAM = (0.4, 1.42, -1.25)                       # close enough that the strongbox and its lock read in the rest view
+CAM_LOOK = (-0.08, 1.0, -5.4)
+CAM_FOV = 50.0
+HIDE_IN_STILLS = ("display_letter", "figure_father")
+HIDE_IN_GLB = ("figure_father",)                # exported at scale 0 (see father())
 
 
 def vault_y(x):
@@ -107,8 +108,10 @@ def altar_and_lock(K):
     P += bp
     for k, c in enumerate(centres):
         marker("ring", f"r{k + 1}", c, node=f"ring_r{k + 1}", slots=8, axis="x", step=round(math.tau / 8, 6), rest=0,
-               note="rotate about local x by -k*step to bring cell k (position k + 1) to the front; cell k is drawn at "
-                    "v = (k + 0.5)/8 of the ring's texture (u across the ring); the small number k + 1 is baked under it")
+               turn="+k*step",
+               note="rotate about local x by +k*step to bring cell k (position k + 1) to the front, over its baked number "
+                    "(as kit/lock.ts ringAngle does); cell k is drawn at v = (k + 0.5)/8 of the ring's texture (u across "
+                    "the ring); the small number k + 1 is baked under it")
     marker("box", "lid", hinge, node="box_lid", axis="x", open=-1.9, hang="hinge",
            note="the lid's origin is the hinge line at the back top edge; rotate about x by `open` to open it")
     mid = (ax, py, plate_z)
@@ -127,8 +130,8 @@ def altar_and_lock(K):
            note="where the father's last letter unfolds (close up); display.letter is its sheet, hidden until then")
     marker("display", "letter", (ax, h + 0.62, az + 0.42), node="display_letter", w=0.28, h=0.38, normal=[0.0, 0.0, 1.0],
            writing="vertical", order="right_to_left", uv="0..1 over the sheet, u right, v up", hidden=1)
-    P += kit.oil_lamp(K, "altar", ax - 0.62, h + 0.006, az - 0.12, watts=20.0, stand=0.32)
-    kit.point_light("lock_fill", (ax + 0.3, h + 0.9, az + 1.3), 6.0, color=(1.0, 0.7, 0.42), radius=0.3)
+    P += kit.oil_lamp(K, "altar", ax - 0.62, h + 0.006, az - 0.12, watts=30.0, stand=0.32)
+    kit.point_light("lock_fill", (ax + 0.35, h + 0.8, az + 1.1), 18.0, color=(1.0, 0.7, 0.42), radius=0.3)
     return P
 
 
@@ -171,7 +174,23 @@ def back_room(K):
     P += kit.table(K, "wall_table", 2.35, -6.9, w=1.3, d=0.45, h=0.82, rot_y=math.pi / 2)
     P.detail.append(kit.bbox("frame_down", (0.18, 0.015, 0.24), (2.35, 0.83, -6.6), K.brown, 0.003, 1))
     P.detail.append(kit.cylinder("vase", 0.06, 0.26, (2.35, 0.95, -7.3), kit.mat(K, "celadon", color=(0.45, 0.52, 0.46), rough=0.3), verts=14))
+    P += father(K)
     marker("focus", "door", (0.3, 1.6, -5.6), look_at=(DOOR["xc"], 1.1, Z0), focus_fov=46.0)
+    return P
+
+
+def father(K):
+    """The father (孟怀远, the generated model, 1.70 m) standing just outside the back door, facing into the hall. Not
+    in the spec's finale yet: a slot for it, hidden by default (HIDE_IN_GLB: exported at scale 0, so the game shows
+    him by setting the node's scale to 1). Baked where he stands, behind the shut door (a dark figure on the bank)."""
+    P = Parts()
+    at = (DOOR["xc"], -0.03, Z0 - 0.55)
+    ob = props.import_model(K, "father", "figure_father", at, rot_y=0.0)
+    no_baked_shadow(ob)
+    P.dynamic.append(ob)
+    marker("figure", "father", at, node="figure_father", look_at=(CAM[0], 0.0, CAM[2]), hidden=1, height=1.7,
+           note="the father in the back doorway (outside the door, facing in); exported at scale 0 (hidden): set the "
+                "node's scale to 1 to show him, open door.river first")
     return P
 
 
@@ -181,11 +200,11 @@ def front_dress(K):
     P.detail += props.chair(K, "chair_l", -2.4, 0.0, -2.3, rot_y=math.pi / 2)
     P.detail += props.chair(K, "chair_r", 2.4, 0.0, -2.3, rot_y=-math.pi / 2)
     silk = props.lantern_silk_material(K, "lantern_silk")
-    P += kit.hanging_lantern(K, "vault_lantern", (0.0, vault_y(0.0) - 0.55, -2.2), silk, r=0.17, h=0.4, watts=30.0)
+    P += kit.hanging_lantern(K, "vault_lantern", (0.0, vault_y(0.0) - 0.55, -2.2), silk, r=0.17, h=0.4, watts=55.0)
     P.detail.append(kit.cylinder("vault_lantern_cord", 0.004, 0.55, (0.0, vault_y(0.0) - 0.275, -2.2), K.cord, verts=5))
     P.detail.append(kit.bbox("rug", (2.2, 0.01, 1.5), (0.0, 0.005, -2.0), kit.mat(K, "rug", color=(0.22, 0.08, 0.06), rough=1.0), 0.003, 1))
-    kit.point_light("front_fill", (0.6, 2.4, 0.4), 16.0, color=(1.0, 0.66, 0.38), radius=0.8)
-    kit.point_light("back_fill", (0.0, 2.6, -7.2), 10.0, color=(1.0, 0.6, 0.32), radius=0.6)
+    kit.point_light("front_fill", (0.5, 2.5, -1.2), 45.0, color=(1.0, 0.66, 0.38), radius=0.8)
+    kit.point_light("back_fill", (0.0, 2.6, -7.2), 18.0, color=(1.0, 0.6, 0.32), radius=0.6)
     return P
 
 
@@ -205,8 +224,8 @@ def build(K):
     atmos.configure(bounds=(X0, X1, Z0, Z1), grime=0.6, ao=(0.7, 0.6), bounces=3, cam=CAM)
 
     marker("camera", "rest", CAM, look_at=CAM_LOOK, fov=CAM_FOV)
-    marker("character", "felix", (0.65, 0.0, -2.6), look_at=(ALTAR[0], 0.0, ALTAR[1]), who="felix", height=1.45,
-           note="before the altar table, looking at the strongbox")
+    marker("character", "felix", (-1.05, 0.0, -2.85), look_at=(ALTAR[0], 0.0, ALTAR[1]), who="felix", height=1.45,
+           note="before the altar table, at its left end (out of the rest view's line to the lock), looking at the strongbox")
 
     shots = [("camera", "rest", "room6-rest.png"), ("focus", "lock", "room6-focus-lock.png"),
              ("focus", "codebook", "room6-focus-codebook.png"), ("focus", "letters", "room6-focus-letters.png"),

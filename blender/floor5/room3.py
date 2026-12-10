@@ -32,9 +32,9 @@ ALTAR = (0.0, Z0 + 1.75)
 ZUPU = (-0.95, -2.15)
 SCROLL = dict(z=-1.5, y=2.0, w=0.95, h=2.3)
 HIGH_WIN = dict(z=-0.8, y=3.35, w=1.1, h=0.8)
-CAM = (0.7, 1.55, 1.7)
-CAM_LOOK = (-1.0, 1.45, -5.4)
-CAM_FOV = 52.0
+CAM = (1.6, 1.55, 2.75)                         # back and to the right: the 世系图 on the left wall comes into the frame
+CAM_LOOK = (-1.45, 1.35, -5.4)
+CAM_FOV = 56.0
 
 
 def shell(K):
@@ -188,6 +188,19 @@ def scroll(K):
     return P
 
 
+def floor_dress(K):
+    """The floor of the hall before the altar (the rest view's lower third): a long runner from the door to the
+    cushions, the iron basin where the 冬至 paper money is burnt (a few coals still in the ash), the yellow paper waiting
+    in stacks beside it, a basket of it."""
+    P = Parts()
+    P.detail.append(kit.bbox("runner", (1.1, 0.01, 3.4), (ALTAR[0], 0.005, ALTAR[1] + 2.4),
+                             kit.mat(K, "runner", color=(0.24, 0.06, 0.04), rough=1.0), 0.003, 1))
+    P += props.brazier(K, "paper_basin", 0.95, -0.55, r=0.27, watts=4.0)
+    P += props.joss_paper(K, "joss", 0.2, -0.1, rot_y=0.3)
+    P += props.paper_basket(K, "joss_basket", 1.55, -1.15, r=0.18, h=0.32)
+    return P
+
+
 def build(K):
     P = Parts()
     tabs = props.tablet_textures(K)
@@ -201,6 +214,7 @@ def build(K):
     for k, x in enumerate((-2.0, 2.0)):
         P += kit.hanging_lantern(K, f"hall_lantern{k}", (x, H - 0.75, -2.2), silk, r=0.16, h=0.38, watts=34.0)
         P.detail.append(kit.cylinder(f"hall_lantern{k}_cord", 0.004, 0.75, (x, H - 0.375, -2.2), K.cord, verts=5))
+    P += floor_dress(K)
 
     kit.world(color=(0.03, 0.035, 0.05), strength=1.0)
     atmos.configure(bounds=(X0, X1, Z0, Z1), grime=0.6, ao=(0.7, 0.6), bounces=3, cam=CAM)

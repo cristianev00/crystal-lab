@@ -84,6 +84,8 @@ def build_room(n, a, required):
     K = kit.setup(a.out, name)
     print(f"TIME {name} setup {time.time() - t0:.0f} s")
     parts, shots = mod.build(K)
+    for ob in [o for o in bpy.data.objects if o.name.startswith("_model_")]:    # props.import_model's unlinked sources
+        bpy.data.objects.remove(ob)
     print(f"TIME {name} geometry {time.time() - t0:.0f} s")
     K.letters.finish(K.tex_dir)                 # paint the room's lettering atlas, before the bake
     print(f"TIME {name} lettering {time.time() - t0:.0f} s")
@@ -106,6 +108,8 @@ def build_room(n, a, required):
         bake5.render_stills(stills)
     for ob in [o for o in bpy.data.objects if o.name.startswith("shot.")]:
         bpy.data.objects.remove(ob)
+    for nm in getattr(mod, "HIDE_IN_GLB", ()):         # parts exported hidden: at scale 0 (the game sets scale 1)
+        bpy.data.objects[nm].scale = (0.0, 0.0, 0.0)
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(a.out, f"{name}.blend")), compress=True)
     found = [{"role": r, "id": i, "name": nm} for r, i, nm in markers.placed()]

@@ -152,7 +152,7 @@ def backdrop(K):
     camera: the engine's far plane)."""
     P = Parts()
     cl, _fn = kit.loess_cliff(K, "cliff", -17.0, 17.0, 2.6, 8.7, -6.75, lean=0.28, ledges=((6.1, 0.5), (7.6, 0.4)),
-                              top_back=5.5)
+                              top_back=5.5, patchy=1.0)
     P.static += cl
     for k, (x, z, h, seed) in enumerate(((-10.5, -10.2, 5.5, 3), (-5.0, -11.0, 6.2, 7), (1.8, -10.6, 5.0, 11),
                                          (7.2, -11.3, 6.5, 13), (12.0, -10.4, 4.8, 17))):

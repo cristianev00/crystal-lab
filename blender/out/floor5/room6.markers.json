@@ -35,6 +35,11 @@
     "name": "M.door.river"
   },
   {
+    "role": "figure",
+    "id": "father",
+    "name": "M.figure.father"
+  },
+  {
     "role": "flame",
     "id": "altar",
     "name": "M.flame.altar"

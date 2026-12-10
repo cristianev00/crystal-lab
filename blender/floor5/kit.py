@@ -28,7 +28,7 @@ from lib.markers import marker
 
 # the marker roles Floor 5 adds to lib.markers.ROLES (lib/markers.py is not changed: the set is extended at run time)
 MK.ROLES.update({"hand", "lantern", "curtain", "bell", "tag", "abacus", "incense", "tablet", "prop", "paper", "ring", "slot", "box",
-                 "letter", "chair"})
+                 "letter", "chair", "figure"})
 
 FONT_ZH = "/System/Library/Fonts/ヒラギノ明朝 ProN.ttc"     # Hiragino Mincho: a brush-like serif with traditional forms
 FONT_ZH_SANS = "/Library/Fonts/Arial Unicode.ttf"
@@ -941,13 +941,15 @@ def sky_dome(K, centre=(0.0, -2.0, -1.0), r=46.0, below=0.12, seg=32, rings=10):
 # ------------------------------------------------------------------ the loess cliff
 
 def loess_cliff(K, name, x0, x1, y0, y1, z_at_y0, lean=0.4, ledges=((6.2, 0.45), (7.7, 0.35)), step=0.45, seed=5,
-                top_back=5.0, tex_px=(2048, 1024)):
+                top_back=5.0, tex_px=(2048, 1024), patchy=0.0):
     """The cliff the caves are dug into: a rough loess face from y0 to y1, leaning back `lean` m per m, stepping back at
     `ledges` [(y, depth)] where snow lies, then the snowy plateau edge going back `top_back` metres.
     The ledges wander: their height and depth vary along the cliff, so the snow lines follow the rock and are never
     straight. The face has ONE material with its own painted texture (UV 0..1 over the whole face, about 1.7 cm per
     texel): tiled loess where the face is steep, snow where it turns up (ledges, the lips of runnels), mixed by the
     surface's slope with fine noise, so the snow's edges are soft and ragged, with thin drifts trailing under each lip.
+    patchy (0..1): break the ledge snow into drifts with bare runs between them and scatter clumps of snow over the
+    face between the ledges, so a short cliff seen whole (room 4) does not read as white stripes.
     Returns ([face, top], fn) where fn(i, j) is the face grid's point."""
     from lib.atmos import fbm
     import numpy as np
@@ -1022,6 +1024,15 @@ def loess_cliff(K, name, x0, x1, y0, y1, z_at_y0, lean=0.4, ledges=((6.2, 0.45),
     trail = np.clip((U_above - 0.5) / 0.25, 0, 1) * np.clip((drip - 0.5) / 0.15, 0, 1) * 0.7
     dust = np.clip(U, 0, 1) * 0.1                       # a thin dusting wherever the face leans back
     amt = np.clip(np.maximum(snow, trail) + dust * (1 - snow), 0, 1)
+    if patchy > 0:
+        # along each ledge: drifts a few metres long with bare rock between them (gate), and their lower edges
+        # ragged; between the ledges: clumps where the face is rough enough to hold snow
+        gate = fbm(X * 0.32, Y * 0.5, Z * 0.3 + 5.0, 3, seed + 31)
+        gate = np.clip((gate - 0.38) / 0.22, 0, 1)
+        amt *= 1 - patchy * (1 - gate) * 0.85
+        clump = fbm(X * 1.1, Y * 1.4, Z * 1.1 + 17.0, 4, seed + 33)
+        clump = np.clip((clump - 0.56) / 0.1, 0, 1) * np.clip((U + 0.25) / 0.35, 0, 1)
+        amt = np.maximum(amt, patchy * 0.85 * clump * (0.75 + 0.5 * (f2 - 0.5)))
     top = np.clip((Y - (y1 - 0.25)) / 0.25, 0, 1)             # the plateau lip is white
     amt = np.maximum(amt, top)
     # loess colour: the tiled loess texture (4 m repeat), averaged down to this texture's texel size

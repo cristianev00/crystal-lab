@@ -12,11 +12,10 @@ import math
 
 import kit
 import props
-import tex5
 from bake5 import shot
 from kit import Parts, hang_from, no_baked_shadow
 from lib import atmos
-from lib.geo import box, join, material, world_uvs
+from lib.geo import box, join, world_uvs
 from lib.markers import marker
 
 LIGHTMAP = 2048
@@ -69,7 +68,7 @@ def stage(K):
     for k, (dx, word) in enumerate(((-2.2, "出將"), (2.2, "入相"))):
         P.detail.append(kit.bbox(f"stage_door{k}", (0.95, 2.1, 0.04), (cx + dx, y + 1.05, z0 + 0.14), K.brown, 0.006, 1))
         P.detail.append(kit.bbox(f"stage_doorcurtain{k}", (0.85, 1.9, 0.02), (cx + dx, y + 1.0, z0 + 0.165),
-                                 kit.mat(K, "door_silk", color=(0.22, 0.12, 0.05), rough=0.8), 0.004, 1))
+                                 kit.mat(K, "door_silk", color=(0.16, 0.022, 0.016), rough=0.95), 0.004, 1))
         P += kit.plaque(K, f"stage_plaque{k}", word, (cx + dx, y + 2.45, z0 + 0.13), cell=0.24)
     # a painted panel between the doors: a dark lacquered ground with a faded gold border (no figures)
     P.detail.append(kit.bbox("stage_panel", (2.6, 2.3, 0.03), (cx, y + 1.4, z0 + 0.14),
@@ -182,24 +181,19 @@ def gift_table(K):
 
 
 def figures(K):
-    """Six paper figures in a row beside the stage, stage right, facing into the court; each its own object."""
+    """Six paper figures (纸扎: servants and maids, the generated models, eyes left undotted) in a row beside the stage,
+    stage right, facing into the court; each its own object standing on its own paper base."""
     P = Parts()
-    path = K._tex("zhizha_atlas")
-    tex5.zhizha_atlas(path, 512)
-    atlas = material("zhizha", tex=path, rough=0.95)
-    cells = [(0.5, 1.0), (0.0, 0.5), (0.5, 0.5)]
     for k in range(6):
         x = STAGE["x1"] + 0.85 + (k % 3) * 0.62
         z = -4.6 - (k // 3) * 0.75 + (k % 3) * 0.12
-        u0, v0 = cells[k % 3]
-        ob = props.paper_figure(K, f"paper_f{k + 1}", x, z, rot_y=-0.35 - 0.05 * (k % 3), h=1.3 + 0.04 * ((k * 7) % 3),
-                                robe=(u0, v0 - 0.5), seed=k + 3, atlas=atlas)
+        model = "paper-servant" if k % 2 == 0 else "paper-maid"
+        ob = props.import_model(K, model, f"paper_f{k + 1}", (x, 0.0, z), rot_y=-0.35 - 0.05 * (k % 3),
+                                height=1.46 + 0.04 * ((k * 7) % 3))
         no_baked_shadow(ob)
         P.dynamic.append(ob)
         marker("paper", f"f{k + 1}", (x, 0.0, z), node=f"paper_f{k + 1}", look_at=(x - 0.35 * 3, 0.0, z + 3.0),
                note="origin at its feet; the game moves it along the ground (one row nearer at each dark step)")
-        base = kit.bbox(f"paper_base{k + 1}", (0.36, 0.04, 0.36), (x, 0.02, z), K.wood, 0.004, 1)
-        P.detail.append(base)
     return P
 
 

@@ -751,28 +751,49 @@ def stage_curtain_half(K, name, w, h, side, m, folds=9, depth=0.07):
     return ob
 
 
-def mantel_clock(K, name, at, rot_y=0.0, hour=23, minute=59):
-    """The clockmaker's European mantel clock (西洋座钟): a dark wood case with an arched top, a brass bezel, an enamel
-    dial with Roman numerals, a base plinth; hands as separate objects with their origin at the dial centre, rotating
-    about the dial's normal (game +z before rot_y). Returns (body objects, hour hand, minute hand, dial centre)."""
+# where the prepared clock model's own (blank, white) dial is: its centre and radius over the middle of the model's
+# base, in metres, game axes (scripts/assets/floor5-models.py; measured from the dial's texels in the model)
+CLOCK_MODEL_DIAL = dict(x=0.006, y=0.277, z=0.0735, r=0.085)
+
+
+def mantel_clock(K, name, at, rot_y=0.0, hour=23, minute=59, model=True):
+    """The clockmaker's European mantel clock (西洋座钟). model=True: the generated clock (models/props/mantel-clock.glb,
+    a dark wood case with an arched top and a brass bezel, its handle cut off) with an enamel dial of Roman numerals
+    laid on its blank dial; model=False: the old built clock (wood boxes, brass feet and bezel). The hands are separate
+    objects with their origin at the dial centre, rotating about the dial's normal (game +z before rot_y). Returns
+    (body objects, hour hand, minute hand, dial centre)."""
     x, y, z = at
-    bw, bh, bd = 0.34, 0.42, 0.16
-    wood = mat_cache(K, "clock_wood", color=(0.12, 0.06, 0.03), rough=0.4)
-    parts = [bbox(f"{name}_plinth", (bw + 0.06, 0.04, bd + 0.05), (x, y + 0.02, z), wood, 0.008, 2),
-             bbox(f"{name}_case", (bw, bh * 0.72, bd), (x, y + 0.04 + bh * 0.36, z), wood, 0.01, 2),
-             cylinder(f"{name}_arch", bw / 2, bd, (x, y + 0.04 + bh * 0.72, z), wood, axis="z", verts=24)]
-    for k, sx in enumerate((-1, 1)):
-        parts.append(lathe(f"{name}_foot{k}", [(0.0, 0.0), (0.025, 0.0), (0.02, 0.02), (0.0, 0.025)], (x + sx * (bw / 2 - 0.02), y - 0.02, z), K.brass, 8))
-    dial_c = (x, y + 0.04 + bh * 0.62, z + bd / 2 + 0.004)
-    dr = 0.115
-    parts.append(lathe(f"{name}_bezel", [(dr, -0.004), (dr + 0.016, -0.004), (dr + 0.018, 0.006), (dr + 0.002, 0.01), (dr, 0.004)],
-                       dial_c, K.brass, 28, axis="z"))
     path = K._tex("clock_dial")
     if not os.path.exists(path):
         tex5.clock_dial(path, 512, font=FONT_ZH)
     dm = material("clock_dial", tex=path, rough=0.3)
-    dial = quad(f"{name}_dial", dr * 2, dr * 2, dial_c, dm)
-    parts.append(dial)
+    if model:
+        d = CLOCK_MODEL_DIAL
+        parts = [import_model(K, "mantel-clock", f"{name}_case", (x, y, z))]
+        dial_c = (x + d["x"], y + d["y"], z + d["z"])
+        dr = d["r"]
+        # a round dial (the texture's corners are brass, the model's bezel is round): a fan of 40 triangles
+        n = 40
+        verts = [dial_c] + [(dial_c[0] + dr * math.cos(math.tau * k / n), dial_c[1] + dr * math.sin(math.tau * k / n), dial_c[2])
+                            for k in range(n)]
+        faces = [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)]
+        uvs = [[(0.5, 0.5), (0.5 + 0.5 * math.cos(math.tau * k / n), 0.5 + 0.5 * math.sin(math.tau * k / n)),
+                (0.5 + 0.5 * math.cos(math.tau * (k + 1) / n), 0.5 + 0.5 * math.sin(math.tau * (k + 1) / n))] for k in range(n)]
+        from kit import mesh as _mesh
+        parts.append(_mesh(f"{name}_dial", verts, faces, dm, uvs=uvs))
+    else:
+        bw, bh, bd = 0.34, 0.42, 0.16
+        wood = mat_cache(K, "clock_wood", color=(0.12, 0.06, 0.03), rough=0.4)
+        parts = [bbox(f"{name}_plinth", (bw + 0.06, 0.04, bd + 0.05), (x, y + 0.02, z), wood, 0.008, 2),
+                 bbox(f"{name}_case", (bw, bh * 0.72, bd), (x, y + 0.04 + bh * 0.36, z), wood, 0.01, 2),
+                 cylinder(f"{name}_arch", bw / 2, bd, (x, y + 0.04 + bh * 0.72, z), wood, axis="z", verts=24)]
+        for k, sx in enumerate((-1, 1)):
+            parts.append(lathe(f"{name}_foot{k}", [(0.0, 0.0), (0.025, 0.0), (0.02, 0.02), (0.0, 0.025)], (x + sx * (bw / 2 - 0.02), y - 0.02, z), K.brass, 8))
+        dial_c = (x, y + 0.04 + bh * 0.62, z + bd / 2 + 0.004)
+        dr = 0.115
+        parts.append(lathe(f"{name}_bezel", [(dr, -0.004), (dr + 0.016, -0.004), (dr + 0.018, 0.006), (dr + 0.002, 0.01), (dr, 0.004)],
+                           dial_c, K.brass, 28, axis="z"))
+        parts.append(quad(f"{name}_dial", dr * 2, dr * 2, dial_c, dm))
     steel = mat_cache(K, "steel_blue", color=(0.03, 0.035, 0.05), rough=0.35)
     from kit import mesh
 
@@ -1049,4 +1070,142 @@ def moon_partition(K, name, cx, z, w, h, r, yc, t=0.08, n=40):
     for k, sx in enumerate((-1, 1)):
         P.detail.append(bbox(f"{name}_post{k}", (0.14, h, t + 0.04), (cx + sx * (w / 2 + 0.07), h / 2, z), K.brown, 0.008, 1))
     P.detail.append(bbox(f"{name}_beam", (w + 0.28, 0.16, t + 0.06), (cx, h + 0.08, z), K.brown, 0.01, 1))
+    return P
+
+
+# ------------------------------------------------------------------ generated models (scripts/assets/floor5-models.ts)
+
+MODELS_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "floors",
+                                           "floor5", "models", "props"))
+
+
+def import_model(K, model, name, at, rot_y=0.0, height=None):
+    """One of Floor 5's prepared models (src/floors/floor5/models/props/<model>.glb: real size, origin at the middle of
+    its base, facing game +z) as one object `name` at `at` (game coords), turned rot_y about game +y, optionally
+    scaled to `height`. Its texture is saved beside the room's other textures and the material rebuilt with
+    lib.geo.material (the bake and the export find the texture by its node name, base_tex). Each call gets its own
+    mesh (each copy gets its own lightmap island)."""
+    import bpy
+    from mathutils import Matrix
+    cache = f"_model_{model}"
+    src = bpy.data.objects.get(cache)
+    if src is None:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS_DIR, f"{model}.glb"))
+        new = [o for o in bpy.data.objects if o not in before]
+        src = next(o for o in new if o.type == "MESH")
+        for o in new:
+            if o is not src:
+                bpy.data.objects.remove(o)
+        src.parent = None
+        src.data.transform(src.matrix_world)
+        src.matrix_world.identity()
+        img = next(n for n in src.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE").image
+        path = K._tex(f"model_{model}")
+        img.filepath_raw = path
+        img.file_format = "PNG"
+        img.save()
+        m = material(f"model_{model}", tex=path, rough=0.9)
+        src.data.materials.clear()
+        src.data.materials.append(m)
+        for c in list(src.users_collection):
+            c.objects.unlink(src)
+        src.name = cache
+    ob = src.copy()
+    ob.data = src.data.copy()
+    ob.name = ob.data.name = name
+    bpy.context.scene.collection.objects.link(ob)
+    if height:
+        dz = max(v.co.z for v in ob.data.vertices) - min(v.co.z for v in ob.data.vertices)
+        k = height / dz
+        ob.data.transform(Matrix.Diagonal((k, k, k, 1.0)))
+    ob.rotation_euler = (0.0, 0.0, rot_y)
+    ob.location = T(*at)
+    bpy.context.view_layer.update()
+    return ob
+
+
+# ------------------------------------------------------------------ floor dressing (rooms 2 and 3: the rest view's lower third)
+
+def brazier(K, name, x, z, r=0.24, watts=5.0, embers=True):
+    """A cast-iron brazier (火盆) on three short feet, a bed of ash and, if `embers`, a few coals still glowing (self-lit)
+    and a low warm light over them (baked: the floor round it is lit)."""
+    import random
+    from kit import Parts
+    P = Parts()
+    iron = mat_cache(K, "brazier_iron", color=(0.05, 0.045, 0.04), rough=0.6)
+    ash = mat_cache(K, "brazier_ash", color=(0.09, 0.085, 0.08), rough=1.0)
+    h = 0.2
+    P.detail.append(lathe(f"{name}_pot", [(0.0, 0.06), (r * 0.7, 0.06), (r, h * 0.55 + 0.06), (r * 1.08, h + 0.06),
+                                          (r * 1.0, h + 0.07), (r * 0.92, h * 0.6 + 0.06), (0.0, h * 0.5)], (x, 0.0, z), iron, 24))
+    for k in range(3):
+        a = math.tau * k / 3 + 0.4
+        P.detail.append(cylinder(f"{name}_foot{k}", 0.018, 0.07, (x + math.sin(a) * r * 0.62, 0.035, z + math.cos(a) * r * 0.62),
+                                 iron, verts=6))
+    P.detail.append(cylinder(f"{name}_ash", r * 0.9, 0.012, (x, h * 0.55 + 0.06, z), ash, verts=20))
+    if embers:
+        glow = material(f"{name}_ember", color=(1.0, 0.32, 0.08), emit=((1.0, 0.3, 0.07), 3.0), unbaked=1, emissive=1)
+        rnd = random.Random(len(name))
+        for k in range(6):
+            a, d = rnd.uniform(0, math.tau), rnd.uniform(0.0, r * 0.55)
+            P.unbaked.append(bbox(f"{name}_coal{k}", (0.05, 0.03, 0.04), (x + math.sin(a) * d, h * 0.55 + 0.075, z + math.cos(a) * d),
+                                  glow, 0.008, 1, rot_y=rnd.uniform(0, 3.0)))
+        point_light(f"{name}_light", (x, h + 0.55, z), watts, color=(1.0, 0.45, 0.18), radius=0.15)
+    return P
+
+
+def ledger_chest(K, name, x, z, rot_y=0.0, w=0.7, d=0.42, h=0.4):
+    """A camphor-wood chest (账箱) with brass corners, its lid up against the wall, old ledgers stacked inside and
+    two bundles of them tied with string on the floor beside it."""
+    from kit import Parts, rot_y_point
+    P = Parts()
+    wood = mat_cache(K, "chest_wood", color=(0.2, 0.1, 0.05), rough=0.6)
+
+    def at(dx, dy, dz):
+        ox, oz = rot_y_point(dx, dz, rot_y)
+        return (x + ox, dy, z + oz)
+    P.detail.append(bbox(f"{name}_body", (w, h, d), at(0, h / 2, 0), wood, 0.01, 2, rot_y=rot_y))
+    P.detail.append(bbox(f"{name}_lid", (w, 0.04, d), at(0, h + 0.02, 0), wood, 0.008, 1, rot_y=rot_y))
+    for k, (sx, sz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        P.detail.append(bbox(f"{name}_corner{k}", (0.05, h + 0.045, 0.05), at(sx * (w / 2 - 0.02), (h + 0.045) / 2, sz * (d / 2 - 0.02)),
+                             K.brass, 0.004, 1, rot_y=rot_y))
+    P.detail.append(bbox(f"{name}_hasp", (0.06, 0.08, 0.01), at(0, h - 0.04, d / 2 + 0.006), K.brass, 0.002, 1, rot_y=rot_y))
+    for k in range(2):
+        for i in range(3 + k):
+            P.detail.append(bbox(f"{name}_led{k}_{i}", (0.2, 0.035, 0.28), at(w / 2 + 0.2 + k * 0.26, 0.0175 + i * 0.036, 0.05 - k * 0.1),
+                                 K.paper if i % 2 else mat_cache(K, "ledger_blue", color=(0.12, 0.16, 0.24), rough=0.85), 0.003, 1,
+                                 rot_y=rot_y + 0.15 * (i - 1) + k * 0.4))
+    return P
+
+
+def paper_basket(K, name, x, z, r=0.16, h=0.3):
+    """A wicker basket of crumpled paper (spoiled pages, or paper money waiting to be burnt)."""
+    import random
+    from kit import Parts
+    P = Parts()
+    wicker = mat_cache(K, "basket_wicker", color=(0.4, 0.3, 0.16), rough=0.95)
+    P.detail.append(lathe(f"{name}_basket", [(0.0, 0.0), (r * 0.85, 0.0), (r, h), (r * 0.94, h), (r * 0.8, 0.02), (0.0, 0.02)],
+                          (x, 0.0, z), wicker, 16))
+    rnd = random.Random(len(name) + 3)
+    for k in range(5):
+        a, d = rnd.uniform(0, math.tau), rnd.uniform(0, r * 0.5)
+        P.detail.append(lathe(f"{name}_ball{k}", [(0.0, 0.0), (0.05, 0.02), (0.055, 0.05), (0.03, 0.085), (0.0, 0.09)],
+                              (x + math.sin(a) * d, h - 0.06 + rnd.uniform(0, 0.04), z + math.cos(a) * d), K.paper, 6))
+    return P
+
+
+def joss_paper(K, name, x, z, rot_y=0.0, y=0.0, n=7):
+    """Stacks of yellow paper money (纸钱/黄表纸) for the 冬至 rites, a few sheets slid off the top."""
+    import random
+    from kit import Parts
+    P = Parts()
+    yellow = mat_cache(K, "joss_yellow", color=(0.62, 0.46, 0.14), rough=0.95)
+    rnd = random.Random(n)
+    for k in range(n):
+        P.detail.append(bbox(f"{name}_s{k}", (0.24, 0.02, 0.14), (x + rnd.uniform(-0.01, 0.01), y + 0.01 + k * 0.02,
+                                                                 z + rnd.uniform(-0.01, 0.01)),
+                             yellow, 0.002, 1, rot_y=rot_y + rnd.uniform(-0.12, 0.12)))
+    for k in range(3):
+        P.detail.append(bbox(f"{name}_loose{k}", (0.24, 0.003, 0.14), (x + 0.2 + 0.1 * k, y + 0.002 + k * 0.003, z + 0.08 * k - 0.05),
+                             yellow, 0.001, 1, rot_y=rot_y + rnd.uniform(-0.8, 0.8)))
     return P
