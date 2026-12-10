@@ -1,12 +1,83 @@
-/* brush.ts  -  room 4's writing, drawn per PC on canvases (the baked room leaves these faces blank): the register's
-   right-hand page (vertical writing, right to left: each servant's name, pinyin small, then what the brush writes and a
-   red tick), the 水牌 by the gate (the steward's note, boardText of room4.logic.ts), the bell tags and the door name
-   panels. All brush text uses a 楷 font where the PC has one (KaiTi on the lab's Windows PCs, Kaiti SC on a Mac that
-   downloaded it) and falls back to a 宋 serif (Songti SC, SimSun), so it is always real glyphs and always legible.
-   Canvas helpers only (no three.js): the scene maps the canvases onto the faces. */
+/* brush.ts  -  Floor 5's writing, drawn per PC on canvases (the baked rooms leave these faces blank): room 4's register
+   page (vertical writing, right to left: each servant's name, pinyin small, then what the brush writes and a red tick),
+   the 水牌 by the gate (boardText of room4.logic.ts), the bell tags and the door name panels; rooms 5 and 6 draw their
+   gift list, slip, code book and letter with the same helpers. Canvas helpers only (no three.js): the scene maps the
+   canvases onto the faces.
 
-export const BRUSH = '"Kaiti SC","STKaiti",KaiTi,"楷体","Songti SC","STSong",SimSun,"Noto Serif CJK SC",serif';
+   The brush font. All brush text is in a 楷 (regular script) font where the PC has one, else a 宋 serif, so it is
+   always real glyphs and always legible. In the pilot the list named the Mac's Kaiti first and the Windows one third,
+   and the canvases were drawn once, at build: where the 楷 font is installed but Chrome had not opened it yet (the
+   lab's Windows PCs load CJK fonts lazily) the page was drawn in the fallback and stayed so, and on a Mac without the
+   downloadable Kaiti it was Songti with no word said. Now:
+   - KAI lists the 楷 fonts of every system the game meets (Windows KaiTi / 楷体 / KaiTi_GB2312 / DFKai-SB, the Mac's
+     Kaiti SC / STKaiti / BiauKai, Linux's AR PL UKai and the free LXGW WenKai where someone installed it);
+   - loadBrush() (a prepare step of the floor, before the first room is built) asks Chrome to open each of them, then
+     finds the first one the PC really has by drawing a test character with it and without it, and sets BRUSH to that
+     font first, then the 宋 fallbacks; window.__F5_BRUSH__ says which (kai: false when the PC has none: Songti);
+   - drawing is synchronous after that, so every face is drawn in the font it will keep. */
+
+export const KAI = [
+    'KaiTi',
+    '楷体',
+    'KaiTi_GB2312',
+    '楷体_GB2312',
+    'Kaiti SC',
+    'STKaiti',
+    'Kaiti TC',
+    'BiauKai',
+    'DFKai-SB',
+    '标楷体',
+    'LXGW WenKai',
+    '霞鹜文楷',
+    'AR PL UKai CN',
+    'AR PL UKai TW',
+    'FZKai-Z03S',
+];
+export const SONG = ['Songti SC', 'STSong', 'SimSun', '宋体', 'Noto Serif CJK SC', 'Source Han Serif SC'];
+
+const family = (names: readonly string[]) => names.map((n) => `"${n}"`).join(',');
+
+/* the brush font (a live binding: loadBrush() puts the PC's own 楷 font first) */
+export let BRUSH = `${family([...KAI, ...SONG])},serif`;
 export const LATIN = '"IBM Plex Mono","Courier New",monospace';
+
+/* which 楷 font this PC has (null: none, the text is in the 宋 fallback) */
+export const brushFont: { kai: string | null; checked: boolean } = { kai: null, checked: false };
+
+/* does the PC have this font? A character drawn in it differs from the same character in the browser's own fallback */
+export function hasFont(name: string, probe = '院永楷'): boolean {
+    if (typeof document === 'undefined') return false;
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 56;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return false;
+    const draw = (font: string) => {
+        g.clearRect(0, 0, c.width, c.height);
+        g.font = font;
+        g.textBaseline = 'top';
+        g.fillStyle = '#000';
+        g.fillText(probe, 2, 2);
+        return g.getImageData(0, 0, c.width, c.height).data;
+    };
+    const base = draw('48px "Courier New"');
+    const test = draw(`48px "${name}","Courier New"`);
+    for (let i = 3; i < base.length; i += 4) if (base[i] !== test[i]) return true;
+    return false;
+}
+
+/* the prepare step: open the 楷 fonts, find the PC's own, put it first */
+export async function loadBrush(): Promise<void> {
+    if (typeof document === 'undefined' || brushFont.checked) return;
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (fonts?.load) await Promise.allSettled(KAI.map((n) => fonts.load(`700 48px "${n}"`, '院永楷')));
+    const kai = KAI.find((n) => hasFont(n)) ?? null;
+    brushFont.kai = kai;
+    brushFont.checked = true;
+    BRUSH = `${family(kai ? [kai, ...SONG] : SONG)},serif`;
+    (window as unknown as { __F5_BRUSH__: unknown }).__F5_BRUSH__ = { kai: !!kai, family: kai, brush: BRUSH };
+}
+
 const INK = '#17110c';
 const RED = '#a8231a';
 
