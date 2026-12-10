@@ -12,7 +12,7 @@ lantern still lit. The servants' register (下人名册), a stitched book, lies 
 lamp. A row of call bells hangs under the eave, one per servant, each with a wooden name tag. Snow lies in the yard and
 on the tiles, and there are no footprints. Every lamp is lit and nobody is here.
 
-The register still says every servant is at home. In truth, at one hour of 戌时 they all went out, "往车站接少爷"
+The register still says every servant is at home. In truth, that night they all went out, "往车站接少爷"
 (to the station to meet the young master). The student makes the register say so.
 
 ## The C task ★★★ (three fixes: pointer parameter, `->`, `&` plus the hour)
@@ -69,7 +69,7 @@ int main(void)
 
 | Value | Range | Notes |
 |---|---|---|
-| H | 18, 19, 20 or 21 | the hour they left; the **hidden clue** |
+| H | 18, 19, 20 or 21 | the hour they left; the **hidden clue**. The board names the matching 时辰: 18 酉时, 19–20 戌时, 21 亥时 |
 | servants | 2–3 lists of 4–6 | names from a pool of about 14 short pinyin names, each ≤ 11 chars (A FU, LI SHU, ZHANG MA, XIAO TAO, CHEN BO, LAO ZHOU, GUI ZHI, WANG SAO, ER GOU, CUI ER, SHUN ZI, LIU MA, DA NIU, QIU SHENG), with a Chinese form each for the scene (阿福, 李叔, 张妈, 小桃, 陈伯, 老周, 桂枝, 王嫂, 二狗, 翠儿, 顺子, 刘妈, 大牛, 秋生) |
 
 No two servants in one list share a name. Test 1 has exactly as many names as the cave doors the room shows (the scene
@@ -80,7 +80,7 @@ draws names on the doors and bells). **Use 5 for test 1 on every PC**, so the Bl
 A small lacquered message board (水牌) hangs on the gatepost, half behind the gate's padded curtain. Brush writing on it,
 drawn in code because it differs per PC:
 
-> 冬至　戌时　**X 点**全院出门　往车站接少爷　— 管家
+> 冬至　**时辰**　**X 点**全院出门　往车站接少爷　— 管家
 
 X is H in Chinese numerals (十八, 十九, 二十, 二十一). Clicking it gives a close-up and writes the clue to the notebook.
 It glints after 120 s or after a hint (`kit/glint.ts`). The task box does **not** give H. Teacher mode shows it.

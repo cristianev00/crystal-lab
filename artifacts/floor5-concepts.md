@@ -40,7 +40,7 @@ Research behind it: `artifacts/floor5-research.md`.
     total.
   - **祠堂 (the ancestral hall).** In the 族谱 his father, 孟怀远, has written his son in, with a Chinese name, 孟乐安
     ("Felix" means happy and lucky).
-  - **下人院 (the servants' cave rooms).** The servants' register: at one hour of 戌时, every one of them is marked
+  - **下人院 (the servants' cave rooms).** The servants' register: that night, at one hour, every one of them is marked
     left, "往车站接少爷" (gone to the station to meet the young master).
   - **戏台院 (the opera-stage courtyard).** The 礼单 from Clara's wedding here in 1924. One gift came from the bride's
     side, from her brother the clockmaker: **a clock.** 送钟 sounds like 送终, a gift that means a death. He was
@@ -73,7 +73,7 @@ The other rooms add one small type each. All names are short pinyin. The scene s
 | 1 | 门房 gate house ★ | read one record's fields | `int cost(Entry e) { return e.qty * e.day; }` → `e.qty * e.price` (fix 1) | qty 5–9, price 3–6, day | r1 = qty × price |
 | 2 | 账房 counting house ★★ | walk an array of records, total a field | `for (i = 0; i <= n; i++) sum += book[i].qty;` → `i < n`, `book[i].qty * book[i].price` (fix 2) | 4–6 entries | r2 = the page total |
 | 3 | 祠堂 ancestral hall ★★★ | find a record by a field: return `&list[i]` or `NULL` | `Person *find(Person list[], int n, int id)` has `else return NULL;` inside the loop, so it gives up after the first person. Move `return NULL;` after the loop. `main` checks `!= NULL` before `p->name`. | the father's id (**clue**: Felix's own 族谱 entry, "父：第 17 世 · 编号 23") | r3 = the father's birth year (1896–1903) |
-| 4 | 下人院 servants' rooms ★★★ | change a record through a pointer, `->` | `void mark_left(Servant s, int hour)` changes only a copy, so the register stays blank. Fix: `Servant *s`, `s->left = 1; s->hour = hour;`, call `mark_left(&list[i], H)`. | hour H 17–21 (**clue**: the watchman's board in the 打更房 says which hour of 戌时 they went) | r4 = H |
+| 4 | 下人院 servants' rooms ★★★ | change a record through a pointer, `->` | `void mark_left(Servant s, int hour)` changes only a copy, so the register stays blank. Fix: `Servant *s`, `s->left = 1; s->hour = hour;`, call `mark_left(&list[i], H)`. | hour H 18–21 (**clue**: the 水牌 by the courtyard gate gives the hour and its 时辰; see floor5-room4-spec.md) | r4 = H |
 | 5 | 戏台院 opera stage ★★★ | count and total records by a field; return a struct; **two parts** | `Tally tally(Gift g[], int n, int side)` counts the gifts from one side. Part 2: also add `g[i].value` to `t.total`. | the side code for "the bride's side" (**clue**: the note inside the 礼单 cover, "女方礼 记作 2") | r5 = t.total |
 | ★ | 后堂 back hall ★★★★ | the whole loop: keep a pointer to the best record (uses every idea) | `const Letter *latest(const Letter box[], int n)` starts with `best = NULL` and reads `best->date` (the "used a NULL" error). Fix: `best = &box[0]`, loop from 1, `if (box[i].date > best->date) best = &box[i];` | letters with dates | — |
 
