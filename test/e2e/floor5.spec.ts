@@ -322,7 +322,7 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
                 const all1 = await usedAll(page);
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
                 /* the one allowed exception: the click went to a neighbour that is nearer the click (at rest the
-                   register's box is 28x12 px and the bells' box starts 5 px above it and 10 px to its left) */
+                   register's box is 28x12 px; the bells' box starts 5 px above it, over its right end) */
                 const px = c.x + dx;
                 const py = c.y + dy;
                 /* reach.ts gives a click to the thing whose own (unpadded) box is nearest: the same rule here */
