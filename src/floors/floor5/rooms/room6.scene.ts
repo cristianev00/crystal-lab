@@ -38,15 +38,17 @@ import type { Stage } from '../../../engine/render/stage.ts';
 import { lens } from '../../floor4/kit/lens.ts';
 import { reach } from '../../floor4/kit/reach.ts';
 import { type Floor5Data, LOCKOUT, ringFeedback } from '../data.ts';
+import { pictureUrl } from '../kit/art.ts';
 import { CODEBOOK, drawCodebook, drawLetter, drawRing, LETTER, letterLength, RING } from '../kit/brush.ts';
 import { type Dread, dread, type Fright } from '../kit/dread.ts';
 import { type Ending, endingLines, showEnding, skipControl } from '../kit/ending.ts';
 import { idleFelix } from '../kit/felix.ts';
 import { modelBody, type PoseState } from '../kit/felixModel.ts';
-import { claraSong, lanternLine, prefetchSong } from '../kit/finale.ts';
+import { FINALE_BEATS as B, claraSong, lanternLine, prefetchSong } from '../kit/finale.ts';
 import { afterRun, keyOf, type LockState, loadLock, lockLeft, lockRun, ringAngle, saveLock } from '../kit/lock.ts';
 import { exposure, lift } from '../kit/look.ts';
 import { face, flame, hitBox, leaves } from '../kit/parts.ts';
+import { playReel, type Reel } from '../kit/reel.ts';
 import { SAMPLE } from '../kit/sampleNames.ts';
 import * as samples from '../kit/samples.ts';
 import { codeRunning } from '../kit/scares.ts';
@@ -86,8 +88,10 @@ const LOOK = {
     background: '#040507',
     fog: ['#07080b', 0.02] as const,
     book: { camera: { x: -1.57, y: 1.71, z: -4.2 }, look: { x: -1.62, y: 1.72, z: -4.832 }, fov: 40 } as Shot,
-    /* the letter, close (in front of the lid), set high in the frame: the subtitles take the lower part */
-    letter: { camera: { x: 0.08, y: 1.42, z: -2.2 }, look: { x: 0, y: 1.4, z: -3.33 }, fov: 40 } as Shot,
+    /* the letter (in front of the lid), set at the top of the frame and kept to the upper ~40 % of it: in the small 3D
+       window (about 540 × 270 px at 1366x768, 500 × 250 at 1280x720) the subtitle bar with its English line takes the
+       lower half, so the camera stands back far enough that the whole letter fits above it */
+    letter: { camera: { x: 0.08, y: 1.27, z: -1.63 }, look: { x: 0, y: 1.2, z: -3.33 }, fov: 40 } as Shot,
     /* the door to the river path and the lanterns beyond it, from behind the altar table */
     door: { camera: { x: 0.8, y: 1.4, z: -7.1 }, look: { x: 0.45, y: 1.2, z: -20 }, fov: 52 } as Shot,
     /* where Felix stands in the doorway (to the right: the lanterns go off to the left), and the lanterns' height */
@@ -600,24 +604,29 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 doorBoy.visible = true;
             };
             const card = () => {
-                if (!ending) ending = showEnding(endingLines(d), { gap: skipping ? 0.5 : 1.3 });
+                if (!ending)
+                    ending = showEnding(endingLines(d), {
+                        gap: skipping ? 0.5 : 1.3,
+                        picture: pictureUrl('ending-card'),
+                    });
             };
             const music = samples.play(SAMPLE.musicFinale, { music: true, tag: FINALE, fadeIn: 1.5, volume: 0.8 });
+            let film: Reel | null = null;
             try {
                 /* 1. the rings, all lit; the lid opens */
-                await pause(1.2);
+                await pause(B.start);
                 if (!samples.play(SAMPLE.boxOpen, { tag: FINALE })) sound('creak', { volume: 0.4, rate: 0.9 });
-                await at(tween(lidState, { k: 1, duration: 1.6, ease: 'power2.out', onUpdate: applyLid }));
+                await at(tween(lidState, { k: 1, duration: B.lid, ease: 'power2.out', onUpdate: applyLid }));
                 /* 2. the letter unfolds and is brushed in, his voice over it */
                 if (letterNode) {
                     letterNode.visible = true;
                     letterNode.scale.set(1, 0.04, 1);
                 }
                 drawLetterNow();
-                await at(lensOf.focus(LOOK.letter, undefined, 1.2));
+                await at(lensOf.focus(LOOK.letter, undefined, B.toLetter));
                 if (!samples.play(SAMPLE.letter, { tag: FINALE })) sound('page', { volume: 0.4 });
                 for (let c = 0; c < 6; c++) sfx.brush({ volume: 0.18, length: 0.3, delay: 1 + c * 0.5 });
-                if (letterNode) await at(tween(letterNode.scale, { y: 1, duration: 0.9, ease: 'power2.out' }));
+                if (letterNode) await at(tween(letterNode.scale, { y: 1, duration: B.unfold, ease: 'power2.out' }));
                 letter.open = 1;
                 const firstLen = [...letterLines[0].replace(/\s+/g, '')].length;
                 const v1 = samples.play(SAMPLE.fatherLine1, { tag: FINALE, duck: true, speaker: 'soft' });
@@ -625,7 +634,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 await at(
                     tween(letter, {
                         shown: firstLen,
-                        duration: 2.4,
+                        duration: B.line1,
                         ease: 'none',
                         onUpdate: () => {
                             letter.shown = Math.floor(letter.shown);
@@ -642,7 +651,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 await at(
                     tween(letter, {
                         shown: letterFull,
-                        duration: 4,
+                        duration: B.line2,
                         ease: 'none',
                         onUpdate: () => {
                             letter.shown = Math.floor(letter.shown);
@@ -652,25 +661,40 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 );
                 letter.shown = letterFull;
                 drawLetterNow();
-                await pause(Math.max(0.4, song - 4.2));
+                await pause(Math.max(0.4, song - B.line2 - B.songOverlap));
                 samples.hush(1, 2);
                 /* 4. the back door opens on the lanterns going into the snow; Felix in the doorway with the plate */
-                await at(lensOf.focus(LOOK.door, undefined, 1.6));
+                await at(lensOf.focus(LOOK.door, undefined, B.toDoor));
                 outside.points.visible = true;
                 doorBoy.visible = true;
                 sound('creak', { volume: 0.35, rate: 0.75 });
                 door.open();
-                await pause(1.4);
+                await pause(B.doorOpen);
                 for (const l of lamps) {
                     l.visible = true;
-                    await pause(0.08);
+                    await pause(B.lamp);
                 }
-                await pause(2.2);
-                /* 5. the ending card */
+                await pause(B.hold);
+                /* 5. the ending film (art/ending-lanterns.mp4, 10 s: the lanterns go out to the halt), then the card.
+                   Not on the low tier (kit/reel.ts makes none there: the card at once); 跳过 / Esc ends it with the rest */
+                film = playReel('ending-lanterns', {
+                    low: () => !!stage.lowQuality,
+                    skippable: false,
+                    duringRun: true,
+                    fadeIn: 0.8,
+                    fadeOut: 0.6,
+                    hold: true,
+                });
+                if (film.playing) {
+                    samples.hush(0.5, 1);
+                    await at(film.ended);
+                }
+                /* 6. the ending card */
                 sk.remove();
                 card();
                 await pause(0.5);
             } catch (e) {
+                (film as Reel | null)?.stop(e === SKIPPED ? 'skipped' : 'stopped', e === SKIPPED ? 0.3 : 0);
                 samples.stopTag(FINALE, e === SKIPPED ? 0.6 : 0.3);
                 samples.hush(1, 1);
                 if (e === LEFT) return;
@@ -686,6 +710,9 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 card();
             } finally {
                 sk.remove();
+                /* the film's last frame (held) or the film itself, once the card is up over it */
+                const f = film as Reel | null;
+                if (f) setTimeout(() => f.stop('stopped', 0), 1800);
                 void music;
             }
         },

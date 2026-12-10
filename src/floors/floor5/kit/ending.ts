@@ -1,7 +1,9 @@
 /* ending.ts  -  Floor 5's ending card over the 3D window, after the finale (room6.logic.ts endingText(): the household
    at the station, this PC's phrase, the lesson, the next floor, done), with the media credit line under it. Floor 4's
-   card (floor4/kit/ending.ts) without its pictures and films: a dark card, Chinese large, English small, one line after
-   the other; in a short 3D window it sets the lines a little smaller, then rolls (the oldest go, never the last).
+   card (floor4/kit/ending.ts) in short: the ending picture (art/ending-card.webp: Felix in the doorway, the lanterns
+   going out to the halt) full frame behind a dark, half-clear card on its right (Felix stands on the left), Chinese
+   large, English small, one line after the other (no picture: the plain dark card over the room); in a short 3D
+   window it sets the lines a little smaller, then rolls (the oldest go, never the last nor the phrase).
    It sits in #scene, so it never covers the editor; a click on it, or leaving the room, takes it away.
    skipControl(): the finale's way out for the teacher, a 跳过 Skip button, Esc, or a click on the 3D window. */
 import type { Bilingual } from '../../../engine/contract.ts';
@@ -19,6 +21,10 @@ const CSS = `
 .f5-ending { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
   background: rgba(0, 0, 0, 0); transition: background 1.6s; cursor: pointer; }
 .f5-ending.on { background: rgba(0, 0, 0, 0.45); }
+.f5-ending.pic { justify-content: flex-end; padding-right: 2%; box-sizing: border-box;
+  background: #040507 var(--f5-pic) 30% 50% / cover no-repeat; opacity: 0; transition: opacity 1.6s; }
+.f5-ending.pic.on { opacity: 1; }
+.f5-ending.pic .card { max-width: min(560px, 68%); background: rgba(6, 7, 8, 0.78); backdrop-filter: blur(2px); }
 .f5-ending .card { max-width: min(560px, 90%); max-height: calc(100% - 16px); overflow: auto; padding: 10px 16px;
   background: rgba(8, 9, 9, 0.92); color: #eceae2; border: 1px solid #4a4a44; box-shadow: 3px 3px 0 #000; }
 .f5-ending p { margin: 0 0 calc(6px * var(--k, 1)); font: 600 calc(14px * var(--k, 1))/1.3 system-ui, sans-serif;
@@ -27,7 +33,7 @@ const CSS = `
 .f5-ending p span { display: block; font: 400 calc(11px * var(--k, 1))/1.3 var(--mono, monospace); color: #a9a69b;
   margin-top: 1px; }
 .f5-ending p.last { margin: 8px 0 0; font-size: calc(17px * var(--k, 1)); letter-spacing: 1px; }
-.f5-ending .credit { margin: 6px 0 0; font: 400 calc(10px * var(--k, 1))/1.3 var(--mono, monospace); color: #8a877d;
+.f5-ending .credit { margin: 6px 0 0; font: 400 calc(10px * var(--k, 1))/1.3 var(--mono, monospace); color: #a8a59a;
   opacity: 0; transition: opacity 0.9s; }
 .f5-ending .credit.on { opacity: 1; }
 .f5-ending.roll p:not(.on), .f5-ending p.gone { display: none; }
@@ -77,22 +83,41 @@ export function fitCard(el: HTMLElement): void {
     if (!over()) return;
     el.classList.add('roll');
     const shown = ps.filter((p) => p.classList.contains('on'));
-    for (const p of shown.slice(0, -1)) {
+    /* the oldest go first; never the last, and never the phrase (.keep) unless nothing else is left to go */
+    const goable = shown.slice(0, -1);
+    for (const p of [
+        ...goable.filter((q) => !q.classList.contains('keep')),
+        ...goable.filter((q) => q.classList.contains('keep')),
+    ]) {
         if (!over()) break;
         p.classList.add('gone');
     }
 }
 
-export function showEnding(lines: Bilingual[], { gap = 1.4 }: { gap?: number } = {}): Ending | null {
+/* picture: the ending picture's URL (kit/art.ts pictureUrl('ending-card'), passed in so this file stays free of the
+   art loader: the tests import it) */
+export function showEnding(
+    lines: Bilingual[],
+    { gap = 1.4, picture = null }: { gap?: number; picture?: string | null } = {},
+): Ending | null {
     const scene = document.getElementById('scene');
     if (!scene) return null;
     ensureCss();
     scene.querySelector('.f5-ending')?.remove();
     const el = document.createElement('div');
     el.className = 'f5-ending';
+    const pic = picture;
+    if (pic) {
+        el.classList.add('pic');
+        el.style.setProperty('--f5-pic', `url("${pic}")`);
+    }
     el.setAttribute('role', 'dialog');
     el.innerHTML = `<div class="card">${lines
-        .map((l, i) => `<p class="${i === lines.length - 1 ? 'last' : ''}">${esc(l.zh)}<span>${esc(l.en)}</span></p>`)
+        .map((l, i) => {
+            /* the phrase (the line that quotes it) stays up when the card rolls */
+            const cls = [i === lines.length - 1 ? 'last' : '', l.zh.includes('「') ? 'keep' : ''].filter(Boolean);
+            return `<p class="${cls.join(' ')}">${esc(l.zh)}<span>${esc(l.en)}</span></p>`;
+        })
         .join('')}<div class="credit">${esc(CREDIT)}</div></div>`;
     scene.appendChild(el);
     const timers: ReturnType<typeof setTimeout>[] = [setTimeout(() => el.classList.add('on'), 30)];

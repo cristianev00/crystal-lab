@@ -4,7 +4,8 @@
    calls 「天干物燥，小心火烛」: recorded once, without the hour, because the knocks give the hour.
 
    startWatchman(watch) starts him for the room the student is in and returns the function that stops him (the room is
-   left). A second call stops the first: there is never more than one watchman. No scene calls it yet.
+   left). A second call stops the first: there is never more than one watchman. manifest.ts withRoomLife starts him
+   when a room (1-5 and the 后堂) is built and stops him when the stage clears it.
 
    When he comes (the pure parts are exported and unit-tested, test/floor5/watchman.test.ts):
    - the first call FIRST[0] to FIRST[1] seconds after the room starts, never sooner; then every GAP seconds
@@ -12,14 +13,15 @@
      it only counts once a room's dread() has started watching the page), or while code runs or ran within the last
      AFTER_RUN seconds (kit/scares.ts codeRunning). If one of those turns true while he is calling, he breaks off at once
      (knocks and voice fade, the subtitle goes) and tries again a little later. He waits for the quiet, never queues up.
-   - the 惊吓 switch does not silence him: he is the story's clock (the knocks give the hour), far off and soft. If it
-     should, add scaresOn() to hushed().
+   - the 惊吓 switch off silences him too (kit/scares.ts scaresOn(), which is also off in #calm): with it off the
+     floor makes no sound that comes by itself
    - the knocks and the voice are put on the audio clock together (kit/samples.ts play's delay), so the rhythm is exact;
      the voice is placed with the 'hall' speaker (far, an echo); the subtitle goes up as the voice starts
    - a recording not decoded yet (play() returns null) is made up for by the engine's own sound 'tick' (a CC0 sample in
      every floor's build, lower and softer here) for each knock, and by the subtitle alone for the call
    QA: window.__F5_WATCHMAN__ (log of every call: when, watch, whether the recordings played or the tick stood in, whether
-   it broke off; dueIn(): seconds to the next one; fire(): call now, whatever the student is doing). */
+   it broke off; dueIn(): seconds to the next one; watch(): the watch he keeps now, or null; hushed(): must he keep
+   quiet now; fire(): call now, whatever the student is doing). */
 import { sound } from '../../../engine/audio/sound.ts';
 import { clearSubtitle } from '../../../engine/audio/subtitles.ts';
 import type { Bilingual } from '../../../engine/contract.ts';
@@ -27,7 +29,7 @@ import { isCalm } from '../../../engine/flags.ts';
 import { typedAgo } from './dread.ts';
 import { SAMPLE } from './sampleNames.ts';
 import { type Playing, play, prefetch } from './samples.ts';
-import { codeRunning } from './scares.ts';
+import { codeRunning, scaresOn } from './scares.ts';
 import { say } from './sound.ts';
 
 export type Watch = 1 | 2 | 3;
@@ -94,6 +96,8 @@ export function knockPlan(watch: Watch, rand: () => number): CallPlan {
 
 export interface Quiet {
     calm: boolean;
+    /* the 惊吓 switch is on */
+    scares: boolean;
     hidden: boolean;
     running: boolean;
     /* seconds since code last ran (Infinity: not in this room) and since the student last typed */
@@ -102,7 +106,7 @@ export interface Quiet {
 }
 /* must he keep quiet now? */
 export const hushed = (q: Quiet): boolean =>
-    q.calm || q.hidden || q.running || q.sinceRun < AFTER_RUN || q.typedAgo < QUIET;
+    q.calm || !q.scares || q.hidden || q.running || q.sinceRun < AFTER_RUN || q.typedAgo < QUIET;
 
 /* ---------------------------------------------------------------- QA */
 
@@ -119,6 +123,8 @@ interface LogEntry {
 const qa = {
     log: [] as LogEntry[],
     dueIn: (): number | null => null,
+    watch: (): Watch | null => null,
+    hushed: (): boolean | null => null,
     fire: (): void => {},
 };
 if (typeof window !== 'undefined') (window as unknown as { __F5_WATCHMAN__: typeof qa }).__F5_WATCHMAN__ = qa;
@@ -194,18 +200,22 @@ export function startWatchman(watch: Watch): () => void {
         due = now + (brokenOff ? retryDelay(Math.random) : nextDelay(Math.random));
     }
 
-    function poll(): void {
-        if (!alive) return;
-        const now = nowS();
-        const running = codeRunning();
-        if (running) lastRun = now;
-        const quiet = !hushed({
+    const hushNow = (now: number, running: boolean): boolean =>
+        hushed({
             calm: isCalm(),
+            scares: scaresOn(),
             hidden: typeof document !== 'undefined' && document.hidden,
             running,
             sinceRun: now - lastRun,
             typedAgo: typedAgo(),
         });
+
+    function poll(): void {
+        if (!alive) return;
+        const now = nowS();
+        const running = codeRunning();
+        if (running) lastRun = now;
+        const quiet = !hushNow(now, running);
         if (call) {
             if (now >= call.endsAt) end(now, false);
             else if (!quiet) end(now, true);
@@ -226,6 +236,8 @@ export function startWatchman(watch: Watch): () => void {
         if (current === me) {
             current = null;
             qa.dueIn = () => null;
+            qa.watch = () => null;
+            qa.hushed = () => null;
             qa.fire = () => {};
         }
     }
@@ -233,6 +245,8 @@ export function startWatchman(watch: Watch): () => void {
     const me = { stop };
     current = me;
     qa.dueIn = () => (alive ? Math.max(0, Math.round((due - nowS()) * 10) / 10) : null);
+    qa.watch = () => (alive ? w : null);
+    qa.hushed = () => (alive ? hushNow(nowS(), codeRunning()) : null);
     qa.fire = () => {
         if (alive && !call) begin(nowS());
     };

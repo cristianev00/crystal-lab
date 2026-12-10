@@ -336,8 +336,9 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             if (after !== before + 1) {
                 const all1 = await usedAll(page);
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
-                /* the one allowed exception: the click went to a neighbour that is nearer the click (at rest the
-                   register's box is 28x12 px; the bells' box starts 5 px above it, over its right end) */
+                /* a click that went to a neighbour nearer the click is told apart from a plain miss (the register's
+                   and the bells' boxes sit side by side at rest; they are grown away from each other, so none
+                   should: checked below) */
                 const px = c.x + dx;
                 const py = c.y + dy;
                 /* reach.ts gives a click to the thing whose own (unpadded) box is nearest: the same rule here */
@@ -362,6 +363,7 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
         `clicks: ${PICKS.length * 4 - misses.length - nearer.length} on target, ${nearer.length} on a nearer neighbour${nearer.length ? ` (${nearer.join('; ')})` : ''}, ${misses.length} missed`,
     );
     expect(misses, 'clicks that missed').toEqual([]);
+    expect(nearer, 'clicks that went to the neighbour').toEqual([]);
 });
 
 test('clicking the 水牌 by the gate gives the close-up and writes the clue into the notebook', async ({
