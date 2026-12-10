@@ -265,6 +265,7 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
     await game.open(`${game.url}&calm`);
     await page.waitForTimeout(3500); /* the walk in */
     const misses: string[] = [];
+    const nearer: string[] = [];
     for (const name of PICKS) {
         for (const [dx, dy] of [
             [25, 0],
@@ -287,12 +288,24 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             if (after !== before + 1) {
                 const all1 = await usedAll(page);
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
+                /* the one allowed exception: the click went to a neighbour whose own middle is nearer the click
+                   than this one's (at rest the register and the bells are about 23 px apart): that is the neighbour */
+                const other = got.length === 1 && got[0] !== name ? await centreOf(page, got[0] as string) : null;
+                const px = c.x + dx;
+                const py = c.y + dy;
+                if (other && Math.hypot(other.x - px, other.y - py) < Math.hypot(c.x - px, c.y - py)) {
+                    nearer.push(`${name} ${dx},${dy} -> ${got[0]}`);
+                    continue;
+                }
                 misses.push(
                     `${name} ${dx},${dy} (at ${c.x.toFixed(0)},${c.y.toFixed(0)}) took ${got.join('+') || 'nothing'}`,
                 );
             }
         }
     }
+    console.log(
+        `clicks: ${PICKS.length * 4 - misses.length - nearer.length} on target, ${nearer.length} on a nearer neighbour${nearer.length ? ` (${nearer.join('; ')})` : ''}, ${misses.length} missed`,
+    );
     expect(misses, 'clicks that missed').toEqual([]);
 });
 
