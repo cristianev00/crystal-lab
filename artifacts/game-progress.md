@@ -20,6 +20,13 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
 - Phase 3 (pilot room 4, 下人院) started 2026-12-10, user said "pilot room 4". Spec: `artifacts/floor5-room4-spec.md`.
   Wave 23 (parallel): wave23/floor5-core (Opus: data.ts, structs.ts, room4.logic.ts, logic test, package scripts,
   story doc) and wave23/floor5-blender (Opus: blender/floor5 kit + room 4, models/room4.glb). Next: wave 24 scene.
+- Merged wave23/floor5-core (b96a14a): logic test 100 PCs all good, pnpm test 24/222 ✓; H 18–21 with the matching
+  时辰 on the 水牌 (酉/戌/亥). Merged wave23/floor5-blender (68759e6): room4.glb 2.06 MB, 80.9k tris, ~99 draw calls,
+  39 markers, farthest geometry 54 m; asset check floor 5 OK. Floors 1–4 hashes identical after both merges.
+  Blender cache kept in ../crystal-lab-wt/floor5-blender (detached; room4.blend + lightmaps).
+  Lead's look at the renders, for the polish pass: blocky snow bands on the loess cliff, stick-like transom lattice,
+  a lot of empty snow in the lower third of the rest view; register close-up dark (lamp is added in game).
+- Wave 24 started: wave24/floor5-scene (Opus): manifest, entry, room4.scene.ts, kit, e2e, perf/layout for floor 5.
 - `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)
