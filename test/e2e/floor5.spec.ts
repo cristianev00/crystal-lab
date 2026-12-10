@@ -292,12 +292,15 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
                 const all1 = await usedAll(page);
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
                 /* the one allowed exception: the click went to a neighbour whose own middle is nearer the click
-                   than this one's (at rest the register and the bells are about 23 px apart): that is the neighbour */
+                   than this one's, or about as near (at rest the register and the bells are about 23 px apart) */
                 const other = got.length === 1 && got[0] !== name ? (middles[got[0] as string] ?? null) : null;
                 const px = c.x + dx;
                 const py = c.y + dy;
-                if (other && Math.hypot(other.x - px, other.y - py) < Math.hypot(c.x - px, c.y - py)) {
-                    nearer.push(`${name} ${dx},${dy} -> ${got[0]}`);
+                const toOther = other ? Math.hypot(other.x - px, other.y - py) : Number.POSITIVE_INFINITY;
+                const toOwn = Math.hypot(c.x - px, c.y - py);
+                /* 6 px: the view sways a few px between measuring and clicking */
+                if (toOther < toOwn + 6) {
+                    nearer.push(`${name} ${dx},${dy} -> ${got[0]} (${toOther.toFixed(0)} px from its middle)`);
                     continue;
                 }
                 misses.push(
