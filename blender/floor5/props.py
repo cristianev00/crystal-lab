@@ -133,7 +133,7 @@ def lintel_text(K, name, text, at, rot_y=0.0, cell=0.15, h=0.22):
     w = cell * len(text) + 0.12
     rl = text[::-1]
     lines = [Line(ch, FONT_ZH, cell * 0.78, -w / 2 + 0.06 + cell * (k + 0.5), 0) for k, ch in enumerate(rl)]
-    return K.letters.face(name, w, h, at, lines, bg=bg or RED_PAPER, ink=ink or INK, rot_y=rot_y, grime=0.4, tex="paper")
+    return K.letters.face(name, w, h, at, lines, bg=RED_PAPER, ink=INK, rot_y=rot_y, grime=0.4, tex="paper")
 
 
 # ------------------------------------------------------------------ a cave room seen through its open door
