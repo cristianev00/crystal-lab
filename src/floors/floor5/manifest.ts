@@ -10,9 +10,10 @@ import type { ContractRoom, FloorManifest } from '../../engine/contract.ts';
 import { fitTask } from '../floor4/kit/taskFit.ts';
 import { type Floor5Data, roomData } from './data.ts';
 import { loadArt } from './kit/art.ts';
+import { loadBrush } from './kit/brush.ts';
+import { fitEditor } from './kit/editorFit.ts';
 import { withResult } from './kit/notebook.ts';
 import { withNote } from './kit/notes123.ts';
-import { loadPivotFixes } from './kit/pivots.ts';
 import { SCARES_KEY } from './kit/scares.ts';
 import { room1 } from './rooms/room1.logic.ts';
 import { room1Scene } from './rooms/room1.scene.ts';
@@ -22,6 +23,10 @@ import { room3 } from './rooms/room3.logic.ts';
 import { room3Scene } from './rooms/room3.scene.ts';
 import { room4 } from './rooms/room4.logic.ts';
 import { room4Scene } from './rooms/room4.scene.ts';
+import { room5 } from './rooms/room5.logic.ts';
+import { room5Scene } from './rooms/room5.scene.ts';
+import { room6 } from './rooms/room6.logic.ts';
+import { room6Scene } from './rooms/room6.scene.ts';
 
 /* every room GLB of the floor, inlined into the single HTML file by the build */
 const models = import.meta.glob<string>('./models/*.glb', { eager: true, query: '?url', import: 'default' });
@@ -31,6 +36,9 @@ const rooms: ContractRoom<Floor5Data>[] = [
     { kind: 'contract', logic: room2, scene: withNote(2, room2Scene), ambience: 'house' },
     { kind: 'contract', logic: room3, scene: withNote(3, room3Scene), ambience: 'house' },
     { kind: 'contract', logic: room4, scene: withResult(4, room4Scene), ambience: 'wind' },
+    { kind: 'contract', logic: room5, scene: withResult(5, room5Scene), ambience: 'wind' },
+    /* the bonus: not wrapped (no result for the notebook; it keeps its verdictMessage for the lock's jams) */
+    { kind: 'contract', logic: room6, scene: room6Scene, ambience: 'hall' },
 ];
 
 export const floor5: FloorManifest<Floor5Data> = {
@@ -45,6 +53,6 @@ export const floor5: FloorManifest<Floor5Data> = {
     keepAcrossReset: ['sound', 'seed'],
     /* engine/game.ts calls this with pcSeed('escape5.'): #seed=N, else this PC's saved seed */
     data: (seed) => roomData(seed),
-    prepare: [() => loadBakedRooms(models), () => loadPivotFixes(models), loadArt, fitTask],
+    prepare: [() => loadBakedRooms(models), loadArt, fitTask, fitEditor, loadBrush],
     rooms: rooms as unknown as ContractRoom[],
 };

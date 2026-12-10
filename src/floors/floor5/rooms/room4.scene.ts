@@ -34,8 +34,9 @@ import { type Floor5Data, SERVANT_ZH } from '../data.ts';
 import { drawBoard, drawPage, drawPanel, drawTag, PAGE, type PageLine } from '../kit/brush.ts';
 import { type Dread, dread, type Fright } from '../kit/dread.ts';
 import { idleFelix } from '../kit/felix.ts';
+import { exposure, lift } from '../kit/look.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
-import { fixPivots } from '../kit/pivots.ts';
+import { face, hitBox, type Lantern, lanterns as lanternsOf } from '../kit/parts.ts';
 import { registerPlan } from '../kit/register.ts';
 import { codeRunning } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
@@ -82,69 +83,6 @@ const LOOK = {
 };
 
 const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
-
-/* a face of the baked room whose picture is drawn here (its own material: the copy shares one per kind) */
-interface Face {
-    canvas: HTMLCanvasElement;
-    g: CanvasRenderingContext2D;
-    redraw(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void): void;
-}
-function face(node: Three, w: number, h: number, tint = 1): Face | null {
-    let mesh: Three = null;
-    node?.traverse((o: Three) => {
-        if (!mesh && o.isMesh) mesh = o;
-    });
-    if (!mesh) return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.flipY = false; /* glTF UVs: v = 0 at the top */
-    tex.anisotropy = 8;
-    const mat = mesh.material.clone();
-    mat.userData = { ...mesh.material.userData };
-    mat.map = tex;
-    mat.color.setScalar(tint);
-    mat.needsUpdate = true;
-    mesh.material = mat;
-    return {
-        canvas,
-        g,
-        redraw(draw) {
-            g.clearRect(0, 0, w, h);
-            draw(g, w, h);
-            tex.needsUpdate = true;
-        },
-    };
-}
-
-/* an invisible hit box of w × h × d metres centred at a world point, square to the world, hung under `parent` (so the
-   glint finds the thing's own meshes beside it: kit/glint.ts looks at the hit box's parent) */
-function hitBox(parent: Three, at: { x: number; y: number; z: number }, w: number, h: number, d: number): Three {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
-    parent.updateWorldMatrix(true, false);
-    box.position.copy(parent.worldToLocal(new THREE.Vector3(at.x, at.y, at.z)));
-    const q = new THREE.Quaternion();
-    parent.getWorldQuaternion(q);
-    box.quaternion.copy(q.invert());
-    const s = new THREE.Vector3();
-    parent.getWorldScale(s);
-    box.scale.set(1 / (s.x || 1), 1 / (s.y || 1), 1 / (s.z || 1));
-    parent.add(box);
-    return box;
-}
-
-interface Lantern {
-    /* 0 out … 1 lit */
-    on: { k: number };
-    mat: Three;
-    base: Three;
-    glow: Three;
-    glowBase: number;
-    seed: number;
-}
 
 export interface Room4Built extends BuiltRoom {
     parts: Parts | null;
@@ -196,9 +134,11 @@ function emptyRoom(d: Floor5Data): Room4Built {
 function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     if (!hasBakedRoom('room4')) return emptyRoom(d);
     const stage = ctx.stage as Stage;
+    /* the bells, lanterns and curtains hang where Blender put them: each marker's `hang` says from what (a hook, the
+       top), and the GLB's node origins are those points, so turning the node swings the thing about it */
     const room = bakedRoom('room4', ROOM4_MARKERS);
-    /* the bells, lanterns and curtains back where Blender put them (kit/pivots.ts) */
-    fixPivots('room4', room.group);
+    /* the floor's lift for the projector (kit/look.ts) */
+    lift(room);
     const rest = room.shot('camera', 'rest');
     const lensOf = lens(stage, rest, LOOK.register);
     const names = d.room4.tests[0] as string[];
@@ -256,28 +196,8 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
 
     /* ------------------------------------------------------------ the lanterns, curtains, bells, lamp, door */
 
-    const lanterns: Lantern[] = DOORS.map((id, k) => {
-        const m = room.markers.require('lantern', id);
-        const lm = room.node(String(m.props.mesh));
-        const mat = lm.material.clone();
-        mat.userData = { ...lm.material.userData };
-        const base = (mat.userData.colorBase ?? mat.color).clone();
-        /* a deeper red than the paper's own colour, so it stays red under the tone mapping */
-        base.g *= 0.42;
-        base.b *= 0.3;
-        base.multiplyScalar(LOOK.lantern / Math.max(0.001, ...base.toArray()));
-        lm.material = mat;
-        const gn = room.node(String(m.props.glow));
-        const glow = gn.material.clone();
-        glow.userData = { ...gn.material.userData };
-        glow.depthWrite = false;
-        glow.polygonOffset = true;
-        glow.polygonOffsetFactor = -2;
-        glow.polygonOffsetUnits = -2;
-        gn.material = glow;
-        gn.renderOrder = 2;
-        return { on: { k: 1 }, mat, base, glow, glowBase: glow.opacity ?? 1, seed: k * 1.7 + 0.3 };
-    });
+    const lamps = lanternsOf(room, DOORS, LOOK.lantern);
+    const lanterns: Lantern[] = lamps.list;
     const curtains = DOORS.map((id) => room.node(String(room.markers.require('curtain', id).props.node)));
     const bells = BELLS.map((id) => room.markers.require('bell', id).object as Three);
     const flameNode = room.node(String(room.markers.require('flame', 'lamp').props.node));
@@ -299,23 +219,35 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
 
     const pickables: { object: Three; react(): unknown; busy?: boolean }[] = [];
     const rm = room.markers.require('pickable', 'register');
+    /* the register's box reaches up over its oil lamp to the eave (y 2.3): seen from the rest view the book alone is
+       a sliver 28 × 12 px, and a click a little above it (the lamp, the dark under the eave) went to the bells. The
+       box stays under the eave, 0.75 m behind the bells' beam, so where the bells hang they are nearer */
+    const regBottom = rm.position.y - Number(rm.props.h) / 2;
+    const regTop = 2.3;
     const regHit = hitBox(
         room.node('display_register'),
-        rm.position,
+        { x: rm.position.x, y: (regBottom + regTop) / 2, z: rm.position.z },
         Number(rm.props.w),
-        Number(rm.props.h),
+        regTop - regBottom,
         Number(rm.props.d),
     );
     regHit.name = 'register_hit';
     const bm = room.markers.require('pickable', 'bells');
     /* the marker's box reaches down to y 1.39, over the register's top as seen from the rest view (the two then
-       fight for the same clicks): the hit box is cut to the bells and their tags, y 1.62 to 2.30 */
+       fight for the same clicks): the hit box is cut to the bells and their tags, y 1.62 to 2.30. The row runs along
+       the wall (z), so the marker's width goes along z and its depth along x: laid the other way (as in the pilot)
+       the box stuck 1 m out towards the register's eave and took the clicks just above the register */
+    const bz = bells.map((b) => {
+        const v = new THREE.Vector3();
+        b.getWorldPosition(v);
+        return v.z;
+    });
     const bellHit = hitBox(
         bells[2],
-        { x: bm.position.x, y: 1.96, z: bm.position.z },
-        Number(bm.props.w),
-        0.68,
+        { x: bm.position.x, y: 1.96, z: (Math.min(...bz) + Math.max(...bz)) / 2 },
         Math.min(0.35, Number(bm.props.d)),
+        0.68,
+        Math.max(...bz) - Math.min(...bz) + 0.3,
     );
     bellHit.name = 'bells_hit';
     const bellShot = room.shot('focus', 'bells');
@@ -400,14 +332,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     frames.push((dt) => {
         t += dt;
         const low = !!stage.lowQuality;
-        for (const l of lanterns) {
-            /* a candle behind paper: a slow breathing and a quick small flutter (held still on the low tier) */
-            const f = low ? 1 : 1 + 0.05 * Math.sin(t * 2.1 + l.seed * 3) + 0.035 * Math.sin(t * 9.7 + l.seed * 11);
-            const k = l.on.k;
-            l.mat.color.copy(l.base).multiplyScalar(0.05 + 0.95 * k * f);
-            l.glow.opacity = l.glowBase * k * (low ? 1 : 0.92 + 0.08 * f);
-            l.glow.visible = l.glow.opacity > 0.003;
-        }
+        lamps.frame(t, low);
         if (flameNode && flameBase && !low) {
             const f = 1 + 0.08 * Math.sin(t * 13.3) + 0.05 * Math.sin(t * 7.1 + 1);
             flameNode.scale.set(1, f, 1);
@@ -435,10 +360,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     const restState = () => {
         for (const l of page) Object.assign(l, { text: '', shown: 0, ink: 1, tick: 0, cross: 0 });
         drawRegister();
-        for (const l of lanterns) {
-            gsap.killTweensOf(l.on);
-            l.on.k = 1;
-        }
+        lamps.relight();
         for (const c of curtains) {
             gsap.killTweensOf(c.rotation);
             c.rotation.x = 0;
@@ -468,7 +390,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
         fov: rest.fov,
         exposureAtOnce: true,
         background: LOOK.background,
-        exposure: LOOK.exposure,
+        exposure: exposure(LOOK.exposure),
         fog: new THREE.FogExp2(LOOK.fog[0], LOOK.fog[1]),
         dust: false,
         frames,
@@ -485,7 +407,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
                 lines: page.map((l) => [...l.text].slice(0, l.shown).join('')),
                 ticks: page.map((l) => +l.tick.toFixed(2)),
                 lanterns: lanterns.map((l) => +l.on.k.toFixed(2)),
-                glows: lanterns.map((l) => +l.glow.opacity.toFixed(3)),
+                glows: lanterns.map((l) => +(l.glow?.opacity ?? 0).toFixed(3)),
                 clue: board.found,
                 door: +door.angle.toFixed(2),
                 steam: +air.level.toFixed(2),
