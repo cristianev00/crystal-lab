@@ -229,7 +229,7 @@ def _papercut_mask(px, cx, cy, r, rng, petals=8):
     return (ring | (pet & ~cut) | inner | teeth)
 
 
-def window_glow(path, px=512, seed=58, lattice=True, cuts=True):
+def window_glow(path, px=512, seed=58, lattice=True, cuts=True, moon=False):
     """A lattice window (方格窗棂) of paper lit from inside, with red paper-cuts (窗花): a round 团花 in the middle
     and quarter-flowers in the corners. Shown self-lit (unbaked, even light). Warm amber paper, brighter where the lamp
     inside is, dark brown lattice bars, deep red cuts glowing through. One texture = one window (u across, v up)."""
@@ -239,6 +239,8 @@ def window_glow(path, px=512, seed=58, lattice=True, cuts=True):
     lamp = np.exp(-(((u - 0.45) / 0.55) ** 2 + ((v - 0.62) / 0.6) ** 2))
     paper = 0.55 + 0.45 * lamp + 0.05 * noise(px, px / 30, rng) + 0.03 * noise(px, 2, rng)
     col = np.stack([paper * 0.98, paper * 0.66, paper * 0.33], -1)
+    if moon:                                              # seen from inside: moonlight through the paper, cool
+        col = np.stack([paper * 0.5, paper * 0.58, paper * 0.72], -1)
     # cut figures (red paper, lit from behind: deep warm red)
     m = _papercut_mask(px, px * 0.5, px * 0.5, px * 0.2, rng)
     for (cx, cy) in ((0, 0), (px, 0), (0, px), (px, px)):
@@ -246,6 +248,8 @@ def window_glow(path, px=512, seed=58, lattice=True, cuts=True):
     if not cuts:
         m[:] = False
     red = np.stack([paper * 0.62, paper * 0.12, paper * 0.06], -1)
+    if moon:
+        red = np.stack([paper * 0.22, paper * 0.06, paper * 0.05], -1)
     col = np.where(m[..., None], red, col)
     # lattice bars: an 8 x 8 grid of 2 cm bars, plus a heavier frame
     n = 8
@@ -408,4 +412,69 @@ def printed_page(path, w, h, lines, font, bg=(0.8, 0.76, 0.63), ink=(0.06, 0.05,
     for k, (lk, texts) in enumerate(groups.items()):          # one render per ink colour
         a = render_alpha(pw, ph, texts, path + f".a{k}.png")[..., None] * 0.94
         col = col * (1 - a) + np.array(lk)[None, None, :] * a
+    return save(col, path)
+
+
+def zhizha_atlas(path, px=512, seed=80):
+    """The paper figures' (纸扎) atlas: 2 x 2 cells. (0, 0) top-left: a face of white paper on a round head, black
+    painted hair, thin brows, two almond eye OUTLINES left blank (by custom the eyes are not dotted), a small red
+    mouth, faint pink cheeks; (1, 0): faded indigo paper robe with fold lines; (0, 1): faded maroon robe; (1, 1): ash
+    grey-green robe (desaturated). Row 0 is the top."""
+    rng = np.random.default_rng(seed)
+    h = px // 2
+    out = np.zeros((px, px, 3))
+    y, x = np.mgrid[0:h, 0:h]
+    u, v = x / h, y / h
+    # face cell: u around the head (0.25..0.75 = the front), v down
+    face = np.ones((h, h, 3)) * np.array([0.86, 0.83, 0.76])
+    face *= (1 + noise(h, h / 30, rng)[..., None] * 0.03)
+    hair = v < 0.36 + 0.04 * np.cos((u - 0.5) * 6)
+    hair |= (np.abs(u - 0.5) > 0.27) & (v < 0.62)
+    face[hair] = np.array([0.05, 0.045, 0.045])
+    for ex in (0.42, 0.58):                                   # eyes: almond outlines, blank inside
+        d = ((u - ex) / 0.05) ** 2 + ((v - 0.47) / 0.018) ** 2
+        face[(d > 0.62) & (d < 1.0)] = np.array([0.08, 0.07, 0.07])
+        bd = np.abs(v - (0.425 - 0.25 * (u - ex) ** 2 * 0)) < 0.004
+        face[bd & (np.abs(u - ex) < 0.045)] = np.array([0.1, 0.09, 0.09])
+    cheek = np.exp(-(((u - 0.4) / 0.035) ** 2 + ((v - 0.53) / 0.03) ** 2)) + np.exp(-(((u - 0.6) / 0.035) ** 2 + ((v - 0.53) / 0.03) ** 2))
+    face = face * (1 - cheek[..., None] * 0.25) + cheek[..., None] * 0.25 * np.array([0.8, 0.45, 0.45])
+    mouth = (((u - 0.5) / 0.018) ** 2 + ((v - 0.585) / 0.008) ** 2) < 1
+    face[mouth] = np.array([0.55, 0.1, 0.08])
+    out[:h, :h] = face
+    for (r0, c0), base in (((0, h), (0.24, 0.28, 0.36)), ((h, 0), (0.36, 0.17, 0.14)), ((h, h), (0.3, 0.32, 0.29))):
+        cell = np.ones((h, h, 3)) * np.array(base)
+        cell *= (1 + noise(h, h / 20, rng)[..., None] * 0.05)
+        folds = np.abs(np.sin(u * np.pi * 9 + noise(h, h / 6, rng) * 1.5)) ** 8
+        cell *= (1 - folds[..., None] * 0.18)
+        trim = (v > 0.9) | (v < 0.06)
+        cell[trim] = np.array([0.62, 0.55, 0.38])               # a paper band at the hem and the collar
+        out[r0:r0 + h, c0:c0 + h] = cell
+    return save(out, path)
+
+
+def clock_dial(path, px=512, font=None):
+    """A mantel clock's enamel dial: off-white, Roman numerals I-XII (real glyphs), a minute ring with ticks, a small
+    maker's line (unreadable on purpose is not needed: none). Row 0 is the top; the dial fills the square."""
+    from lib.lettering import render_alpha
+    y, x = np.mgrid[0:px, 0:px]
+    cx = cy = (px - 1) / 2
+    r = np.hypot(x - cx, y - cy) / (px / 2)
+    ang = np.arctan2(x - cx, -(y - cy))                         # 0 at 12 o'clock, clockwise
+    col = np.ones((px, px, 3)) * np.array([0.86, 0.83, 0.74])
+    col *= (1 - np.clip(r - 0.8, 0, 1)[..., None] * 0.4)
+    ring = (np.abs(r - 0.9) < 0.004) | (np.abs(r - 0.82) < 0.003)
+    m = (ang / (2 * np.pi) * 60) % 1.0
+    tick = ((m < 0.06) | (m > 0.94)) & (r > 0.82) & (r < 0.9)
+    h5 = (ang / (2 * np.pi) * 12) % 1.0
+    tick5 = ((h5 < 0.012) | (h5 > 0.988)) & (r > 0.8) & (r < 0.92)
+    col[ring | tick | tick5] = np.array([0.08, 0.07, 0.06])
+    names = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+    texts = []
+    for k, nm in enumerate(names):
+        a = 2 * np.pi * k / 12
+        texts.append(dict(text=nm, font=font, size=px * 0.1, cx=cx + np.sin(a) * px * 0.335, cy=cy - np.cos(a) * px * 0.335,
+                          align="CENTER", maxw=px * 0.2))
+    a = render_alpha(px, px, texts, path + ".a.png")[..., None]
+    col = col * (1 - a) + np.array([0.06, 0.05, 0.05]) * a
+    col[r > 1.0] = np.array([0.3, 0.22, 0.1])
     return save(col, path)

@@ -2,6 +2,7 @@
 # message board, couplets), a lived-in cave interior, and yard dressing (water vat, firewood, a stone mill, a broom).
 # Game axes, metres. Each builder returns kit.Parts.
 import math
+import os
 
 import tex5
 from kit import FONT_ZH, INK, RED_PAPER, Parts, mesh, no_baked_shadow, point_light
@@ -264,3 +265,550 @@ def broom(K, name, x, z, lean_to=(0.0, 0.0), y=0.0):
     P.detail += [st, head]
     return P
 
+
+
+# ------------------------------------------------------------------ furniture for rooms 1, 2, 3, 6
+
+def chair(K, name, x, y, z, rot_y=0.0, seat=0.46, w=0.48, d=0.44, back=0.55, parts=None):
+    """官帽椅-like armless chair (灯挂椅): square legs, a seat frame with a woven seat, a tall curved back splat.
+    Faces +z before rot_y. Returns a list of objects (the caller joins or adds them)."""
+    c, s = math.cos(rot_y), math.sin(rot_y)
+
+    def at(dx, dy, dz):
+        return (x + dx * c + dz * s, y + dy, z - dx * s + dz * c)
+
+    ob = []
+    ob.append(bbox(f"{name}_seat", (w, 0.04, d), at(0, seat - 0.02, 0), K.brown, 0.006, 1, rot_y))
+    for k, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        hh = seat + (back if sz < 0 else 0.0)
+        ob.append(bbox(f"{name}_leg{k}", (0.035, hh, 0.035), at(sx * (w / 2 - 0.03), hh / 2, sz * (d / 2 - 0.03)), K.brown, 0.004, 1, rot_y))
+    ob.append(bbox(f"{name}_crest", (w + 0.08, 0.05, 0.05), at(0, seat + back + 0.01, -(d / 2 - 0.03)), K.brown, 0.01, 2, rot_y))
+    ob.append(bbox(f"{name}_splat", (0.16, back - 0.06, 0.02), at(0, seat + back / 2, -(d / 2 - 0.03)), K.brown, 0.004, 1, rot_y))
+    for k, sx in enumerate((-1, 1)):
+        ob.append(bbox(f"{name}_rail{k}", (0.025, 0.025, d - 0.06), at(sx * (w / 2 - 0.03), 0.16, 0), K.brown, 0.003, 1, rot_y))
+    ob.append(bbox(f"{name}_front", (w - 0.06, 0.03, 0.025), at(0, 0.12, d / 2 - 0.03), K.brown, 0.003, 1, rot_y))
+    return ob
+
+
+def shelf(K, name, x, z, w=1.2, d=0.35, h=1.9, rot_y=0.0, rows=4, books=True, seed=5):
+    """An open shelf (书架) of dark wood with stacks of stitched ledgers (线装账本) lying flat, spines out.
+    Faces +z before rot_y. Returns Parts (detail)."""
+    import random
+    rnd = random.Random(seed)
+    P = Parts()
+    c, s = math.cos(rot_y), math.sin(rot_y)
+
+    def at(dx, dy, dz):
+        return (x + dx * c + dz * s, dy, z - dx * s + dz * c)
+
+    for k, sx in enumerate((-1, 1)):
+        P.detail.append(bbox(f"{name}_side{k}", (0.04, h, d), at(sx * (w / 2 - 0.02), h / 2, 0), K.brown, 0.004, 1, rot_y))
+    P.detail.append(bbox(f"{name}_back", (w, h, 0.02), at(0, h / 2, -d / 2 + 0.01), K.wood, 0.002, 1, rot_y))
+    covers = [K.cover, mat_cache(K, "cover_brown", color=(0.2, 0.13, 0.07), rough=0.8),
+              mat_cache(K, "cover_grey", color=(0.16, 0.16, 0.15), rough=0.8)]
+    edges = [mat_cache(K, "paper_edge", color=(0.42, 0.37, 0.28), rough=0.9),
+             mat_cache(K, "paper_edge2", color=(0.34, 0.3, 0.23), rough=0.9)]
+    for r in range(rows + 1):
+        yy = 0.08 + r * (h - 0.12) / rows
+        P.detail.append(bbox(f"{name}_board{r}", (w - 0.06, 0.025, d - 0.02), at(0, yy, 0.0), K.brown, 0.003, 1, rot_y))
+        if not books or r == rows:
+            continue
+        xx = -w / 2 + 0.08
+        k = 0
+        while xx < w / 2 - 0.2:
+            bw = rnd.uniform(0.17, 0.24)
+            n = rnd.randint(3, 9)
+            th = 0.018
+            stack = bbox(f"{name}_stack{r}_{k}", (bw, n * th, d * 0.75), at(xx + bw / 2, yy + 0.0125 + n * th / 2, 0.02),
+                         edges[k % 2], 0.003, 1, rot_y)
+            P.detail.append(stack)
+            P.detail.append(bbox(f"{name}_cov{r}_{k}", (bw + 0.004, 0.006, d * 0.75 + 0.004),
+                                 at(xx + bw / 2, yy + 0.0125 + n * th + 0.003, 0.02), covers[k % 3], 0.002, 1, rot_y))
+            xx += bw + rnd.uniform(0.02, 0.06)
+            k += 1
+    return P
+
+
+def mat_cache(K, key, **kw):
+    from kit import mat
+    return mat(K, key, **kw)
+
+
+# ------------------------------------------------------------------ the 账房: abacus, brass strip, strongbox
+
+def _bead_ring(verts, faces, cx, rr, bt, seg=10):
+    """One abacus bead (a bicone, axis along local x) centred at x = cx: rings of (offset, radius)."""
+    prof = [(-bt / 2, rr * 0.38), (-bt * 0.2, rr * 0.9), (0.0, rr), (bt * 0.2, rr * 0.9), (bt / 2, rr * 0.38)]
+    b = len(verts)
+    for (ox, r) in prof:
+        for k in range(seg):
+            a = math.tau * k / seg
+            verts.append((cx + ox, r * math.cos(a), r * math.sin(a)))
+    for i in range(len(prof) - 1):
+        for k in range(seg):
+            j = (k + 1) % seg
+            faces.append([b + i * seg + k, b + i * seg + j, b + (i + 1) * seg + j, b + (i + 1) * seg + k])
+    faces.append([b + k for k in range(seg)][::-1])
+    faces.append([b + (len(prof) - 1) * seg + k for k in range(seg)])
+
+
+def abacus(K, name, x, y, z, rot_y=0.0, rods=11, pitch=0.034, inner=0.22, live=5, live_prefix="rod", strip=True):
+    """算盘 lying on a table, read from +z (before rot_y): a dark frame with a wide near bar (the brass strip is nailed
+    on it), a beam (梁) across, `rods` rods each with 2 upper and 5 lower beads at rest (upper beads against the far
+    bar, lower against the near bar: every rod reads 0).
+    The `live` rightmost rods are the game's: each rod's 7 beads are ONE object abacus_<rodK> (K = 1 leftmost of them ..
+    live = units), its origin at the rod's centre, its local +X along the rod towards the far bar (the upper deck),
+    marker abacus.<rodK> with beads 7, step (the bead spacing), rest_x (the 7 beads' centres in local x: lower 0-4
+    from the near end, upper 5-6), beam_x (the beam's local x), place (10^n). Other rods' beads are baked furniture.
+    Returns Parts and info (frame size, the strip's centre, the near bar)."""
+    P = Parts()
+    c, s = math.cos(rot_y), math.sin(rot_y)
+
+    def at(dx, dy, dz):
+        return (x + dx * c + dz * s, y + dy, z - dx * s + dz * c)
+
+    W = rods * pitch + 0.03
+    fb, nb = 0.022, 0.062                                  # far and near bar widths (z)
+    D = inner + fb + nb
+    fz = -D / 2 + fb / 2                                   # far bar centre (local z)
+    nzc = D / 2 - nb / 2
+    zin0, zin1 = -D / 2 + fb, D / 2 - nb                   # the rods' span (local z)
+    beam_z = zin0 + inner * 2 / 7
+    hgt = 0.028
+    wood = mat_cache(K, "abacus_wood", color=(0.08, 0.045, 0.025), rough=0.5)
+    beadm = mat_cache(K, "abacus_bead", color=(0.12, 0.06, 0.03), rough=0.35)
+    fr = [bbox(f"{name}_far", (W, hgt, fb), at(0, hgt / 2, fz), wood, 0.004, 1, rot_y),
+          bbox(f"{name}_near", (W, hgt, nb), at(0, hgt / 2, nzc), wood, 0.004, 1, rot_y),
+          bbox(f"{name}_beam", (W - 0.02, hgt * 0.8, 0.012), at(0, hgt / 2, beam_z), wood, 0.002, 1, rot_y)]
+    for k, sx in enumerate((-1, 1)):
+        fr.append(bbox(f"{name}_side{k}", (0.015, hgt, D), at(sx * (W / 2 - 0.0075), hgt / 2, 0), wood, 0.003, 1, rot_y))
+    P.detail += fr
+    rr, bt = pitch * 0.42, 0.0125
+    rest_lower = [zin1 - bt / 2 - k * bt for k in range(5)]         # local z of the lower beads (near end first)
+    rest_upper = [zin0 + bt / 2 + k * bt for k in range(2)]
+    static_v, static_f = [], []
+    rod_y = hgt * 0.55
+    info_rods = []
+    for r in range(rods):
+        dx = -W / 2 + 0.015 + pitch * (r + 0.5)
+        rod = cylinder(f"{name}_rod{r}", 0.0018, inner, at(dx, rod_y, (zin0 + zin1) / 2), K.brass, axis="z", verts=4)
+        rod.rotation_euler.z = rot_y
+        P.detail.append(rod)
+        li = r - (rods - live)
+        if li < 0:
+            v0 = len(static_v)
+            vv, ff = [], []
+            for zz in rest_lower + rest_upper:
+                _bead_ring(vv, ff, zz, rr, bt)
+            # local (x along the rod = game -z before rot_y) -> game
+            for (lx, ly, lz) in vv:
+                gx, gy, gz = at(dx + ly * 0 + lz, rod_y + ly, lx)
+                static_v.append((gx, gy, gz))
+            static_f += [[i + v0 for i in f] for f in ff]
+            continue
+        # a live rod: its own object; local +X runs towards the far bar (game -z before rot_y)
+        vv, ff = [], []
+        xs = [-zz for zz in rest_lower] + [-zz for zz in rest_upper]       # local x = -(local z)
+        for xx in xs:
+            _bead_ring(vv, ff, xx, rr, bt)
+        rid = f"{live_prefix}{li + 1}"
+        ob = kit_mesh(f"abacus_{rid}", vv, ff, beadm)
+        centre = at(dx, rod_y, 0.0)
+        ob.location = T(*centre)
+        dirx, dirz = -s * 1.0, -c * 1.0                   # game direction of local +X: (0, 0, -1) turned by rot_y
+        ob.rotation_euler.z = math.atan2(-dirz, dirx)
+        from kit import no_baked_shadow, hang_from
+        no_baked_shadow(ob)
+        P.dynamic.append(ob)
+        mk = marker("abacus", rid, centre, node=f"abacus_{rid}", beads=7, upper=2, lower=5, step=bt,
+                    rest_x=[round(v, 5) for v in xs], beam_x=round(-beam_z, 5), axis="x", place=10 ** (live - 1 - li),
+                    dir=[round(dirx, 4), 0.0, round(dirz, 4)],
+                    note="local +X runs along the rod towards the beam and the upper deck; beads 0-4 are the lower "
+                         "deck (0 nearest the reader), 5-6 the upper; slide a bead by multiples of step along local X; "
+                         "find a bead's vertices by their local x nearest its rest_x")
+        mk.rotation_euler.z = ob.rotation_euler.z
+        mk.rotation_mode = "XYZ"
+        hang_from(ob, mk)
+        info_rods.append(rid)
+    if static_v:
+        P.detail.append(kit_mesh(f"{name}_beads", static_v, static_f, beadm))
+    strip_c = at(0, hgt + 0.0012, nzc)
+    return P, dict(W=W, D=D, strip=strip_c, near_w=nb, rot_y=rot_y, rods=info_rods)
+
+
+def kit_mesh(name, verts, faces, m):
+    from kit import mesh, _fix_normals
+    ob = mesh(name, verts, faces, m, smooth=True)
+    _fix_normals(ob)
+    return ob
+
+
+def suzhou_strip(K, name, at, w, h, rot_y=0.0):
+    """The brass strip nailed to the abacus: 0 1 2 ... 9 engraved over 〇〡〢〣〤〥〦〧〨〩 (苏州码子), ten columns, read
+    from +z (lying face up, its top away from the reader). Its own texture at 6000 px/m so every stroke is sharp in
+    the close-up; four nail heads. Returns the quad and the nails."""
+    from kit import FONT_ZH_SANS
+    digits = "0123456789"
+    su = "〇〡〢〣〤〥〦〧〨〩"
+    cw = (w - 0.016) / 10
+    lines = []
+    for k in range(10):
+        cx = -w / 2 + 0.008 + cw * (k + 0.5)
+        lines.append((digits[k], h * 0.3, cx, h * 0.2, None, FONT_ZH))
+        lines.append((su[k], h * 0.36, cx, -h * 0.2, None, FONT_ZH_SANS))
+    rules = [-w / 2 + 0.008 + cw * k for k in range(1, 10)]
+    path = tex5.printed_page(K._tex(f"{name}_tex"), w, h, lines, FONT_ZH, bg=(0.66, 0.5, 0.24), ink=(0.12, 0.07, 0.03),
+                             dens=6000.0, rules=rules, rule_color=(0.4, 0.28, 0.12), hrules=[0.0], edge=0.25, grain=1.6)
+    q = quad(name, w, h, at, material(name, tex=path, rough=0.4), rot_y=rot_y, tilt=-math.pi / 2)
+    c, s = math.cos(rot_y), math.sin(rot_y)
+    nails = []
+    for k, (dx, dz) in enumerate(((-w / 2 + 0.004, -h / 2 + 0.006), (w / 2 - 0.004, -h / 2 + 0.006), (-w / 2 + 0.004, h / 2 - 0.006),
+                                  (w / 2 - 0.004, h / 2 - 0.006))):
+        nails.append(cylinder(f"{name}_nail{k}", 0.0022, 0.002, (at[0] + dx * c + dz * s, at[1] + 0.001, at[2] - dx * s + dz * c),
+                              K.iron, verts=6))
+    return q, nails
+
+
+def strongbox_simple(K, name, x, z, rot_y=0.0, w=0.75, d=0.5, h=0.55):
+    """A merchant's strongbox (银柜) on the floor: elm with iron straps and corners, a brass hasp and padlock."""
+    P = Parts()
+    c, s = math.cos(rot_y), math.sin(rot_y)
+
+    def at(dx, dy, dz):
+        return (x + dx * c + dz * s, dy, z - dx * s + dz * c)
+
+    P.detail.append(bbox(f"{name}_body", (w, h, d), at(0, h / 2 + 0.03, 0), K.brown, 0.008, 1, rot_y))
+    for k, sx in enumerate((-0.3, 0.3)):
+        P.detail.append(box(f"{name}_strap{k}", (0.05, h + 0.012, d + 0.012), at(sx * w, h / 2 + 0.03, 0), K.iron, rot_y))
+    P.detail.append(box(f"{name}_lidline", (w + 0.01, 0.012, d + 0.01), at(0, h * 0.82, 0), K.iron, rot_y))
+    for k, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        P.detail.append(box(f"{name}_foot{k}", (0.07, 0.04, 0.07), at(sx * (w / 2 - 0.05), 0.02, sz * (d / 2 - 0.05)), K.iron, rot_y))
+    P.detail.append(box(f"{name}_hasp", (0.08, 0.12, 0.012), at(0, h * 0.78, d / 2 + 0.008), K.brass, rot_y))
+    P.detail.append(bbox(f"{name}_lock", (0.09, 0.06, 0.03), at(0, h * 0.62, d / 2 + 0.03), K.brass, 0.005, 1, rot_y))
+    return P
+
+
+# ------------------------------------------------------------------ the 祠堂: tablets, burner, incense, candles, scroll
+
+def tablet_textures(K):
+    """Two worn-gilt inscriptions for the ancestral tablets (神位), each its own small texture at 3000 px/m: dark
+    lacquer, the gilt worn to brown. Returns {key: material}."""
+    out = {}
+    for key, text in (("kao", "顯考孟公府君神位"), ("bi", "顯妣孟母太君神位"), ("zong", "孟氏堂上歷代祖先之神位")):
+        w, h = (0.07, 0.25) if key != "zong" else (0.13, 0.46)
+        n = len(text)
+        cell = (h - 0.03) / n
+        lines = [(ch, cell * 0.86, 0.0, h / 2 - 0.015 - cell * (k + 0.5), None) for k, ch in enumerate(text)]
+        path = tex5.printed_page(K._tex(f"tablet_{key}"), w, h, lines, FONT_ZH, bg=(0.07, 0.035, 0.022),
+                                 ink=(0.5, 0.36, 0.16), dens=3200.0, edge=0.35, grain=2.0)
+        out[key] = material(f"tablet_{key}", tex=path, rough=0.5)
+    return out
+
+
+def tablet(K, name, x, y, z, w=0.08, h=0.28, rot_y=0.0, face_mat=None, big=False):
+    """One 牌位: a stepped base, an upright board with a rounded head and a carved cap, the inscription on its front
+    (face_mat, a quad) or blank. Base centre at (x, y, z), facing +z before rot_y. Returns a list of objects."""
+    c, s = math.cos(rot_y), math.sin(rot_y)
+
+    def at(dx, dy, dz):
+        return (x + dx * c + dz * s, y + dy, z - dx * s + dz * c)
+
+    t = 0.022 if not big else 0.03
+    obs = [bbox(f"{name}_base", (w + 0.04, 0.035, 0.07), at(0, 0.0175, 0), K.brown, 0.004, 1, rot_y),
+           bbox(f"{name}_base2", (w + 0.02, 0.025, 0.05), at(0, 0.047, 0), K.brown, 0.003, 1, rot_y),
+           bbox(f"{name}_board", (w, h, t), at(0, 0.06 + h / 2, 0), K.brown, 0.003, 1, rot_y),
+           cylinder(f"{name}_head", w / 2, t, at(0, 0.06 + h, 0), K.brown, axis="z", verts=12)]
+    obs[-1].rotation_euler.z = rot_y
+    obs.append(bbox(f"{name}_cap", (w + 0.03, 0.02, t + 0.015), at(0, 0.06 + h + w / 2 + 0.005, 0), K.brown, 0.004, 1, rot_y))
+    if face_mat is not None:
+        q = quad(f"{name}_face", w - 0.008, h - 0.02, at(0, 0.06 + h / 2, t / 2 + 0.0012), face_mat, rot_y=rot_y)
+        obs.append(q)
+    return obs
+
+
+def incense_burner(K, name, x, y, z, sticks=3, stick_len=0.3, spread=0.035):
+    """香炉: a round bronze burner on three feet with two handles, ash heaped inside, and `sticks` incense sticks
+    standing in the ash. Each stick is its own object incense_stick<k> (origin at its foot: the game shortens it by
+    scaling y) and its glowing tip incense_tip<k> (unbaked, emissive) at the top. Returns Parts and the tips' and
+    feet's positions."""
+    P = Parts()
+    bronze = mat_cache(K, "bronze_dark", color=(0.13, 0.1, 0.06), rough=0.45)
+    P.detail.append(lathe(f"{name}_bowl", [(0.0, 0.03), (0.09, 0.03), (0.12, 0.06), (0.125, 0.11), (0.115, 0.13), (0.12, 0.14),
+                                          (0.105, 0.14), (0.1, 0.12), (0.0, 0.12)], (x, y, z), bronze, 20))
+    P.detail.append(lathe(f"{name}_ash", [(0.0, 0.132), (0.07, 0.13), (0.1, 0.125), (0.0, 0.125)], (x, y, z),
+                          mat_cache(K, "ash", color=(0.38, 0.36, 0.33), rough=1.0), 16))
+    for k in range(3):
+        a = math.tau * k / 3 + 0.5
+        P.detail.append(cylinder(f"{name}_foot{k}", 0.012, 0.04, (x + 0.08 * math.cos(a), y + 0.02, z + 0.08 * math.sin(a)), bronze, verts=6))
+    for k, sx in enumerate((-1, 1)):
+        hd = lathe(f"{name}_handle{k}", [(0.018, -0.004), (0.024, 0.0), (0.018, 0.004), (0.012, 0.0)], (x + sx * 0.128, y + 0.15, z),
+                   bronze, 8, axis="x")
+        P.detail.append(hd)
+    tip_mat = material(f"{name}_tipglow", color=(1.0, 0.35, 0.1), emit=((1.0, 0.32, 0.08), 6.0), unbaked=1, emissive=1)
+    stick_mat = mat_cache(K, "incense_red", color=(0.32, 0.06, 0.04), rough=0.8)
+    tips, feet = [], []
+    from kit import no_baked_shadow
+    for k in range(sticks):
+        dx = (k - (sticks - 1) / 2) * spread
+        foot = (x + dx, y + 0.128, z)
+        st = cylinder(f"incense_stick{k + 1}", 0.0022, stick_len, (0, 0, 0), stick_mat, verts=5)
+        me = st.data                                       # move the geometry up so the origin is the foot
+        for v in me.vertices:
+            v.co.z += stick_len / 2
+        st.location = T(*foot)
+        no_baked_shadow(st)
+        P.dynamic.append(st)
+        tip_at = (foot[0], foot[1] + stick_len, foot[2])
+        tp = cylinder(f"incense_tip{k + 1}", 0.0035, 0.012, tip_at, tip_mat, verts=6)
+        no_baked_shadow(tp)
+        P.unbaked.append(tp)
+        tips.append(tip_at)
+        feet.append(foot)
+    return P, tips, feet
+
+
+def candlestick(K, name, fid, x, y, z, h=0.32, watts=6.0, color=(0.55, 0.06, 0.04)):
+    """A pewter candlestick with a red candle and its flame (unbaked; node flame_<fid>, marker flame.<fid>); the
+    candle's warm light is baked."""
+    from kit import point_light
+    P = Parts()
+    pewter = mat_cache(K, "pewter", color=(0.22, 0.21, 0.2), rough=0.4)
+    P.detail.append(lathe(f"{name}_stand", [(0.0, 0.0), (0.07, 0.0), (0.07, 0.015), (0.03, 0.04), (0.018, 0.08), (0.025, 0.14),
+                                           (0.014, 0.2), (0.05, h - 0.02), (0.052, h), (0.0, h)], (x, y, z), pewter, 14))
+    cl = 0.16
+    P.detail.append(cylinder(f"{name}_candle", 0.02, cl, (x, y + h + cl / 2, z), mat_cache(K, "candle_red", color=color, rough=0.5), verts=12))
+    fy = y + h + cl + 0.008
+    fl = lathe(f"flame_{fid}", [(0.0, 0.0), (0.008, 0.005), (0.011, 0.016), (0.009, 0.03), (0.004, 0.045), (0.0, 0.055)],
+               (x, fy, z), K.flame, 10)
+    P.unbaked.append(fl)
+    point_light(f"{name}_light", (x, fy + 0.04, z), watts, color=(1.0, 0.6, 0.28), radius=0.02)
+    marker("flame", fid, (x, fy + 0.02, z), node=f"flame_{fid}", kind="candle", base=[x, fy, z])
+    return P
+
+
+def offering_plate(K, name, x, y, z, kind="fruit"):
+    """A plate of offerings: five fruit (oranges) or a pyramid of steamed buns, neat."""
+    P = Parts()
+    P.detail.append(lathe(f"{name}_plate", [(0.0, 0.0), (0.05, 0.0), (0.06, 0.02), (0.1, 0.03), (0.105, 0.035), (0.0, 0.02)], (x, y, z),
+                          mat_cache(K, "porcelain", color=(0.75, 0.74, 0.7), rough=0.3), 16))
+    m = mat_cache(K, "orange", color=(0.6, 0.25, 0.05), rough=0.6) if kind == "fruit" else mat_cache(K, "bun", color=(0.8, 0.76, 0.66), rough=0.9)
+    r = 0.032
+    pos = [(-0.035, 0, -0.02), (0.035, 0, -0.02), (0.0, 0, 0.035), (0.0, 1, 0.0)]
+    for k, (dx, lvl, dz) in enumerate(pos):
+        P.detail.append(lathe(f"{name}_o{k}", [(0.0, -r), (r * 0.7, -r * 0.7), (r, 0.0), (r * 0.7, r * 0.7), (0.0, r)],
+                              (x + dx, y + 0.035 + r + lvl * r * 1.4, z + dz), m, 10))
+    return P
+
+
+def hanging_scroll(K, name, at, w, h, rot_y=0.0, paper=None):
+    """A long hanging scroll (立轴) on a wall: silk mounting (a dark border), the paper face (its own blank, drawn
+    material: display), a wooden top stave and a bottom roller with knobs, a hanging cord. at = the paper's centre.
+    Returns Parts and the face object."""
+    P = Parts()
+    c, s = math.cos(rot_y), math.sin(rot_y)
+    nx, nz = s, c
+
+    def off(dx, dy, dn):
+        return (at[0] + dx * c + dn * nx, at[1] + dy, at[2] - dx * s + dn * nz)
+
+    silk = mat_cache(K, "scroll_silk", color=(0.32, 0.28, 0.2), rough=0.8)
+    P.detail.append(bbox(f"{name}_mount", (w + 0.12, h + 0.5, 0.006), off(0, 0.05, 0.003), silk, 0.002, 1, rot_y))
+    pm = material(f"display_{name}", tex=K._tex(paper or "paper"), rough=0.9, drawn=1)
+    face = quad(f"display_{name}", w, h, off(0, 0, 0.0075), pm, rot_y=rot_y)
+    from kit import no_baked_shadow
+    no_baked_shadow(face)
+    P.dynamic.append(face)
+    top = cylinder(f"{name}_stave", 0.012, w + 0.16, off(0, h / 2 + 0.3, 0.012), K.brown, axis="x", verts=8)
+    top.rotation_euler.z = rot_y
+    bot = cylinder(f"{name}_roller", 0.018, w + 0.2, off(0, -h / 2 - 0.2, 0.018), K.brown, axis="x", verts=10)
+    bot.rotation_euler.z = rot_y
+    P.detail += [top, bot]
+    for k, sx in enumerate((-1, 1)):
+        P.detail.append(lathe(f"{name}_knob{k}", [(0.0, -0.02), (0.024, -0.015), (0.024, 0.015), (0.0, 0.02)],
+                              off(sx * (w / 2 + 0.11), -h / 2 - 0.2, 0.018), K.batten, 8, axis="x"))
+        cd = cylinder(f"{name}_cord{k}", 0.002, 0.2, off(sx * w * 0.2, h / 2 + 0.38, 0.012), K.cord, verts=4)
+        cd.rotation_euler.y = sx * 0.5
+        P.detail.append(cd)
+    P.detail.append(cylinder(f"{name}_nail", 0.005, 0.03, off(0, h / 2 + 0.47, 0.01), K.iron, axis="z", verts=5))
+    return P, face
+
+
+# ------------------------------------------------------------------ the 戏台院: 礼单, paper figures, curtain, clock
+
+def lidan(K, rid, x, y, z, rot_y=0.0, page_w=0.2, page_h=0.3):
+    """The wedding gift list (礼单) lying open, read from +z: red covers; the left side is the inside of the front
+    cover with a pasted paper slip (display.cover: the sorting codes, drawn per PC); the right side is the list page
+    of red paper (display.<rid>: the columns, drawn per PC). Both baked blank. Returns Parts and info."""
+    P = Parts()
+    c, s = math.cos(rot_y), math.sin(rot_y)
+
+    def at(dx, dy, dz):
+        return (x + dx * c + dz * s, y + dy, z - dx * s + dz * c)
+
+    redc = mat_cache(K, "lidan_cover", color=(0.36, 0.05, 0.035), rough=0.6)
+    path = K._tex("red_paper")
+    if not os.path.exists(path):
+        tex5.paper_sheet(path, base=(0.62, 0.13, 0.08), seed=81, edge=0.12)
+    P.detail.append(bbox(f"{rid}_coverboard", (page_w * 2 + 0.02, 0.006, page_h + 0.012), at(0, 0.003, 0), redc, 0.002, 1, rot_y))
+    P.detail.append(bbox(f"{rid}_block", (page_w - 0.004, 0.01, page_h - 0.004), at(page_w / 2, 0.011, 0), K.paper, 0.003, 1, rot_y))
+    from kit import no_baked_shadow
+    dm = material(f"display_{rid}", tex=path, rough=0.9, drawn=1)
+    rc = at(page_w / 2, 0.0165, 0)
+    rp = quad(f"display_{rid}", page_w - 0.012, page_h - 0.012, rc, dm, rot_y=rot_y, tilt=-math.pi / 2)
+    no_baked_shadow(rp)
+    P.dynamic.append(rp)
+    sw, sh = 0.11, 0.17
+    sm = material("display_cover", tex=K._tex("paper"), rough=0.9, drawn=1)
+    sc = at(-page_w / 2, 0.0075, 0.01)
+    sq = quad("display_cover", sw, sh, sc, sm, rot_y=rot_y, tilt=-math.pi / 2)
+    no_baked_shadow(sq)
+    P.dynamic.append(sq)
+    up = (-s, 0.0, -c)
+    right = (c, 0.0, -s)
+    return P, dict(page=rc, w=page_w - 0.012, h=page_h - 0.012, slip=sc, sw=sw, sh=sh, up=up, right=right)
+
+
+def paper_figure(K, name, x, z, rot_y=0.0, h=1.32, robe=(0.5, 0.0), seed=1, atlas=None):
+    """One paper figure (纸扎 servant) on a small base, facing +z before rot_y: a robe (a bell of paper over a bamboo
+    frame), sleeves, a round head with a painted face whose eyes are left blank, a hat. One object, one material (the
+    atlas), its origin at the centre of its feet (the game moves it along the ground). robe = the atlas cell (u0, v0)
+    of its colour."""
+    import random
+    rnd = random.Random(seed)
+    verts, faces, uvs = [], [], []
+
+    def lathe_uv(prof, cell, seg=12, y0=0.0, off=(0.0, 0.0), fixed=None):
+        b = len(verts)
+        u0, v0 = cell
+        for i, (r, yy) in enumerate(prof):
+            for k in range(seg + 1):
+                a = math.tau * k / seg
+                verts.append((off[0] + r * math.sin(a), y0 + yy, off[1] + r * math.cos(a)))
+        for i in range(len(prof) - 1):
+            for k in range(seg):
+                a0 = b + i * (seg + 1) + k
+                a1 = a0 + seg + 1
+                faces.append([a0, a1, a1 + 1, a0 + 1])
+                uu0, uu1 = u0 + 0.5 * k / seg, u0 + 0.5 * (k + 1) / seg
+                vv0 = v0 + 0.5 * (1 - i / (len(prof) - 1))
+                vv1 = v0 + 0.5 * (1 - (i + 1) / (len(prof) - 1))
+                uvs.append([(uu0, vv0), (uu0, vv1), (uu1, vv1), (uu1, vv0)] if fixed is None else [fixed] * 4)
+
+    hb = h * 0.68                                          # the robe's top (shoulders)
+    w = 0.21 + rnd.uniform(-0.02, 0.02)
+    lathe_uv([(0.0, 0.0), (w * 1.05, 0.0), (w, hb * 0.35), (w * 0.82, hb * 0.75), (w * 0.62, hb), (0.06, hb + 0.03)], robe)
+    # sleeves: two tubes hanging down the sides
+    for sx in (-1, 1):
+        lathe_uv([(0.045, -0.36), (0.06, -0.3), (0.055, 0.0), (0.0, 0.02)], robe, seg=8, y0=hb - 0.02,
+                 off=(sx * (w * 0.66 + 0.04), 0.0))
+    # head: the face cell is mapped so its front (u 0.25-0.75 of the cell) looks +z
+    hr = 0.095
+    hy = hb + 0.05 + hr
+    prof = [(0.0, -hr)] + [(hr * math.sin(math.pi * k / 8), -hr * math.cos(math.pi * k / 8)) for k in range(1, 8)] + [(0.0, hr)]
+    b = len(verts)
+    seg = 16
+    for i, (r, yy) in enumerate(prof):
+        for k in range(seg + 1):
+            a = math.tau * k / seg - math.pi                 # k = seg/2 faces +z
+            verts.append((r * math.sin(a), hy + yy * 1.12, r * math.cos(a)))
+    for i in range(len(prof) - 1):
+        for k in range(seg):
+            a0 = b + i * (seg + 1) + k
+            a1 = a0 + seg + 1
+            faces.append([a0, a1, a1 + 1, a0 + 1])
+            uu0, uu1 = 0.5 * k / seg, 0.5 * (k + 1) / seg
+            vv0, vv1 = 0.5 + 0.5 * i / (len(prof) - 1), 0.5 + 0.5 * (i + 1) / (len(prof) - 1)
+            uvs.append([(uu0, vv0), (uu0, vv1), (uu1, vv1), (uu1, vv0)])
+    # a small round hat (瓜皮帽) in the hair colour, and a base board
+    lathe_uv([(0.0, hy + hr * 0.75), (hr * 0.95, hy + hr * 0.62), (hr * 1.02, hy + hr * 0.45), (0.0, hy + hr * 0.45)], (0.0, 0.5),
+             seg=12, fixed=(0.25, 0.985))
+    from kit import mesh
+    ob = mesh(name, verts, faces, atlas, uvs=uvs, smooth=True)
+    from kit import _fix_normals
+    _fix_normals(ob)
+    ob.location = T(x, 0.0, z)
+    ob.rotation_euler.z = rot_y
+    # put the geometry back to local (the verts were built at the origin): nothing to do, the mesh is local
+    return ob
+
+
+def stage_curtain_half(K, name, w, h, side, m, folds=9, depth=0.07):
+    """One half of the stage's front curtain (大幕): heavy pleated cloth hanging from its top edge. Built with its
+    origin at the TOP OUTER corner (side -1: the left half, its outer edge at x = 0 and the cloth towards +x; side +1
+    mirrored), so the game draws it back by scaling x about the origin (or sliding it)."""
+    nu, nv = folds * 4, 8
+
+    def fn(i, j):
+        u, v = i / nu, j / nv
+        xx = -side * w * u
+        y = -h * (1 - v)
+        z = depth * math.sin(u * folds * math.tau) * (0.6 + 0.4 * (1 - v)) + 0.015 * math.sin(v * 7 + u * 3)
+        return (xx, y, z)
+
+    from kit import grid_mesh, _fix_toward
+    ob = grid_mesh(name, nu, nv, fn, m, uv_fn=lambda i, j: (i / nu * 3, j / nv * 2))
+    _fix_toward(ob, (0, 0, 1))
+    return ob
+
+
+def mantel_clock(K, name, at, rot_y=0.0, hour=23, minute=59):
+    """The clockmaker's European mantel clock (西洋座钟): a dark wood case with an arched top, a brass bezel, an enamel
+    dial with Roman numerals, a base plinth; hands as separate objects with their origin at the dial centre, rotating
+    about the dial's normal (game +z before rot_y). Returns (body objects, hour hand, minute hand, dial centre)."""
+    x, y, z = at
+    bw, bh, bd = 0.34, 0.42, 0.16
+    wood = mat_cache(K, "clock_wood", color=(0.12, 0.06, 0.03), rough=0.4)
+    parts = [bbox(f"{name}_plinth", (bw + 0.06, 0.04, bd + 0.05), (x, y + 0.02, z), wood, 0.008, 2),
+             bbox(f"{name}_case", (bw, bh * 0.72, bd), (x, y + 0.04 + bh * 0.36, z), wood, 0.01, 2),
+             cylinder(f"{name}_arch", bw / 2, bd, (x, y + 0.04 + bh * 0.72, z), wood, axis="z", verts=24)]
+    for k, sx in enumerate((-1, 1)):
+        parts.append(lathe(f"{name}_foot{k}", [(0.0, 0.0), (0.025, 0.0), (0.02, 0.02), (0.0, 0.025)], (x + sx * (bw / 2 - 0.02), y - 0.02, z), K.brass, 8))
+    dial_c = (x, y + 0.04 + bh * 0.62, z + bd / 2 + 0.004)
+    dr = 0.115
+    parts.append(lathe(f"{name}_bezel", [(dr, -0.004), (dr + 0.016, -0.004), (dr + 0.018, 0.006), (dr + 0.002, 0.01), (dr, 0.004)],
+                       dial_c, K.brass, 28, axis="z"))
+    path = K._tex("clock_dial")
+    if not os.path.exists(path):
+        tex5.clock_dial(path, 512, font=FONT_ZH)
+    dm = material("clock_dial", tex=path, rough=0.3)
+    dial = quad(f"{name}_dial", dr * 2, dr * 2, dial_c, dm)
+    parts.append(dial)
+    steel = mat_cache(K, "steel_blue", color=(0.03, 0.035, 0.05), rough=0.35)
+    from kit import mesh
+
+    def hand(nm, length, width, tail):
+        v = [(-width / 2, -tail, 0.0), (width / 2, -tail, 0.0), (width * 0.35, length * 0.8, 0.0), (0.0, length, 0.0),
+             (-width * 0.35, length * 0.8, 0.0)]
+        v += [(a, b, 0.003) for a, b, _ in v]
+        f = [[5, 6, 7, 8, 9], [4, 3, 2, 1, 0]] + [[k, (k + 1) % 5, (k + 1) % 5 + 5, k + 5] for k in range(5)]
+        ob = mesh(nm, v, f, steel)
+        return ob
+
+    hh = hand("hand_hour", dr * 0.55, 0.012, 0.015)
+    hm = hand("hand_min", dr * 0.85, 0.008, 0.02)
+    for ob, z_off, ang in ((hh, 0.006, -(hour % 12 + minute / 60) / 12 * math.tau), (hm, 0.011, -minute / 60 * math.tau)):
+        ob.location = T(dial_c[0], dial_c[1], dial_c[2] + z_off)
+        ob.rotation_euler.y = -ang                            # game rotation about +z = Blender rotation about -Y
+    return parts, hh, hm, dial_c
+
+
+def drum_and_gong(K, name, x, y, z):
+    """Instruments set down at the side of the stage: a 堂鼓 on its stand, a gong (锣) on a frame, a small 板鼓."""
+    P = Parts()
+    hide = mat_cache(K, "drum_hide", color=(0.55, 0.47, 0.34), rough=0.8)
+    P.detail.append(cylinder(f"{name}_drum", 0.26, 0.32, (x, y + 0.72, z), K.oxblood, verts=20))
+    P.detail[-1].rotation_euler.x = 0.0
+    P.detail.append(cylinder(f"{name}_head", 0.245, 0.33, (x, y + 0.72, z), hide, verts=20))
+    for k in range(3):
+        a = math.tau * k / 3
+        lg = cylinder(f"{name}_leg{k}", 0.015, 0.7, (x + 0.2 * math.cos(a), y + 0.32, z + 0.2 * math.sin(a)), K.brown, verts=6)
+        lg.rotation_euler = (0.25 * math.sin(a), 0.25 * math.cos(a), 0.0)
+        P.detail.append(lg)
+    gx = x + 0.9
+    P.detail.append(bbox(f"{name}_frame_l", (0.04, 1.2, 0.04), (gx - 0.3, y + 0.6, z), K.brown, 0.004, 1))
+    P.detail.append(bbox(f"{name}_frame_r", (0.04, 1.2, 0.04), (gx + 0.3, y + 0.6, z), K.brown, 0.004, 1))
+    P.detail.append(bbox(f"{name}_frame_t", (0.68, 0.04, 0.04), (gx, y + 1.2, z), K.brown, 0.004, 1))
+    gong = lathe(f"{name}_gong", [(0.0, 0.0), (0.2, 0.0), (0.24, 0.02), (0.24, 0.04), (0.0, 0.03)], (gx, y + 0.85, z), mat_cache(K, "gong_bronze", color=(0.34, 0.24, 0.1), rough=0.35), 20, axis="z")
+    P.detail.append(gong)
+    P.detail.append(cylinder(f"{name}_gcord", 0.003, 0.11, (gx, y + 1.12, z), K.cord, verts=4))
+    return P

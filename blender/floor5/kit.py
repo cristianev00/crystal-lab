@@ -219,7 +219,7 @@ def rot_y_point(dx, dz, a):
 
 # ------------------------------------------------------------------ ground and walls
 
-def snow_ground(K, name, x0, x1, z0, z1, step=0.3, drift=(), height=0.0, bump=0.035, seed=3):
+def snow_ground(K, name, x0, x1, z0, z1, step=0.3, drift=(), height=0.0, bump=0.035, seed=3, carve=None):
     """The snow: a gently uneven sheet over the courtyard, banked up against the walls (drift = [(kind, at, lo, hi,
     depth, reach)]: kind 'x' a wall at x = at spanning z lo..hi, 'z' a wall at z = at spanning x lo..hi).
     Untouched: no footprints anywhere."""
@@ -239,6 +239,8 @@ def snow_ground(K, name, x0, x1, z0, z1, step=0.3, drift=(), height=0.0, bump=0.
                 inside = lo <= x <= hi
             if inside:
                 y += depth * math.exp(-d / reach)
+        if carve is not None:
+            y += carve(x, z)
         return y
 
     def fn(i, j):
@@ -747,7 +749,7 @@ def window_light(name, cx, cy, z, w, h, watts=10.0, color=(1.0, 0.6, 0.28)):
     ld.color = color
     ob = bpy.data.objects.new(name, ld)
     ob.location = T(cx, cy, z)
-    ob.rotation_euler = (math.pi / 2, 0, 0)        # Blender area lights shine down -Z; turned to face game +z
+    ob.rotation_euler = (-math.pi / 2, 0, 0)       # Blender area lights shine down -Z; -90 deg about x: game +z
     return link(ob)
 
 
@@ -1445,7 +1447,7 @@ def call_bells(K, ids, x, y_beam, z_first, pitch, cord=0.36, tag_turn=0.95):
 
 def lantern_off_material(name, color=LANTERN_RED):
     """An unlit lantern's silk (the game lights it: emissive = the marker's `color`): dull red, no emission."""
-    return material(name, color=(0.32, 0.07, 0.045), emit=(color, 0.0), unbaked=1, emissive=1)
+    return material(name, color=(0.3, 0.045, 0.028), emit=(color, 0.0), unbaked=1, light=0.75, lantern_off=1)
 
 
 def post_lantern(K, lid, x, z, ground_h, face=(1.0, 0.0), lit=False, arm=0.42, height=2.1, r=0.14, h=0.34, glow=1.9,
@@ -1513,7 +1515,7 @@ def _leaf(K, name, w, h, t=0.055, studs=(3, 3), ring_at=None, ring_axis="z", mat
     return gjoin(parts, name)
 
 
-def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True, lamp=True, mid=None):
+def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True, lamp=True, mid=None, indoor=False):
     """A double door in a BACK wall (the wall's yard face at z = zf, facing +z) to the next courtyard: blue-stone
     jambs, lintel and threshold, a tiled hood with snow, two black-lacquered leaves with studs and ring knockers on
     hinges at the jambs (shut in the bake; they open away from the yard), and a short passage behind with warm light.
@@ -1536,11 +1538,12 @@ def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True
     thr = bbox(f"{name}_threshold", (w + 0.1, 0.16, t + 0.12), (xc, 0.08, zf - t / 2 + 0.06), K.stone, 0.01, 2)
     world_uvs(thr, 1.2)
     P.static.append(thr)
-    st = bbox(f"{name}_step", (w + 0.5, 0.13, 0.4), (xc, 0.065, zf + 0.3), K.stone, 0.012, 2)
-    world_uvs(st, 1.2)
-    P.static.append(st)
-    P.static.append(bbox(f"{name}_stepsnow", (w + 0.42, 0.025, 0.16), (xc + 0.04, 0.14, zf + 0.42), K.snow, 0.01, 2))
-    if hood:
+    if not indoor:
+        st = bbox(f"{name}_step", (w + 0.5, 0.13, 0.4), (xc, 0.065, zf + 0.3), K.stone, 0.012, 2)
+        world_uvs(st, 1.2)
+        P.static.append(st)
+        P.static.append(bbox(f"{name}_stepsnow", (w + 0.42, 0.025, 0.16), (xc + 0.04, 0.14, zf + 0.42), K.snow, 0.01, 2))
+    if hood and not indoor:
         P += tile_roof(K, f"{name}_hood", (xc - w / 2 - 0.6, h + 0.62, zf + 0.5), w + 1.2, 0.55, 0.32, rafters=False,
                        tile_cap=0.08)
     # the passage behind: floor, walls, a far wall lit warm
@@ -1677,3 +1680,96 @@ def water(K, name, x0, x1, z0, z1, y, step=2.0):
     _fix_toward(ob, (0, 1, 0))
     world_uvs(ob, 4.0)
     return ob
+
+
+# ------------------------------------------------------------------ interiors (账房, 祠堂, 后堂)
+
+def interior(K, name, x0, x1, z0, z1, h=3.3, holes=None, dado=0.85, beams=4, t=0.24, wall=None, ceiling=True,
+             floor_mat=None):
+    """A room's shell seen from inside: four walls (lime plaster over a wooden dado; wall = another upper material),
+    a floor of square grey bricks (方砖), a board ceiling on exposed beams across x. holes = {side: [(a0, a1, y0, y1)]}
+    with side back (z0, facing +z), front (z1), left (x0, facing +x), right (x1). Walls are t thick, outside the box."""
+    P = Parts()
+    holes = holes or {}
+    upper = wall or K.whitewash
+    path = K._tex("fangzhuan")
+    if not os.path.exists(path):
+        from lib.textures import tiles
+        tiles(path, (0.29, 0.3, 0.305), (0.23, 0.23, 0.22), n_tiles=4, px=512, seed=71, grime=0.3, chips=0.1, gloss=0.0, vary=0.08)
+    fm = floor_mat or mat(K, "fangzhuan", tex=path, rough=0.8)
+    for side, at, span in (("back", z0, (x0 - t, x1 + t)), ("front", z1, (x0 - t, x1 + t)), ("left", x0, (z0, z1)),
+                           ("right", x1, (z0, z1))):
+        bands = [(-0.05, dado, K.wood, 0.015, 1.0), (dado, h + 0.05, upper, 0.0, 1.5)] if dado else [(-0.05, h + 0.05, upper, 0.0, 1.5)]
+        for bi, (y0, y1, m, proud, rep) in enumerate(bands):
+            for k, (a0, a1, s0, s1) in enumerate(_pieces(span, y0, y1, holes.get(side, ()))):
+                ob = _wall_box(f"{name}_{side}{bi}_{k}", side, at, a0, a1, s0, s1, t + proud, proud, m)
+                world_uvs(ob, rep)
+                P.static.append(ob)
+    fl = box(f"{name}_floor", (x1 - x0 + 2 * t, 0.1, z1 - z0 + 2 * t), ((x0 + x1) / 2, -0.05, (z0 + z1) / 2), fm)
+    world_uvs(fl, 1.6)
+    P.static.append(fl)
+    if ceiling:
+        ce = box(f"{name}_ceiling", (x1 - x0 + 2 * t, 0.06, z1 - z0 + 2 * t), ((x0 + x1) / 2, h + 0.03, (z0 + z1) / 2), K.wood)
+        world_uvs(ce, 1.0)
+        P.static.append(ce)
+        for k in range(beams):
+            z = z0 + (z1 - z0) * (k + 0.5) / beams
+            P.static.append(bbox(f"{name}_beam{k}", (x1 - x0, 0.24, 0.2), ((x0 + x1) / 2, h - 0.12, z), K.brown, 0.01, 1))
+        for k in range(int((x1 - x0) / 0.6)):
+            x = x0 + 0.3 + k * 0.6
+            P.static.append(box(f"{name}_joist{k}", (0.08, 0.08, z1 - z0), (x, h - 0.04, (z0 + z1) / 2), K.wood))
+    return P
+
+
+def paper_window(K, name, side, a, y, w, h, at, watts=30.0, moon_dir=None):
+    """A lattice paper window in an interior wall, lit by the moon from outside (cool, unbaked paper), its frame and
+    sill, and the moonlight it lets in (an area light just outside, facing in). side as in interior(); a = position
+    along the wall, y = centre height, at = the wall's inner face coordinate."""
+    P = Parts()
+    if "moon_window" not in K._mats:
+        path = K._tex("moon_window")
+        tex5.window_glow(path, seed=69, moon=True)
+        K._mats["moon_window"] = material("moon_window", tex=path, rough=0.9, unbaked=1, light=1.0)
+    m = K._mats["moon_window"]
+    rot = {"back": 0.0, "front": math.pi, "left": math.pi / 2, "right": -math.pi / 2}[side]
+    nx, nz = math.sin(rot), math.cos(rot)                 # into the room
+    if side in ("back", "front"):
+        c = (a, y, at)
+    else:
+        c = (at, y, a)
+    q = quad(f"{name}_paper", w, h, (c[0] - nx * 0.04, c[1], c[2] - nz * 0.04), m, rot_y=rot)
+    P.unbaked.append(q)
+    fr = []
+    for k, (dx, dy, sw, sh) in enumerate(((0, h / 2 + 0.03, w + 0.12, 0.06), (0, -h / 2 - 0.03, w + 0.12, 0.06),
+                                          (-w / 2 - 0.03, 0, 0.06, h), (w / 2 + 0.03, 0, 0.06, h))):
+        ex, ez = math.cos(rot), -math.sin(rot)
+        fr.append(bbox(f"{name}_frame{k}", (sw, sh, 0.08), (c[0] + ex * dx, c[1] + dy, c[2] + ez * dx), K.brown, 0.006, 1, rot))
+    P.static += fr
+    P.static.append(bbox(f"{name}_sill", (w + 0.2, 0.05, 0.16), (c[0] + nx * 0.06, c[1] - h / 2 - 0.07, c[2] + nz * 0.06), K.brown,
+                         0.006, 1, rot))
+    ld = bpy.data.lights.new(f"{name}_moon", "AREA")
+    ld.shape = "RECTANGLE"
+    ld.size, ld.size_y = w, h
+    ld.energy = watts
+    ld.color = (0.62, 0.72, 1.0)
+    ob = bpy.data.objects.new(f"{name}_moon", ld)
+    ob.location = T(c[0] - nx * 0.3, c[1], c[2] - nz * 0.3)
+    d = T(nx, 0.0, nz) if moon_dir is None else T(*moon_dir).normalized()
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = d.to_track_quat("-Z", "Y")
+    link(ob)
+    return P
+
+
+def plaque(K, name, text, at, rot_y=0.0, cell=0.3, bg=(0.035, 0.03, 0.028), ink=(0.62, 0.45, 0.16), frame=None):
+    """匾: a horizontal board with characters written right to left (given in reading order), a carved frame."""
+    P = Parts()
+    w = cell * len(text) + 0.24
+    h = cell + 0.16
+    rl = text[::-1]
+    lines = [Line(ch, FONT_ZH, cell * 0.8, -w / 2 + 0.12 + cell * (k + 0.5), 0) for k, ch in enumerate(rl)]
+    P.detail.append(K.letters.face(name, w, h, at, lines, bg=bg, ink=ink, rot_y=rot_y, grime=0.3))
+    nx, nz = math.sin(rot_y), math.cos(rot_y)
+    P.detail.append(bbox(f"{name}_frame", (w + 0.12, h + 0.12, 0.05), (at[0] - nx * 0.026, at[1], at[2] - nz * 0.026),
+                         frame or K.brown, 0.012, 2, rot_y))
+    return P

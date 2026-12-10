@@ -1,0 +1,9 @@
+{
+  "objects": 67,
+  "meshes": 43,
+  "triangles": 92284,
+  "draw_calls": 81,
+  "materials": 53,
+  "far_from_rest_m": 55.48,
+  "far_object": "far_bank"
+}

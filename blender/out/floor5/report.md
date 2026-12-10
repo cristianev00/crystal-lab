@@ -1,3 +1,3 @@
 | room | raw GLB | optimised | textures | triangles | draw calls | markers |
 |---|---|---|---|---|---|---|
-| room4 | 18394 KB | 2535 KB | 2014 KB in 24 | 86456 | ~100 | 39 |
+| room1 | 17208 KB | 2599 KB | 2089 KB in 18 | 92252 | ~81 | 20 |

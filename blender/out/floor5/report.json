@@ -1,34 +1,16 @@
 [
   {
-    "room": "room4",
-    "rawKB": 18394,
-    "optimisedKB": 2535,
-    "triangles": 86456,
-    "drawCalls": 100,
-    "markers": 39,
+    "room": "room1",
+    "rawKB": 17208,
+    "optimisedKB": 2599,
+    "triangles": 92252,
+    "drawCalls": 81,
+    "markers": 20,
     "textures": [
       {
-        "name": "transom_paper",
-        "px": "512x512",
-        "KB": 17,
-        "mime": "image/webp"
-      },
-      {
-        "name": "window",
-        "px": "512x512",
-        "KB": 30,
-        "mime": "image/webp"
-      },
-      {
-        "name": "room4_detail_lightmap",
+        "name": "room1_detail_lightmap",
         "px": "2048x2048",
-        "KB": 461,
-        "mime": "image/webp"
-      },
-      {
-        "name": "lacquer_cream",
-        "px": "512x512",
-        "KB": 12,
+        "KB": 634,
         "mime": "image/webp"
       },
       {
@@ -56,18 +38,6 @@
         "mime": "image/webp"
       },
       {
-        "name": "quilt",
-        "px": "512x512",
-        "KB": 68,
-        "mime": "image/webp"
-      },
-      {
-        "name": "brick",
-        "px": "1024x1024",
-        "KB": 55,
-        "mime": "image/webp"
-      },
-      {
         "name": "wood_old",
         "px": "512x512",
         "KB": 29,
@@ -80,39 +50,21 @@
         "mime": "image/webp"
       },
       {
-        "name": "room4_lettering",
-        "px": "1024x1024",
+        "name": "book_leftpage",
+        "px": "504x744",
         "KB": 18,
         "mime": "image/webp"
       },
       {
-        "name": "register_leftpage",
-        "px": "504x744",
-        "KB": 19,
-        "mime": "image/webp"
-      },
-      {
-        "name": "quilt_red",
-        "px": "256x256",
-        "KB": 10,
-        "mime": "image/webp"
-      },
-      {
-        "name": "whitewash",
+        "name": "quilt",
         "px": "512x512",
-        "KB": 5,
+        "KB": 68,
         "mime": "image/webp"
       },
       {
-        "name": "snow",
-        "px": "512x512",
-        "KB": 27,
-        "mime": "image/webp"
-      },
-      {
-        "name": "room4_lightmap",
-        "px": "2048x2048",
-        "KB": 554,
+        "name": "brick",
+        "px": "1024x1024",
+        "KB": 55,
         "mime": "image/webp"
       },
       {
@@ -122,27 +74,39 @@
         "mime": "image/webp"
       },
       {
+        "name": "snow",
+        "px": "512x512",
+        "KB": 27,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room1_lightmap",
+        "px": "2048x2048",
+        "KB": 605,
+        "mime": "image/webp"
+      },
+      {
         "name": "tile",
         "px": "256x256",
         "KB": 1,
         "mime": "image/webp"
       },
       {
-        "name": "lacquer_red",
+        "name": "whitewash",
         "px": "512x512",
-        "KB": 36,
+        "KB": 5,
         "mime": "image/webp"
       },
       {
-        "name": "loess",
-        "px": "1024x1024",
-        "KB": 144,
-        "mime": "image/webp"
-      },
-      {
-        "name": "room4_cliff",
+        "name": "room1_cliff",
         "px": "2048x1024",
-        "KB": 412,
+        "KB": 501,
+        "mime": "image/webp"
+      },
+      {
+        "name": "window",
+        "px": "512x512",
+        "KB": 30,
         "mime": "image/webp"
       },
       {
@@ -152,15 +116,15 @@
         "mime": "image/webp"
       }
     ],
-    "texturesKB": 2014,
+    "texturesKB": 2089,
     "blender": {
-      "objects": 97,
-      "meshes": 57,
-      "triangles": 86456,
-      "draw_calls": 100,
-      "materials": 57,
-      "far_from_rest_m": 54.23,
-      "far_object": "sky_dome"
+      "objects": 67,
+      "meshes": 43,
+      "triangles": 92284,
+      "draw_calls": 81,
+      "materials": 53,
+      "far_from_rest_m": 55.48,
+      "far_object": "far_bank"
     }
   }
 ]
