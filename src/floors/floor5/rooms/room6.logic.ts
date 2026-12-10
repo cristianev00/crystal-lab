@@ -39,7 +39,10 @@ int main(void)
 
 /* the father's last letter, unfolded in the finale (brush writing drawn in code) */
 export const LETTER_TEXT: Bilingual[] = [
-    { zh: '钟停了，车没来。我们都在站台上等你。', en: 'The clock stopped and the train did not come. We are all on the platform, waiting for you.' },
+    {
+        zh: '钟停了，车没来。我们都在站台上等你。',
+        en: 'The clock stopped and the train did not come. We are all on the platform, waiting for you.',
+    },
     {
         zh: '这口钟是你舅舅在他的第一间工坊做的。要让时间再走起来，得回到那里去。',
         en: 'Your uncle made this clock in his first workshop. To make time move again, you must go back there.',
@@ -61,10 +64,22 @@ export const boxLetters = (d: Floor5Data): { date: number; zh: string }[] =>
 
 /* the ending card, with this PC's phrase */
 export const endingText = (d: Floor5Data): Bilingual[] => [
-    { zh: '一整个家，都去车站接他了。车没有来。没有人忘记他。', en: 'A whole household went to the station to meet him. The train never came. Nobody forgot him.' },
-    { zh: `他们留下的话是「${d.room6.phrase}」`, en: `The words they left: 「${d.room6.phrase}」 (${d.room6.meaning})` },
-    { zh: '每一条记录都有几个字段；一个指针，指向其中一条。', en: 'Every record has fields; a pointer points to one of them.' },
-    { zh: '钟是舅舅在第一间工坊做的。下一层：回到一切开始的地方。', en: 'Uncle made the clock in his first workshop. Next floor: back to where it all began.' },
+    {
+        zh: '一整个家，都去车站接他了。车没有来。没有人忘记他。',
+        en: 'A whole household went to the station to meet him. The train never came. Nobody forgot him.',
+    },
+    {
+        zh: `他们留下的话是「${d.room6.phrase}」`,
+        en: `The words they left: 「${d.room6.phrase}」 (${d.room6.meaning})`,
+    },
+    {
+        zh: '每一条记录都有几个字段；一个指针，指向其中一条。',
+        en: 'Every record has fields; a pointer points to one of them.',
+    },
+    {
+        zh: '钟是舅舅在第一间工坊做的。下一层：回到一切开始的地方。',
+        en: 'Uncle made the clock in his first workshop. Next floor: back to where it all began.',
+    },
     { zh: '第五层通关！', en: 'Floor 5 is done!' },
 ];
 
@@ -178,13 +193,19 @@ export const room6: RoomLogic<Floor5Data> = {
             return result(
                 false,
                 steps,
-                { zh: `latest() 没问题了，可 main 停下了：${m.error.zh}`, en: `latest() works now, but main stopped: ${m.error.en}` },
+                {
+                    zh: `latest() 没问题了，可 main 停下了：${m.error.zh}`,
+                    en: `latest() works now, but main stopped: ${m.error.en}`,
+                },
                 m.raw,
             );
         }
         const typed = lastLine(m.r.output);
         const nums = typed.split(/\s+/).map(Number);
-        const rings = nums.length === 5 && nums.every(Number.isInteger) ? ringFeedback(d, nums) : [false, false, false, false, false];
+        const rings =
+            nums.length === 5 && nums.every(Number.isInteger)
+                ? ringFeedback(d, nums)
+                : [false, false, false, false, false];
         const good = rings.every(Boolean);
         steps.push({ call: 'main() → 字码锁 lock', got: typed || '—', want: wantKey, good, output: m.r.output });
         if (good)
@@ -221,7 +242,11 @@ export const room6: RoomLogic<Floor5Data> = {
         },
         { what: 'best never moves', find: () => 'best = &box[i];', replace: () => 'best = &box[0];' },
         { what: 'loop stops before the last letter', find: () => 'i < n;', replace: () => 'i < n - 1;' },
-        { what: 'key left as zeros', find: (d) => `{${d.room6.positions.join(', ')}}`, replace: () => '{0, 0, 0, 0, 0}' },
+        {
+            what: 'key left as zeros',
+            find: (d) => `{${d.room6.positions.join(', ')}}`,
+            replace: () => '{0, 0, 0, 0, 0}',
+        },
         {
             what: 'the five results typed in instead of positions',
             find: (d) => `{${d.room6.positions.join(', ')}}`,

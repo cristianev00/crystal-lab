@@ -96,11 +96,7 @@ export const room2: RoomLogic<Floor5Data> = {
             const n = page.length;
             const call = `total(${k === 0 ? 'book' : `page${k + 1}`}, ${n})`;
             const want = pageTotal(page);
-            const tried = tryRun(
-                p,
-                'total',
-                [page.map((e) => ({ ...e })), n],
-            );
+            const tried = tryRun(p, 'total', [page.map((e) => ({ ...e })), n]);
             if (!tried.ok) {
                 steps.push({ call, got: '—', want: String(want), good: false, note: tried.error });
                 const off = /outside the array/.test(tried.error.en);

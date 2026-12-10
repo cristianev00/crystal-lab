@@ -43,7 +43,12 @@ export const coverText = (d: Floor5Data): string =>
     `${SIDE_ZH.groom} 记作${zhNumber(d.room5.groom)} · ${SIDE_ZH.bride} 记作${zhNumber(d.room5.bride)} · ${SIDE_ZH.shop} 记作${zhNumber(d.room5.shop)}`;
 /* the open 礼单 page (list 1, main's list) for display.lidan: giver in Chinese, side, value */
 export const lidanRows = (d: Floor5Data): { zh: string; side: number; value: number; bride: boolean }[] =>
-    d.room5.tests[0].map((g) => ({ zh: GIVER_ZH[g.from] ?? g.from, side: g.side, value: g.value, bride: g.side === d.room5.bride }));
+    d.room5.tests[0].map((g) => ({
+        zh: GIVER_ZH[g.from] ?? g.from,
+        side: g.side,
+        value: g.value,
+        bride: g.side === d.room5.bride,
+    }));
 
 /* what the notebook writes once the slip is found */
 export const clueText = (d: Floor5Data): Bilingual => ({
@@ -160,7 +165,10 @@ export const room5: RoomLogic<Floor5Data> = {
             return result(
                 false,
                 steps,
-                { zh: `tally 已经对了，可 main 停下了：${m.error.zh}`, en: `tally works now, but main stopped: ${m.error.en}` },
+                {
+                    zh: `tally 已经对了，可 main 停下了：${m.error.zh}`,
+                    en: `tally works now, but main stopped: ${m.error.en}`,
+                },
                 m.raw,
             );
         }

@@ -70,7 +70,6 @@ export interface Servant {
     hour: number;
 }
 
-
 /* ------------------------------------------------------------------ names (pinyin as C sees it -> Chinese) */
 
 /* the goods in the gate book and the ledger (rooms 1 and 2) */
@@ -146,12 +145,15 @@ export const PHRASES: { text: string; en: string }[] = [
     { text: '雪夜盼儿归', en: 'A snowy night, waiting for our son' },
 ];
 /* the characters the rings are cast with: every phrase character and some more from the house */
-export const RING_CHARS = [...new Set([...PHRASES.map((p) => p.text).join(''), ...'钟停车站来去年月日心火春秋山河风人'])];
+export const RING_CHARS = [
+    ...new Set([...PHRASES.map((p) => p.text).join(''), ...'钟停车站来去年月日心火春秋山河风人']),
+];
 export const RING_SLOTS = 8;
 export const SUZHOU_DIGITS = '〇〡〢〣〤〥〦〧〨〩';
 
 /* 苏州码子, positional (as the brass strip on the abacus in room 2 shows them): 1899 -> 〡〨〩〩, 20 -> 〢〇 */
-export const suzhou = (n: number): string => [...String(Math.abs(Math.trunc(n)))].map((c) => SUZHOU_DIGITS[+c]).join('');
+export const suzhou = (n: number): string =>
+    [...String(Math.abs(Math.trunc(n)))].map((c) => SUZHOU_DIGITS[+c]).join('');
 
 /* ------------------------------------------------------------------ records as C sees them */
 
@@ -191,7 +193,9 @@ export const GIFTS_MAIN = 6;
 
 export interface Floor5Data {
     room1: { tests: Entry[] /* 3 entries; tests[0] is tonight's LANTERN entry (main's) */ };
-    room2: { pages: Entry[][] /* 2-3 ledger pages of 4-6 entries; pages[0] is main's, with CART and room 1's LANTERN */ };
+    room2: {
+        pages: Entry[][] /* 2-3 ledger pages of 4-6 entries; pages[0] is main's, with CART and room 1's LANTERN */;
+    };
     room3: {
         father: number /* X: the father's id, 11-39; the hidden clue (the 世系图 note) */;
         born: number /* the father's birth year, 1896-1903; the room's result r3 */;
@@ -248,7 +252,9 @@ function room1Data(seed: number): Floor5Data['room1'] {
         }
     };
     const others = shuffle(['OIL', 'FLOUR', 'CANDLE', 'PAPER', 'INCENSE']);
-    return { tests: [entry('LANTERN', [5, 9], [2, 6]), entry(others[0], [2, 9], [2, 8]), entry(others[1], [2, 9], [2, 8])] };
+    return {
+        tests: [entry('LANTERN', [5, 9], [2, 6]), entry(others[0], [2, 9], [2, 8]), entry(others[1], [2, 9], [2, 8])],
+    };
 }
 
 /* ------------------------------------------------------------------ room 2: the ledger */
@@ -324,8 +330,13 @@ function room3Data(seed: number): Floor5Data['room3'] {
         const list = men.map((m, k) => ({ id: all[k], name: m.name, born: m.born }));
         let missing = int(1, 60);
         while (all.includes(missing)) missing = int(1, 60);
-        /* main's page: the father, Felix and two more, in list order */
-        const extra = shuffle(list.filter((p) => p.name !== FATHER && p.name !== FELIX)).slice(0, 2);
+        /* main's page: the father, Felix and two more, in list order. The father's brothers (怀 generation) come first,
+           so the page's ids cannot be told apart by generation alone: the scroll's note is needed */
+        const rest = shuffle(list.filter((p) => p.name !== FATHER && p.name !== FELIX));
+        const extra = [
+            ...rest.filter((p) => BROTHERS.includes(p.name)),
+            ...rest.filter((p) => !BROTHERS.includes(p.name)),
+        ].slice(0, 2);
         const keep = new Set([FATHER, FELIX, ...extra.map((p) => p.name)]);
         const page = list.filter((p) => keep.has(p.name));
         return { father, born, list, missing, page };
@@ -352,7 +363,6 @@ function room4Data(seed: number): Floor5Data['room4'] {
     while (tests.length < lists) tests.push(names(int(4, 6)));
     return { hour, tests };
 }
-
 
 /* ------------------------------------------------------------------ room 5: the 礼单 */
 
@@ -417,10 +427,18 @@ export function traps(d: Omit<Floor5Data, 'room6'>): number[][] {
     const others = HOURS.filter((h) => h !== H).sort((a, b) => Math.abs(a - H) - Math.abs(b - H));
     return [
         [e.qty * e.day /* the starter */, e.qty + e.price, e.qty * e.qty],
-        [p.reduce((s, x) => s + x.qty, 0) /* only the loop fixed */, pageTotal(p.slice(1)) /* from i = 1 */, p.reduce((s, x) => s + x.price, 0)],
+        [
+            p.reduce((s, x) => s + x.qty, 0) /* only the loop fixed */,
+            pageTotal(p.slice(1)) /* from i = 1 */,
+            p.reduce((s, x) => s + x.price, 0),
+        ],
         [uncle.born /* another man's year */, R3.born - 1, R3.born + 1],
         [0 /* the starter's hour */, others[0], others[1]],
-        [tallyOf(l1, R5.groom).total /* the groom's code */, l1.reduce((t, g) => t + g.value, 0) /* no side filter */, tallyOf(l1, R5.bride).count],
+        [
+            tallyOf(l1, R5.groom).total /* the groom's code */,
+            l1.reduce((t, g) => t + g.value, 0) /* no side filter */,
+            tallyOf(l1, R5.bride).count,
+        ],
     ];
 }
 

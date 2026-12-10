@@ -110,7 +110,10 @@ export const room3: RoomLogic<Floor5Data> = {
                 return result(
                     false,
                     steps,
-                    { zh: `香一下子灭了。程序停下了：${tried.error.zh}`, en: `The incense goes out at once. The program stopped: ${tried.error.en}` },
+                    {
+                        zh: `香一下子灭了。程序停下了：${tried.error.zh}`,
+                        en: `The incense goes out at once. The program stopped: ${tried.error.en}`,
+                    },
                     tried.raw,
                 );
             }
@@ -118,7 +121,7 @@ export const room3: RoomLogic<Floor5Data> = {
             const good = got === (at < 0 ? null : at);
             steps.push({ call, got: pointerText(tried.r.value, 'list'), want, good });
             if (good) continue;
-            const who = at < 0 ? '' : PERSON_ZH[list[at].name] ?? list[at].name;
+            const who = at < 0 ? '' : (PERSON_ZH[list[at].name] ?? list[at].name);
             if (got === null && at > 0)
                 return result(false, steps, {
                     zh: `红线从孟乐安往上走，什么也没找到，软软地垂了下来：第 ${id} 号（${who}）在族谱里，find 却返回了 NULL。它看了第一个人就放弃了：else return NULL; 要删掉。`,
