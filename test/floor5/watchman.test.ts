@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
     lastKey: -1e9,
     running: false,
     calm: false,
+    /* the 惊吓 switch */
+    scares: true,
     decoded: true,
     prefetched: [] as string[],
     plays: [] as {
@@ -43,7 +45,7 @@ vi.mock('../../src/floors/floor5/kit/samples.ts', () => ({
     },
 }));
 vi.mock('../../src/floors/floor5/kit/dread.ts', () => ({ typedAgo: () => performance.now() / 1000 - h.lastKey }));
-vi.mock('../../src/floors/floor5/kit/scares.ts', () => ({ codeRunning: () => h.running }));
+vi.mock('../../src/floors/floor5/kit/scares.ts', () => ({ codeRunning: () => h.running, scaresOn: () => h.scares }));
 vi.mock('../../src/engine/flags.ts', () => ({ isCalm: () => h.calm }));
 vi.mock('../../src/engine/audio/sound.ts', () => ({
     soundOn: () => true,
@@ -175,7 +177,14 @@ describe('how often he comes', () => {
 });
 
 describe('when he must keep quiet', () => {
-    const calm = { calm: false, hidden: false, running: false, sinceRun: Number.POSITIVE_INFINITY, typedAgo: 1e9 };
+    const calm = {
+        calm: false,
+        scares: true,
+        hidden: false,
+        running: false,
+        sinceRun: Number.POSITIVE_INFINITY,
+        typedAgo: 1e9,
+    };
     it('not when nothing is going on', () => {
         expect(hushed(calm)).toBe(false);
     });
@@ -183,6 +192,9 @@ describe('when he must keep quiet', () => {
         expect(hushed({ ...calm, calm: true })).toBe(true);
         expect(hushed({ ...calm, hidden: true })).toBe(true);
         expect(hushed({ ...calm, running: true })).toBe(true);
+    });
+    it('the 惊吓 switch off', () => {
+        expect(hushed({ ...calm, scares: false })).toBe(true);
     });
     it('while the student types, and for QUIET seconds after the last key', () => {
         expect(hushed({ ...calm, typedAgo: 0.2 })).toBe(true);
@@ -220,6 +232,7 @@ beforeEach(() => {
     h.lastKey = -1e9;
     h.running = false;
     h.calm = false;
+    h.scares = true;
     h.decoded = true;
     h.prefetched.length = 0;
     h.plays.length = 0;
@@ -278,6 +291,34 @@ describe('the first call', () => {
             expect(knocksOf().filter((p) => p.name === SAMPLE.bangziA).length).toBe(watch);
             expect(voices().length).toBe(1);
         });
+});
+
+describe('the 惊吓 switch', () => {
+    it('off: he never comes, however long the room stays on', () => {
+        h.scares = false;
+        start(3);
+        advance(1200);
+        expect(h.plays.length).toBe(0);
+        expect(h.ticks.length).toBe(0);
+        expect(h.subtitles.length).toBe(0);
+    });
+    it('switched off during a call: he breaks off at once', () => {
+        start(1);
+        advance(FIRST[0] + 0.5);
+        expect(h.plays.length).toBeGreaterThan(0);
+        h.scares = false;
+        advance(0.5);
+        for (const p of h.plays) expect(p.stop).toHaveBeenCalled();
+    });
+    it('switched back on: he comes again', () => {
+        h.scares = false;
+        start(1);
+        advance(FIRST[0] + 10);
+        expect(h.plays.length).toBe(0);
+        h.scares = true;
+        advance(2);
+        expect(h.plays.length).toBeGreaterThan(0);
+    });
 });
 
 describe('he waits for the student', () => {
