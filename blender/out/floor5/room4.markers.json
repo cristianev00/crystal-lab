@@ -1,0 +1,197 @@
+[
+  {
+    "role": "bell",
+    "id": "b1",
+    "name": "M.bell.b1"
+  },
+  {
+    "role": "bell",
+    "id": "b2",
+    "name": "M.bell.b2"
+  },
+  {
+    "role": "bell",
+    "id": "b3",
+    "name": "M.bell.b3"
+  },
+  {
+    "role": "bell",
+    "id": "b4",
+    "name": "M.bell.b4"
+  },
+  {
+    "role": "bell",
+    "id": "b5",
+    "name": "M.bell.b5"
+  },
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "clue",
+    "id": "board",
+    "name": "M.clue.board"
+  },
+  {
+    "role": "curtain",
+    "id": "d1",
+    "name": "M.curtain.d1"
+  },
+  {
+    "role": "curtain",
+    "id": "d2",
+    "name": "M.curtain.d2"
+  },
+  {
+    "role": "curtain",
+    "id": "d3",
+    "name": "M.curtain.d3"
+  },
+  {
+    "role": "curtain",
+    "id": "d4",
+    "name": "M.curtain.d4"
+  },
+  {
+    "role": "curtain",
+    "id": "d5",
+    "name": "M.curtain.d5"
+  },
+  {
+    "role": "display",
+    "id": "board",
+    "name": "M.display.board"
+  },
+  {
+    "role": "display",
+    "id": "register",
+    "name": "M.display.register"
+  },
+  {
+    "role": "door",
+    "id": "d1",
+    "name": "M.door.d1"
+  },
+  {
+    "role": "door",
+    "id": "d2",
+    "name": "M.door.d2"
+  },
+  {
+    "role": "door",
+    "id": "d3",
+    "name": "M.door.d3"
+  },
+  {
+    "role": "door",
+    "id": "d4",
+    "name": "M.door.d4"
+  },
+  {
+    "role": "door",
+    "id": "d5",
+    "name": "M.door.d5"
+  },
+  {
+    "role": "door",
+    "id": "room5",
+    "name": "M.door.room5"
+  },
+  {
+    "role": "flame",
+    "id": "lamp",
+    "name": "M.flame.lamp"
+  },
+  {
+    "role": "focus",
+    "id": "bells",
+    "name": "M.focus.bells"
+  },
+  {
+    "role": "focus",
+    "id": "board",
+    "name": "M.focus.board"
+  },
+  {
+    "role": "focus",
+    "id": "register",
+    "name": "M.focus.register"
+  },
+  {
+    "role": "fx",
+    "id": "steam",
+    "name": "M.fx.steam"
+  },
+  {
+    "role": "lantern",
+    "id": "d1",
+    "name": "M.lantern.d1"
+  },
+  {
+    "role": "lantern",
+    "id": "d2",
+    "name": "M.lantern.d2"
+  },
+  {
+    "role": "lantern",
+    "id": "d3",
+    "name": "M.lantern.d3"
+  },
+  {
+    "role": "lantern",
+    "id": "d4",
+    "name": "M.lantern.d4"
+  },
+  {
+    "role": "lantern",
+    "id": "d5",
+    "name": "M.lantern.d5"
+  },
+  {
+    "role": "pickable",
+    "id": "bells",
+    "name": "M.pickable.bells"
+  },
+  {
+    "role": "pickable",
+    "id": "board",
+    "name": "M.pickable.board"
+  },
+  {
+    "role": "pickable",
+    "id": "register",
+    "name": "M.pickable.register"
+  },
+  {
+    "role": "tag",
+    "id": "b1",
+    "name": "M.tag.b1"
+  },
+  {
+    "role": "tag",
+    "id": "b2",
+    "name": "M.tag.b2"
+  },
+  {
+    "role": "tag",
+    "id": "b3",
+    "name": "M.tag.b3"
+  },
+  {
+    "role": "tag",
+    "id": "b4",
+    "name": "M.tag.b4"
+  },
+  {
+    "role": "tag",
+    "id": "b5",
+    "name": "M.tag.b5"
+  }
+]

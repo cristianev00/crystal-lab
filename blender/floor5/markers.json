@@ -1,0 +1,160 @@
+{
+  "room4": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "register"
+    },
+    {
+      "role": "focus",
+      "id": "bells"
+    },
+    {
+      "role": "focus",
+      "id": "board"
+    },
+    {
+      "role": "display",
+      "id": "register"
+    },
+    {
+      "role": "display",
+      "id": "board"
+    },
+    {
+      "role": "pickable",
+      "id": "register"
+    },
+    {
+      "role": "pickable",
+      "id": "bells"
+    },
+    {
+      "role": "pickable",
+      "id": "board"
+    },
+    {
+      "role": "clue",
+      "id": "board"
+    },
+    {
+      "role": "door",
+      "id": "d1"
+    },
+    {
+      "role": "lantern",
+      "id": "d1"
+    },
+    {
+      "role": "curtain",
+      "id": "d1"
+    },
+    {
+      "role": "door",
+      "id": "d2"
+    },
+    {
+      "role": "lantern",
+      "id": "d2"
+    },
+    {
+      "role": "curtain",
+      "id": "d2"
+    },
+    {
+      "role": "door",
+      "id": "d3"
+    },
+    {
+      "role": "lantern",
+      "id": "d3"
+    },
+    {
+      "role": "curtain",
+      "id": "d3"
+    },
+    {
+      "role": "door",
+      "id": "d4"
+    },
+    {
+      "role": "lantern",
+      "id": "d4"
+    },
+    {
+      "role": "curtain",
+      "id": "d4"
+    },
+    {
+      "role": "door",
+      "id": "d5"
+    },
+    {
+      "role": "lantern",
+      "id": "d5"
+    },
+    {
+      "role": "curtain",
+      "id": "d5"
+    },
+    {
+      "role": "bell",
+      "id": "b1"
+    },
+    {
+      "role": "tag",
+      "id": "b1"
+    },
+    {
+      "role": "bell",
+      "id": "b2"
+    },
+    {
+      "role": "tag",
+      "id": "b2"
+    },
+    {
+      "role": "bell",
+      "id": "b3"
+    },
+    {
+      "role": "tag",
+      "id": "b3"
+    },
+    {
+      "role": "bell",
+      "id": "b4"
+    },
+    {
+      "role": "tag",
+      "id": "b4"
+    },
+    {
+      "role": "bell",
+      "id": "b5"
+    },
+    {
+      "role": "tag",
+      "id": "b5"
+    },
+    {
+      "role": "flame",
+      "id": "lamp"
+    },
+    {
+      "role": "fx",
+      "id": "steam"
+    },
+    {
+      "role": "door",
+      "id": "room5"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    }
+  ]
+}
