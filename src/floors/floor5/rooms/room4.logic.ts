@@ -11,7 +11,6 @@ import { result, servantInit, servantLine, shichen, tryRun, zhNumber } from '../
 const source = (d: Floor5Data, param: string, body: string, call: string) => {
     const list = register(d.room4.tests[0]);
     return `#include <stdio.h>
-
 typedef struct {
     char name[12];
     int left;      /* 1 = 已出门 */
@@ -35,8 +34,7 @@ int main(void)
 ${servantInit(list, '        ')}
     };
     mark_all(list, ${list.length});
-    for (int i = 0; i < ${list.length}; i++)
-        printf("%s %d %d\\n", list[i].name, list[i].left, list[i].hour);
+    printf("%s %d %d\\n", list[0].name, list[0].left, list[0].hour);
     return 0;
 }`;
 };
