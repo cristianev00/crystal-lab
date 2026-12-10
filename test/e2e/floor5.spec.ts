@@ -309,11 +309,9 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             await page.waitForTimeout(1500);
             const c = (await centreOf(page, name)) as { x: number; y: number };
             const all0 = await usedAll(page);
-            /* every middle as it is when the click lands (a click that lands moves the camera) */
-            const middles: Record<string, { x: number; y: number } | null> = {};
+            /* every box as it is when the click lands (a click that lands moves the camera) */
             const rects: Record<string, { x0: number; y0: number; x1: number; y1: number } | null> = {};
             for (const n of PICKS) {
-                middles[n] = await centreOf(page, n);
                 rects[n] = await rectOf(page, n);
             }
             const before = await used(page, name);
@@ -323,19 +321,20 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             if (after !== before + 1) {
                 const all1 = await usedAll(page);
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
-                /* the one allowed exception: the click went to a neighbour whose own middle is nearer the click
-                   than this one's, or about as near, or the click is on the neighbour's own box (at rest the register and the
-                   bells are about 23 px apart, and the bells' box comes down to just above the register) */
-                const other = got.length === 1 && got[0] !== name ? (middles[got[0] as string] ?? null) : null;
+                /* the one allowed exception: the click went to a neighbour that is nearer the click (at rest the
+                   register's box is 28x12 px and the bells' box starts 5 px above it and 10 px to its left) */
                 const px = c.x + dx;
                 const py = c.y + dy;
-                const toOther = other ? Math.hypot(other.x - px, other.y - py) : Number.POSITIVE_INFINITY;
-                const toOwn = Math.hypot(c.x - px, c.y - py);
-                /* 6 px: the view sways a few px between measuring and clicking */
-                const box = got.length === 1 ? rects[got[0] as string] : null;
-                const onIt = !!box && got[0] !== name && px >= box.x0 && px <= box.x1 && py >= box.y0 && py <= box.y1;
-                if (onIt || toOther < toOwn + 6) {
-                    nearer.push(`${name} ${dx},${dy} -> ${got[0]} (${toOther.toFixed(0)} px from its middle)`);
+                /* reach.ts gives a click to the thing whose own (unpadded) box is nearest: the same rule here */
+                type R = { x0: number; y0: number; x1: number; y1: number };
+                const gapTo = (b: R | null) =>
+                    b ? Math.hypot(Math.max(b.x0 - px, 0, px - b.x1), Math.max(b.y0 - py, 0, py - b.y1)) : Infinity;
+                const toOther = got.length === 1 && got[0] !== name ? gapTo(rects[got[0] as string] ?? null) : Infinity;
+                const toOwn = gapTo(rects[name] ?? null);
+                if (toOther <= toOwn) {
+                    nearer.push(
+                        `${name} ${dx},${dy} -> ${got[0]} (${toOther.toFixed(0)} px from its box, ${toOwn.toFixed(0)} from ${name}'s)`,
+                    );
                     continue;
                 }
                 misses.push(
