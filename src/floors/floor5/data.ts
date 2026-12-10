@@ -468,7 +468,7 @@ function room6Data(seed: number, rest: Omit<Floor5Data, 'room6'>): Floor5Data['r
     const codebook: CodeRow[] = results.map((res, k) => {
         const nums = [res];
         for (const t of trap[k]) if (t >= 0 && !nums.includes(t) && nums.length < 4) nums.push(t);
-        const span = Math.max(6, Math.round(res * 0.2));
+        const span = res >= 1000 ? 8 : Math.max(6, Math.round(res * 0.2)); /* years stay near the year */
         while (nums.length < 6) {
             const v = int(Math.max(0, res - span), res + span + 2);
             if (!nums.includes(v)) nums.push(v);

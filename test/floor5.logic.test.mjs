@@ -293,6 +293,7 @@ for (const seed of SEEDS) {
             else t2.wrongRows++;
             if (T[k].includes(c.n)) t2.trapCells++;
         }
+        if (k === 2 && ns.some((n) => n < 1850 || n > 1930)) fail(`seed ${seed} row 3: ${ns} are not plausible birth years`);
         const inRow = T[k].filter((n) => n !== res[k] && ns.includes(n));
         if (!inRow.length) fail(`seed ${seed} row ${k + 1}: no trap number in the row (${T[k]})`);
         if ([...suzhou(ns[0])].some((c) => !SUZHOU_DIGITS.includes(c))) fail('suzhou digits');
