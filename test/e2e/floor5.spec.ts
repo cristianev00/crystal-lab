@@ -241,6 +241,15 @@ const used = (page: Page, name: string): Promise<number> =>
         name,
     );
 
+const usedAll = (page: Page): Promise<Record<string, number>> =>
+    page.evaluate(() =>
+        Object.fromEntries(
+            (window as unknown as { __F4_GLINT__: { list(): { name: string; used: number }[] } }).__F4_GLINT__
+                .list()
+                .map((g) => [g.name, g.used]),
+        ),
+    );
+
 const atRest = (page: Page) =>
     expect
         .poll(
@@ -270,11 +279,18 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             await page.mouse.move((guess?.x ?? 0) + dx, (guess?.y ?? 0) + dy);
             await page.waitForTimeout(1500);
             const c = (await centreOf(page, name)) as { x: number; y: number };
+            const all0 = await usedAll(page);
             const before = await used(page, name);
             await page.mouse.click(c.x + dx, c.y + dy);
             await page.waitForTimeout(300);
             const after = await used(page, name);
-            if (after !== before + 1) misses.push(`${name} ${dx},${dy} (at ${c.x.toFixed(0)},${c.y.toFixed(0)})`);
+            if (after !== before + 1) {
+                const all1 = await usedAll(page);
+                const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
+                misses.push(
+                    `${name} ${dx},${dy} (at ${c.x.toFixed(0)},${c.y.toFixed(0)}) took ${got.join('+') || 'nothing'}`,
+                );
+            }
         }
     }
     expect(misses, 'clicks that missed').toEqual([]);

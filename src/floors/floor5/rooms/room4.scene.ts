@@ -338,13 +338,8 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
             },
         },
         board.pickable,
-        {
-            object: door.leaf,
-            react: async () => {
-                sound('latch', { volume: 0.5 });
-                await door.rattle();
-            },
-        },
+        /* the side door to room 5 is not clickable: from the rest view it stands right behind the register and the
+           bells, and as a big pickable it took clicks meant for them; it opens on its own when the room is solved */
     );
     const reaches = reach(stage, pickables);
     frames.push(() => reaches.adopt());
