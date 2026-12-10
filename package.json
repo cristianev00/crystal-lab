@@ -12,6 +12,8 @@
     "dev:floor3": "VITE_FLOOR=3 vite",
     "build:floor4": "VITE_FLOOR=4 vite build --outDir dist-floor4",
     "dev:floor4": "VITE_FLOOR=4 vite",
+    "build:floor5": "VITE_FLOOR=5 vite build --outDir dist-floor5",
+    "dev:floor5": "VITE_FLOOR=5 vite",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:minic": "node test/minic.test.js",
@@ -19,6 +21,7 @@
     "test:floor1": "node test/answers.test.js",
     "test:floor2": "node test/floor2.test.js",
     "test:editor": "node test/editor-enter.test.js",
+    "test:floor5": "node test/floor5.logic.test.mjs",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
@@ -29,6 +32,8 @@
     "golden:shots:check": "tsx scripts/golden/shots.ts --check",
     "blender:floor4": "tsx scripts/assets/build-floor.ts 4",
     "assets:check": "tsx scripts/assets/check.ts 4",
+    "blender:floor5": "tsx scripts/assets/build-floor.ts 5",
+    "assets:check:floor5": "tsx scripts/assets/check.ts 5",
     "perf": "tsx scripts/perf/measure.ts"
   },
   "dependencies": {
