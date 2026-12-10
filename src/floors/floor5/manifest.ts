@@ -10,7 +10,6 @@ import { fitTask } from '../floor4/kit/taskFit.ts';
 import { type Floor5Data, roomData } from './data.ts';
 import { loadArt } from './kit/art.ts';
 import { withResult } from './kit/notebook.ts';
-import { loadPivotFixes } from './kit/pivots.ts';
 import { SCARES_KEY } from './kit/scares.ts';
 import { room4 } from './rooms/room4.logic.ts';
 import { room4Scene } from './rooms/room4.scene.ts';
@@ -34,6 +33,6 @@ export const floor5: FloorManifest<Floor5Data> = {
     keepAcrossReset: ['sound', 'seed'],
     /* engine/game.ts calls this with pcSeed('escape5.'): #seed=N, else this PC's saved seed */
     data: (seed) => roomData(seed),
-    prepare: [() => loadBakedRooms(models), () => loadPivotFixes(models), loadArt, fitTask],
+    prepare: [() => loadBakedRooms(models), loadArt, fitTask],
     rooms: rooms as unknown as ContractRoom[],
 };

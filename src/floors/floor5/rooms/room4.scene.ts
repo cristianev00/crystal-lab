@@ -34,8 +34,8 @@ import { type Floor5Data, SERVANT_ZH } from '../data.ts';
 import { drawBoard, drawPage, drawPanel, drawTag, PAGE, type PageLine } from '../kit/brush.ts';
 import { type Dread, dread, type Fright } from '../kit/dread.ts';
 import { idleFelix } from '../kit/felix.ts';
+import { exposure, lift } from '../kit/look.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
-import { fixPivots } from '../kit/pivots.ts';
 import { registerPlan } from '../kit/register.ts';
 import { codeRunning } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
@@ -196,9 +196,11 @@ function emptyRoom(d: Floor5Data): Room4Built {
 function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     if (!hasBakedRoom('room4')) return emptyRoom(d);
     const stage = ctx.stage as Stage;
+    /* the bells, lanterns and curtains hang where Blender put them: each marker's `hang` says from what (a hook, the
+       top), and the GLB's node origins are those points, so turning the node swings the thing about it */
     const room = bakedRoom('room4', ROOM4_MARKERS);
-    /* the bells, lanterns and curtains back where Blender put them (kit/pivots.ts) */
-    fixPivots('room4', room.group);
+    /* the floor's lift for the projector (kit/look.ts) */
+    lift(room);
     const rest = room.shot('camera', 'rest');
     const lensOf = lens(stage, rest, LOOK.register);
     const names = d.room4.tests[0] as string[];
@@ -299,23 +301,35 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
 
     const pickables: { object: Three; react(): unknown; busy?: boolean }[] = [];
     const rm = room.markers.require('pickable', 'register');
+    /* the register's box reaches up over its oil lamp to the eave (y 2.3): seen from the rest view the book alone is
+       a sliver 28 × 12 px, and a click a little above it (the lamp, the dark under the eave) went to the bells. The
+       box stays under the eave, 0.75 m behind the bells' beam, so where the bells hang they are nearer */
+    const regBottom = rm.position.y - Number(rm.props.h) / 2;
+    const regTop = 2.3;
     const regHit = hitBox(
         room.node('display_register'),
-        rm.position,
+        { x: rm.position.x, y: (regBottom + regTop) / 2, z: rm.position.z },
         Number(rm.props.w),
-        Number(rm.props.h),
+        regTop - regBottom,
         Number(rm.props.d),
     );
     regHit.name = 'register_hit';
     const bm = room.markers.require('pickable', 'bells');
     /* the marker's box reaches down to y 1.39, over the register's top as seen from the rest view (the two then
-       fight for the same clicks): the hit box is cut to the bells and their tags, y 1.62 to 2.30 */
+       fight for the same clicks): the hit box is cut to the bells and their tags, y 1.62 to 2.30. The row runs along
+       the wall (z), so the marker's width goes along z and its depth along x: laid the other way (as in the pilot)
+       the box stuck 1 m out towards the register's eave and took the clicks just above the register */
+    const bz = bells.map((b) => {
+        const v = new THREE.Vector3();
+        b.getWorldPosition(v);
+        return v.z;
+    });
     const bellHit = hitBox(
         bells[2],
-        { x: bm.position.x, y: 1.96, z: bm.position.z },
-        Number(bm.props.w),
-        0.68,
+        { x: bm.position.x, y: 1.96, z: (Math.min(...bz) + Math.max(...bz)) / 2 },
         Math.min(0.35, Number(bm.props.d)),
+        0.68,
+        Math.max(...bz) - Math.min(...bz) + 0.3,
     );
     bellHit.name = 'bells_hit';
     const bellShot = room.shot('focus', 'bells');
@@ -468,7 +482,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
         fov: rest.fov,
         exposureAtOnce: true,
         background: LOOK.background,
-        exposure: LOOK.exposure,
+        exposure: exposure(LOOK.exposure),
         fog: new THREE.FogExp2(LOOK.fog[0], LOOK.fog[1]),
         dust: false,
         frames,
