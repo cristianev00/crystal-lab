@@ -1,4 +1,218 @@
 {
+  "room1": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "book"
+    },
+    {
+      "role": "display",
+      "id": "book"
+    },
+    {
+      "role": "pickable",
+      "id": "book"
+    },
+    {
+      "role": "lantern",
+      "id": "p1"
+    },
+    {
+      "role": "lantern",
+      "id": "p2"
+    },
+    {
+      "role": "lantern",
+      "id": "p3"
+    },
+    {
+      "role": "lantern",
+      "id": "p4"
+    },
+    {
+      "role": "lantern",
+      "id": "p5"
+    },
+    {
+      "role": "lantern",
+      "id": "p6"
+    },
+    {
+      "role": "lantern",
+      "id": "p7"
+    },
+    {
+      "role": "lantern",
+      "id": "p8"
+    },
+    {
+      "role": "lantern",
+      "id": "p9"
+    },
+    {
+      "role": "flame",
+      "id": "lamp"
+    },
+    {
+      "role": "door",
+      "id": "room2"
+    },
+    {
+      "role": "door",
+      "id": "gate"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    },
+    {
+      "role": "fx",
+      "id": "prints"
+    },
+    {
+      "role": "fx",
+      "id": "river"
+    }
+  ],
+  "room2": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "ledger"
+    },
+    {
+      "role": "focus",
+      "id": "abacus"
+    },
+    {
+      "role": "focus",
+      "id": "strip"
+    },
+    {
+      "role": "display",
+      "id": "ledger"
+    },
+    {
+      "role": "abacus",
+      "id": "rod1"
+    },
+    {
+      "role": "abacus",
+      "id": "rod2"
+    },
+    {
+      "role": "abacus",
+      "id": "rod3"
+    },
+    {
+      "role": "abacus",
+      "id": "rod4"
+    },
+    {
+      "role": "abacus",
+      "id": "rod5"
+    },
+    {
+      "role": "pickable",
+      "id": "ledger"
+    },
+    {
+      "role": "pickable",
+      "id": "abacus"
+    },
+    {
+      "role": "pickable",
+      "id": "strip"
+    },
+    {
+      "role": "flame",
+      "id": "lamp"
+    },
+    {
+      "role": "door",
+      "id": "room3"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    }
+  ],
+  "room3": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "zupu"
+    },
+    {
+      "role": "focus",
+      "id": "scroll"
+    },
+    {
+      "role": "focus",
+      "id": "tablets"
+    },
+    {
+      "role": "display",
+      "id": "zupu"
+    },
+    {
+      "role": "display",
+      "id": "scroll"
+    },
+    {
+      "role": "pickable",
+      "id": "zupu"
+    },
+    {
+      "role": "pickable",
+      "id": "scroll"
+    },
+    {
+      "role": "clue",
+      "id": "scroll"
+    },
+    {
+      "role": "incense",
+      "id": "i1"
+    },
+    {
+      "role": "incense",
+      "id": "i2"
+    },
+    {
+      "role": "incense",
+      "id": "i3"
+    },
+    {
+      "role": "tablet",
+      "id": "blank"
+    },
+    {
+      "role": "flame",
+      "id": "c1"
+    },
+    {
+      "role": "flame",
+      "id": "c2"
+    },
+    {
+      "role": "door",
+      "id": "room4"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    }
+  ],
   "room4": [
     {
       "role": "camera",
@@ -151,6 +365,218 @@
     {
       "role": "door",
       "id": "room5"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    }
+  ],
+  "room5": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "lidan"
+    },
+    {
+      "role": "focus",
+      "id": "cover"
+    },
+    {
+      "role": "focus",
+      "id": "stage"
+    },
+    {
+      "role": "display",
+      "id": "lidan"
+    },
+    {
+      "role": "display",
+      "id": "cover"
+    },
+    {
+      "role": "pickable",
+      "id": "lidan"
+    },
+    {
+      "role": "pickable",
+      "id": "cover"
+    },
+    {
+      "role": "clue",
+      "id": "cover"
+    },
+    {
+      "role": "curtain",
+      "id": "stageL"
+    },
+    {
+      "role": "curtain",
+      "id": "stageR"
+    },
+    {
+      "role": "prop",
+      "id": "clock"
+    },
+    {
+      "role": "hand",
+      "id": "hour"
+    },
+    {
+      "role": "hand",
+      "id": "min"
+    },
+    {
+      "role": "paper",
+      "id": "f1"
+    },
+    {
+      "role": "paper",
+      "id": "f2"
+    },
+    {
+      "role": "paper",
+      "id": "f3"
+    },
+    {
+      "role": "paper",
+      "id": "f4"
+    },
+    {
+      "role": "paper",
+      "id": "f5"
+    },
+    {
+      "role": "paper",
+      "id": "f6"
+    },
+    {
+      "role": "lantern",
+      "id": "l1"
+    },
+    {
+      "role": "lantern",
+      "id": "l2"
+    },
+    {
+      "role": "lantern",
+      "id": "l3"
+    },
+    {
+      "role": "lantern",
+      "id": "l4"
+    },
+    {
+      "role": "lantern",
+      "id": "l5"
+    },
+    {
+      "role": "lantern",
+      "id": "l6"
+    },
+    {
+      "role": "lantern",
+      "id": "l7"
+    },
+    {
+      "role": "lantern",
+      "id": "l8"
+    },
+    {
+      "role": "door",
+      "id": "room6"
+    },
+    {
+      "role": "character",
+      "id": "felix"
+    }
+  ],
+  "room6": [
+    {
+      "role": "camera",
+      "id": "rest"
+    },
+    {
+      "role": "focus",
+      "id": "lock"
+    },
+    {
+      "role": "focus",
+      "id": "codebook"
+    },
+    {
+      "role": "focus",
+      "id": "letters"
+    },
+    {
+      "role": "focus",
+      "id": "door"
+    },
+    {
+      "role": "display",
+      "id": "codebook"
+    },
+    {
+      "role": "display",
+      "id": "letter"
+    },
+    {
+      "role": "ring",
+      "id": "r1"
+    },
+    {
+      "role": "ring",
+      "id": "r2"
+    },
+    {
+      "role": "ring",
+      "id": "r3"
+    },
+    {
+      "role": "ring",
+      "id": "r4"
+    },
+    {
+      "role": "ring",
+      "id": "r5"
+    },
+    {
+      "role": "pickable",
+      "id": "lock"
+    },
+    {
+      "role": "pickable",
+      "id": "codebook"
+    },
+    {
+      "role": "pickable",
+      "id": "letters"
+    },
+    {
+      "role": "box",
+      "id": "lid"
+    },
+    {
+      "role": "letter",
+      "id": "last"
+    },
+    {
+      "role": "door",
+      "id": "river"
+    },
+    {
+      "role": "fx",
+      "id": "lanterns"
+    },
+    {
+      "role": "chair",
+      "id": "rock"
+    },
+    {
+      "role": "flame",
+      "id": "lamp"
     },
     {
       "role": "character",

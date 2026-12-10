@@ -1,0 +1,82 @@
+[
+  {
+    "role": "abacus",
+    "id": "rod1",
+    "name": "M.abacus.rod1"
+  },
+  {
+    "role": "abacus",
+    "id": "rod2",
+    "name": "M.abacus.rod2"
+  },
+  {
+    "role": "abacus",
+    "id": "rod3",
+    "name": "M.abacus.rod3"
+  },
+  {
+    "role": "abacus",
+    "id": "rod4",
+    "name": "M.abacus.rod4"
+  },
+  {
+    "role": "abacus",
+    "id": "rod5",
+    "name": "M.abacus.rod5"
+  },
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "display",
+    "id": "ledger",
+    "name": "M.display.ledger"
+  },
+  {
+    "role": "door",
+    "id": "room3",
+    "name": "M.door.room3"
+  },
+  {
+    "role": "flame",
+    "id": "lamp",
+    "name": "M.flame.lamp"
+  },
+  {
+    "role": "focus",
+    "id": "abacus",
+    "name": "M.focus.abacus"
+  },
+  {
+    "role": "focus",
+    "id": "ledger",
+    "name": "M.focus.ledger"
+  },
+  {
+    "role": "focus",
+    "id": "strip",
+    "name": "M.focus.strip"
+  },
+  {
+    "role": "pickable",
+    "id": "abacus",
+    "name": "M.pickable.abacus"
+  },
+  {
+    "role": "pickable",
+    "id": "ledger",
+    "name": "M.pickable.ledger"
+  },
+  {
+    "role": "pickable",
+    "id": "strip",
+    "name": "M.pickable.strip"
+  }
+]

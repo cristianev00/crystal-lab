@@ -1,0 +1,92 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "clue",
+    "id": "scroll",
+    "name": "M.clue.scroll"
+  },
+  {
+    "role": "display",
+    "id": "scroll",
+    "name": "M.display.scroll"
+  },
+  {
+    "role": "display",
+    "id": "zupu",
+    "name": "M.display.zupu"
+  },
+  {
+    "role": "door",
+    "id": "room4",
+    "name": "M.door.room4"
+  },
+  {
+    "role": "flame",
+    "id": "c1",
+    "name": "M.flame.c1"
+  },
+  {
+    "role": "flame",
+    "id": "c2",
+    "name": "M.flame.c2"
+  },
+  {
+    "role": "focus",
+    "id": "scroll",
+    "name": "M.focus.scroll"
+  },
+  {
+    "role": "focus",
+    "id": "tablets",
+    "name": "M.focus.tablets"
+  },
+  {
+    "role": "focus",
+    "id": "zupu",
+    "name": "M.focus.zupu"
+  },
+  {
+    "role": "fx",
+    "id": "smoke",
+    "name": "M.fx.smoke"
+  },
+  {
+    "role": "incense",
+    "id": "i1",
+    "name": "M.incense.i1"
+  },
+  {
+    "role": "incense",
+    "id": "i2",
+    "name": "M.incense.i2"
+  },
+  {
+    "role": "incense",
+    "id": "i3",
+    "name": "M.incense.i3"
+  },
+  {
+    "role": "pickable",
+    "id": "scroll",
+    "name": "M.pickable.scroll"
+  },
+  {
+    "role": "pickable",
+    "id": "zupu",
+    "name": "M.pickable.zupu"
+  },
+  {
+    "role": "tablet",
+    "id": "blank",
+    "name": "M.tablet.blank"
+  }
+]

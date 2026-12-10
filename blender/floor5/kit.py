@@ -27,7 +27,8 @@ from lib.lettering import Lettering, Line, quad
 from lib.markers import marker
 
 # the marker roles Floor 5 adds to lib.markers.ROLES (lib/markers.py is not changed: the set is extended at run time)
-MK.ROLES.update({"lantern", "curtain", "bell", "tag"})
+MK.ROLES.update({"hand", "lantern", "curtain", "bell", "tag", "abacus", "incense", "tablet", "prop", "paper", "ring", "slot", "box",
+                 "letter", "chair"})
 
 FONT_ZH = "/System/Library/Fonts/ヒラギノ明朝 ProN.ttc"     # Hiragino Mincho: a brush-like serif with traditional forms
 FONT_ZH_SANS = "/Library/Fonts/Arial Unicode.ttf"
@@ -70,6 +71,7 @@ def setup(out_dir, room="room"):
     tex5.wood(p("wood_old"))
     tex5.quilt(p("quilt"))
     tex5.window_glow(p("window"))
+    tex5.window_glow(p("transom_paper"), seed=68, lattice=False, cuts=False)
     tex5.sky(p("sky"))
     tex5.tile(p("tile"))
     tex5.paper_sheet(p("paper"))
@@ -102,8 +104,10 @@ def setup(out_dir, room="room"):
     K.cap = material("lantern_cap", color=(0.05, 0.035, 0.02), rough=0.5)
     # self-lit / evenly lit (not baked)
     K.window = material("window_glow", tex=p("window"), rough=0.9, unbaked=1, light=1.0)
+    K.transom = material("transom_paper", tex=p("transom_paper"), rough=0.9, unbaked=1, light=1.0)
     K.sky = material("sky", tex=p("sky"), rough=1.0, unbaked=1, light=1.0)
     K.flame = material("flame", color=(1.0, 0.72, 0.35), emit=((1.0, 0.7, 0.32), 8.0), unbaked=1, emissive=1)
+    K._mats = {}
     K.tex_dir = tex
     K.letters = Lettering(room)
     K.room = room
@@ -112,6 +116,32 @@ def setup(out_dir, room="room"):
 
 
 # ------------------------------------------------------------------ small helpers
+
+def mat(K, key, **kw):
+    """A material made once per room (lib.geo.material re-adds its nodes when called twice with one name)."""
+    if key not in K._mats:
+        if "tex" in kw and kw["tex"] and not os.path.isabs(kw["tex"]):
+            kw["tex"] = K._tex(kw["tex"])
+        K._mats[key] = material(key, **kw)
+    return K._mats[key]
+
+
+def clamp_far(ob, cam, r):
+    """Pull every vertex of ob that lies more than r metres from cam (game xyz) in to r, towards cam (horizontally):
+    keeps water, ice and far banks inside the engine's 60 m far plane."""
+    c = T(*cam)
+    mw = ob.matrix_world
+    inv = mw.inverted()
+    for v in ob.data.vertices:
+        w = mw @ v.co
+        d = w - c
+        if d.length > r:
+            hz = d.copy()
+            hz.z = 0.0
+            k = math.sqrt(max(0.0, r * r - d.z * d.z)) / max(hz.length, 1e-6)
+            w2 = c + Vector((hz.x * k, hz.y * k, d.z))
+            v.co = inv @ w2
+    ob.data.update()
 
 def no_baked_shadow(*objs):
     """A part the game moves must leave nothing in the lightmaps: no shadow, no blocked bounce (it is still baked
@@ -189,7 +219,7 @@ def rot_y_point(dx, dz, a):
 
 # ------------------------------------------------------------------ ground and walls
 
-def snow_ground(K, name, x0, x1, z0, z1, step=0.3, drift=(), height=0.0, bump=0.035, seed=3):
+def snow_ground(K, name, x0, x1, z0, z1, step=0.3, drift=(), height=0.0, bump=0.035, seed=3, carve=None):
     """The snow: a gently uneven sheet over the courtyard, banked up against the walls (drift = [(kind, at, lo, hi,
     depth, reach)]: kind 'x' a wall at x = at spanning z lo..hi, 'z' a wall at z = at spanning x lo..hi).
     Untouched: no footprints anywhere."""
@@ -209,6 +239,8 @@ def snow_ground(K, name, x0, x1, z0, z1, step=0.3, drift=(), height=0.0, bump=0.
                 inside = lo <= x <= hi
             if inside:
                 y += depth * math.exp(-d / reach)
+        if carve is not None:
+            y += carve(x, z)
         return y
 
     def fn(i, j):
@@ -608,28 +640,20 @@ def cave_infill(K, cid, cx, w, ys, zb, door_open=0.0, lit=1.0):
         P.static.append(bbox(f"cave_{cid}_wframe{k}", (sx, sy, 0.08), at, K.brown, 0.006, 1))
     win = quad(f"cave_{cid}_window", wr - wl, wh - sill, ((wl + wr) / 2, (wh + sill) / 2, zf), K.window)
     P.unbaked.append(win)
-    # transom: a half disc of lattice paper over the lintel
-    tv, tf, tu = [(cx, ys + 0.04, zb + 0.01)], [], []
-    n = 12
+    # transom: a half disc of plain lit paper over the lintel, and over it a fan lattice (扇形窗棂) as real joinery
+    tv, tf = [(cx, ys + 0.04, zb + 0.01)], []
+    n = 16
     rr = r - 0.05
     for k in range(n + 1):
         a = math.pi * k / n
-        tv.append((cx + rr * math.cos(a), ys + 0.04 + rr * math.sin(a) * 0.98, zb + 0.01))
+        tv.append((cx + rr * math.cos(a), ys + 0.04 + rr * math.sin(a), zb + 0.01))
     for k in range(n):
         tf.append([0, k + 1, k + 2])
-    uvs = []
-    for f in tf:
-        uvs.append([((tv[i][0] - (cx - rr)) / (2 * rr) * 1.6, (tv[i][1] - ys) / rr * 0.8) for i in f])
-    tr = mesh(f"cave_{cid}_transom", tv, tf, K.window, uvs=uvs)
+    uvs = [[((tv[i][0] - (cx - rr)) / (2 * rr), (tv[i][1] - ys) / rr) for i in f] for f in tf]
+    tr = mesh(f"cave_{cid}_transom", tv, tf, K.transom, uvs=uvs)
     _fix_toward(tr, (0, 0, 1))
     P.unbaked.append(tr)
-    # radial bars over the transom (a sunburst of five)
-    for k in range(1, 6):
-        a = math.pi * k / 6
-        bar = box(f"cave_{cid}_tbar{k}", (0.035, rr, 0.03), (0, 0, 0), K.brown)
-        bar.location = T(cx + rr / 2 * math.cos(a), ys + 0.04 + rr / 2 * math.sin(a), zb + 0.03)
-        bar.rotation_euler.y = -(math.pi / 2 - a)
-        P.static.append(bar)
+    P.static.append(fan_lattice(K, f"cave_{cid}_lattice", cx, ys + 0.04, rr + 0.01, zb + 0.012))
     # door: two leaves of black lacquer with brass ring pulls; inward-opening leaves pivot on the jambs
     lw = (dr - dl) / 2
     for side, hx, sgn in (("l", dl, 1), ("r", dr, -1)):
@@ -648,6 +672,74 @@ def cave_infill(K, cid, cx, w, ys, zb, door_open=0.0, lit=1.0):
     return P, dict(dl=dl, dr=dr, dh=dh, wl=wl, wr=wr, sill=sill, wh=wh, zb=zb, zf=zf)
 
 
+def _ccw(poly):
+    a = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
+    return poly if a > 0 else poly[::-1]
+
+
+def _slab(verts, faces, poly, z0, z1, sides=None):
+    """Add a prism of the 2D outline `poly` (game x, y) from z0 to z1: its front face (looking +z) and its sides
+    (sides = indices of the edges to close, default all). No back face (it sits on paper or a board)."""
+    poly = _ccw(poly)
+    b = len(verts)
+    m = len(poly)
+    verts += [(x, y, z0) for x, y in poly] + [(x, y, z1) for x, y in poly]
+    faces.append([b + m + i for i in range(m)])
+    for i in (range(m) if sides is None else sides):
+        j = (i + 1) % m
+        faces.append([b + i, b + j, b + m + j, b + m + i])
+
+
+def _arc_strip(verts, faces, cx, cy, r0, r1, a0, a1, z0, z1, n):
+    """A curved bar: the band r0..r1 from angle a0 to a1 as one strip (front, inner and outer faces, two end caps)."""
+    b = len(verts)
+    for k in range(n + 1):
+        a = a0 + (a1 - a0) * k / n
+        c, s_ = math.cos(a), math.sin(a)
+        for r in (r1, r0):
+            for z in (z0, z1):
+                verts.append((cx + r * c, cy + r * s_, z))
+    for k in range(n):
+        o0, o1 = b + 4 * k, b + 4 * (k + 1)              # each step: outer z0, outer z1, inner z0, inner z1
+        faces.append([o0 + 1, o0 + 3, o1 + 3, o1 + 1][::-1])          # front
+        faces.append([o0, o0 + 1, o1 + 1, o1][::-1])                  # outer side
+        faces.append([o0 + 2, o1 + 2, o1 + 3, o0 + 3][::-1])          # inner side
+    for o in (b, b + 4 * n):
+        faces.append([o, o + 2, o + 3, o + 1])                        # end caps
+
+
+def fan_lattice(K, name, cx, yb, rr, z, spokes=10, bar=0.026, d=0.032):
+    """扇形窗棂 for a half-round transom: an outer arched frame with a bottom rail, a small half hub on the rail, a
+    concentric ring at about 0.56 r, and spokes from the hub to the frame. Spokes butt into the hub, the ring and the
+    frame (the ring is cut between the spokes, so no two fronts overlap; the frame and ring sit 2-4 mm proud of the
+    spokes, as through-tenoned joints read). One mesh, brown lacquer, about 2.6 cm bars, 3.2 cm deep."""
+    verts, faces = [], []
+    fw = bar * 1.7                                         # the frame is heavier than the bars
+    hub0, hub1 = 0.085, 0.085 + bar * 1.3
+    rm = 0.56 * rr
+    _arc_strip(verts, faces, cx, yb, rr - fw, rr, 0.0, math.pi, z, z + d + 0.004, 28)
+    _slab(verts, faces, [(cx - rr, yb), (cx + rr, yb), (cx + rr, yb + fw), (cx - rr, yb + fw)], z, z + d + 0.002)
+    _arc_strip(verts, faces, cx, yb + fw, hub0, hub1, 0.0, math.pi, z, z + d + 0.003, 10)
+    angs = [math.pi * k / spokes for k in range(1, spokes)]
+    for a in angs:
+        c, s_ = math.cos(a), math.sin(a)
+        px_, py_ = -s_ * bar / 2, c * bar / 2
+        r0, r1 = hub1 - 0.004, rr - fw + 0.004
+        ox, oy = cx, yb + fw
+        _slab(verts, faces, [(ox + c * r0 + px_, oy + s_ * r0 + py_), (ox + c * r0 - px_, oy + s_ * r0 - py_),
+                             (ox + c * r1 - px_, oy + s_ * r1 - py_), (ox + c * r1 + px_, oy + s_ * r1 + py_)], z, z + d)
+    # the ring, in pieces between the spokes (and between the rail and the first / last spoke)
+    edges = [0.0] + angs + [math.pi]
+    gap = (bar / 2) / rm
+    for a0, a1 in zip(edges, edges[1:]):
+        lo = a0 + (gap if a0 > 0 else 0.0)
+        hi = a1 - (gap if a1 < math.pi else 0.0)
+        _arc_strip(verts, faces, cx, yb + fw, rm - bar * 0.45, rm + bar * 0.45, lo, hi, z, z + d + 0.002, 4)
+    ob = mesh(name, verts, faces, K.brown)
+    world_uvs(ob, 0.5)
+    return ob
+
+
 def window_light(name, cx, cy, z, w, h, watts=10.0, color=(1.0, 0.6, 0.28)):
     """The warm light a lit paper window throws out into the yard (baked): an area light facing +z."""
     ld = bpy.data.lights.new(name, "AREA")
@@ -657,7 +749,7 @@ def window_light(name, cx, cy, z, w, h, watts=10.0, color=(1.0, 0.6, 0.28)):
     ld.color = color
     ob = bpy.data.objects.new(name, ld)
     ob.location = T(cx, cy, z)
-    ob.rotation_euler = (math.pi / 2, 0, 0)        # Blender area lights shine down -Z; turned to face game +z
+    ob.rotation_euler = (-math.pi / 2, 0, 0)       # Blender area lights shine down -Z; -90 deg about x: game +z
     return link(ob)
 
 
@@ -849,39 +941,104 @@ def sky_dome(K, centre=(0.0, -2.0, -1.0), r=46.0, below=0.12, seg=32, rings=10):
 # ------------------------------------------------------------------ the loess cliff
 
 def loess_cliff(K, name, x0, x1, y0, y1, z_at_y0, lean=0.4, ledges=((6.2, 0.45), (7.7, 0.35)), step=0.45, seed=5,
-                top_back=5.0):
+                top_back=5.0, tex_px=(2048, 1024)):
     """The cliff the caves are dug into: a rough loess face from y0 to y1, leaning back `lean` m per m, stepping back at
     `ledges` [(y, depth)] where snow lies, then the snowy plateau edge going back `top_back` metres.
-    Faces turned up get snow (K.snow), the rest loess (K.loess)."""
+    The ledges wander: their height and depth vary along the cliff, so the snow lines follow the rock and are never
+    straight. The face has ONE material with its own painted texture (UV 0..1 over the whole face, about 1.7 cm per
+    texel): tiled loess where the face is steep, snow where it turns up (ledges, the lips of runnels), mixed by the
+    surface's slope with fine noise, so the snow's edges are soft and ragged, with thin drifts trailing under each lip.
+    Returns ([face, top], fn) where fn(i, j) is the face grid's point."""
     from lib.atmos import fbm
     import numpy as np
-    nu = int((x1 - x0) / step)
-    ys = []
-    y = y0
-    while y < y1 - 1e-6:
-        ys.append(y)
-        y += 0.32
-    ys.append(y1)
-    nv = len(ys) - 1
+    nu = max(8, int((x1 - x0) / step))
+    nv = max(8, int((y1 - y0) / 0.16))
+    ys = [y0 + (y1 - y0) * j / nv for j in range(nv + 1)]
 
-    def zbase(yy):
+    def nz(x, y, z, o, sd):
+        return float(fbm(np.array([x]), np.array([y]), np.array([z]), o, sd)[0])
+
+    ledge_var = [[(ly + 0.35 * (nz(x0 + (x1 - x0) * i / nu * 1.0, 0.0, k * 7.0 + seed, 2, seed + 5 + k) - 0.5) * 2,
+                   d * (0.45 + 1.1 * nz(x0 + (x1 - x0) * i / nu * 0.7, 3.0, k * 5.0 + seed, 2, seed + 9 + k)))
+                  for k, (ly, d) in enumerate(ledges)] for i in range(nu + 1)]
+
+    def zbase(i, yy):
         z = z_at_y0 - lean * (yy - y0)
-        for ly, d in ledges:
-            z -= d * (1 / (1 + math.exp(-(yy - ly) / 0.06)))
+        for ly, d in ledge_var[i]:
+            z -= d * (1 / (1 + math.exp(-(yy - ly) / 0.09)))
         return z
 
+    grid = {}
+
     def fn(i, j):
+        if (i, j) in grid:
+            return grid[i, j]
         x = x0 + (x1 - x0) * i / nu
         yy = ys[j]
-        n = float(fbm(np.array([x * 0.55]), np.array([yy * 0.8]), np.array([seed * 1.0]), 4, seed)[0])
-        n2 = float(fbm(np.array([x * 2.2]), np.array([yy * 0.25]), np.array([seed * 3.0]), 2, seed + 1)[0])
-        z = zbase(yy) + (n - 0.5) * 0.7 + (n2 - 0.5) * 0.18
-        return (x, yy + (n2 - 0.5) * 0.05, z)
+        n = nz(x * 0.55, yy * 0.8, seed * 1.0, 4, seed)
+        n2 = nz(x * 2.2, yy * 0.25, seed * 3.0, 2, seed + 1)
+        z = zbase(i, yy) + (n - 0.5) * 0.7 + (n2 - 0.5) * 0.18
+        grid[i, j] = (x, yy + (n2 - 0.5) * 0.05, z)
+        return grid[i, j]
 
-    face = grid_mesh(name, nu, nv, fn, K.loess, mats=[K.loess, K.snow],
-                     mat_fn=lambda i, j, n: 1 if n.y > 0.55 else 0)     # game normal: up faces get snow
+    face = grid_mesh(name, nu, nv, fn, K.loess, uv_fn=lambda i, j: (i / nu, j / nv))
     _fix_toward(face, (0, 0.0001, 1))
-    world_uvs(face, 4.0)
+    # the painted texture: per-vertex up-ness (game normal y), interpolated per texel, plus noise
+    P = np.array([[fn(i, j) for j in range(nv + 1)] for i in range(nu + 1)], np.float64)     # (nu+1, nv+1, 3)
+    du = np.gradient(P, axis=0)
+    dv = np.gradient(P, axis=1)
+    N = np.cross(du, dv)
+    N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-9
+    N[N[..., 2] < 0] *= -1                                   # towards the yard (+z)
+    up = N[..., 1]
+    W, H = tex_px
+    uu = (np.arange(W) + 0.5) / W
+    vv = 1.0 - (np.arange(H) + 0.5) / H                      # row 0 is the top (v = 1)
+    fi = uu * nu
+    fj = vv * nv
+    i0 = np.clip(np.floor(fi).astype(int), 0, nu - 1)
+    j0 = np.clip(np.floor(fj).astype(int), 0, nv - 1)
+    ti = (fi - i0)[None, :]
+    tj = (fj - j0)[:, None]
+
+    def interp(F):
+        a = F[i0][:, j0].T                                   # (H, W)
+        b = F[i0 + 1][:, j0].T
+        c = F[i0][:, j0 + 1].T
+        d = F[i0 + 1][:, j0 + 1].T
+        return (a * (1 - ti) + b * ti) * (1 - tj) + (c * (1 - ti) + d * ti) * tj
+
+    U = interp(up)
+    X = interp(P[..., 0])
+    Y = interp(P[..., 1])
+    Z = interp(P[..., 2])
+    f1 = fbm(X * 1.6, Y * 3.0, Z * 1.6 + 11.0, 4, seed + 21)
+    f2 = fbm(X * 7.0, Y * 9.0, Z * 7.0, 2, seed + 22)
+    drip = fbm(X * 4.5, Y * 0.35, Z + 3.0, 3, seed + 23)              # vertical streaks of snow under the lips
+    s_up = U + 0.3 * (f1 - 0.5) + 0.14 * (f2 - 0.5)
+    snow = np.clip((s_up - 0.5) / 0.2, 0, 1)
+    snow = snow * snow * (3 - 2 * snow)
+    U_above = np.roll(U, 6, axis=0)                          # up-ness a few texels higher (rows go downwards)
+    trail = np.clip((U_above - 0.5) / 0.25, 0, 1) * np.clip((drip - 0.5) / 0.15, 0, 1) * 0.7
+    dust = np.clip(U, 0, 1) * 0.1                       # a thin dusting wherever the face leans back
+    amt = np.clip(np.maximum(snow, trail) + dust * (1 - snow), 0, 1)
+    top = np.clip((Y - (y1 - 0.25)) / 0.25, 0, 1)             # the plateau lip is white
+    amt = np.maximum(amt, top)
+    # loess colour: the tiled loess texture (4 m repeat), averaged down to this texture's texel size
+    lo_px = 256
+    lo = tex5.loess_array(1024).reshape(lo_px, 4, lo_px, 4, 3).mean((1, 3))
+    lx = ((X / 4.0) % 1.0 * lo_px).astype(int) % lo_px
+    ly = ((1.0 - (Y / 4.0) % 1.0) * lo_px).astype(int) % lo_px
+    loc = lo[ly, lx]
+    loc = loc * (0.85 + 0.3 * f2[..., None])
+    sn = np.array([0.82, 0.85, 0.9])[None, None, :] * (0.94 + 0.08 * f2[..., None])
+    col = loc * (1 - amt[..., None]) + sn * amt[..., None]
+    path = K._tex(f"{K.room}_{name}")
+    from lib.textures import save
+    save(col, path)
+    mat = material(f"{K.room}_{name}", tex=path, rough=0.9)
+    face.data.materials.clear()
+    face.data.materials.append(mat)
     # the plateau edge: snow going back from the top
     def fn2(i, j):  # noqa: E306
         x, yy, z = fn(i, nv)
@@ -889,10 +1046,10 @@ def loess_cliff(K, name, x0, x1, y0, y1, z_at_y0, lean=0.4, ledges=((6.2, 0.45),
             return (x, yy, z)
         d = top_back * j / 3
         return (x, yy + 0.15 + 0.25 * math.sin(j + x * 0.7) * 0.3, z - d)
-    top = grid_mesh(f"{name}_top", nu, 3, fn2, K.snow)
-    _fix_toward(top, (0, 1, 0))
-    world_uvs(top, 2.0)
-    return [face, top], fn
+    top_ob = grid_mesh(f"{name}_top", nu, 3, fn2, K.snow)
+    _fix_toward(top_ob, (0, 1, 0))
+    world_uvs(top_ob, 2.0)
+    return [face, top_ob], fn
 
 
 def bare_tree(K, name, base, height=5.0, seed=1, mat=None):
@@ -975,7 +1132,7 @@ def cave_unit(K, cid, cx, w, ys, zf, depth, ground_h, door_open=0.0, window_watt
     cu = curtain(K, f"curtain_{cid}", cw, ch, gather=gather)
     cu.location = T(dcx, rod_y, rod_z)
     cm = marker("curtain", cid, (dcx, rod_y, rod_z), parent=dm, node=f"curtain_{cid}", w=round(cw, 3), h=round(ch, 3),
-                pivot="top", sway_axis="x")
+                hang="top", sway_axis="x")
     hang_from(cu, cm)
     no_baked_shadow(cu)
     P.dynamic.append(cu)
@@ -992,7 +1149,7 @@ def cave_unit(K, cid, cx, w, ys, zf, depth, ground_h, door_open=0.0, window_watt
     body.location = T(*hook)
     trim.location = T(*hook)
     lm = marker("lantern", cid, hook, parent=dm, mesh=f"lantern_{cid}", trim=f"lantern_{cid}_trim", glow=f"glow_{cid}",
-                state="on", color=list(LANTERN_RED), pivot="hook", r=0.13, h=0.32)
+                state="on", color=list(LANTERN_RED), hang="hook", r=0.13, h=0.32)
     hang_from(body, lm)
     hang_from(trim, lm)
     no_baked_shadow(trim)
@@ -1258,7 +1415,7 @@ def call_bells(K, ids, x, y_beam, z_first, pitch, cord=0.36, tag_turn=0.95):
         from lib.geo import join as gjoin
         bpy.context.view_layer.update()
         bell = gjoin(parts, f"bell_{bid}")
-        bm_ = marker("bell", bid, hook, node=f"bell_{bid}", tag=f"tag_{bid}", pivot="hook", cord=cord)
+        bm_ = marker("bell", bid, hook, node=f"bell_{bid}", tag=f"tag_{bid}", hang="hook", cord=cord)
         hang_from(bell, bm_)
         no_baked_shadow(bell)
         P.dynamic.append(bell)
@@ -1284,3 +1441,337 @@ def call_bells(K, ids, x, y_beam, z_first, pitch, cord=0.36, tag_turn=0.95):
         P.dynamic.append(tag)
     zc = z_first + pitch * (len(ids) - 1) / 2
     return P, (x, y_beam - cord - 0.1, zc)
+
+
+# ------------------------------------------------------------------ rooms 1, 2, 3, 5, 6: lantern posts, doors, river
+
+def lantern_off_material(name, color=LANTERN_RED):
+    """An unlit lantern's silk (the game lights it: emissive = the marker's `color`): dull red, no emission."""
+    return material(name, color=(0.3, 0.045, 0.028), emit=(color, 0.0), unbaked=1, light=0.75, lantern_off=1)
+
+
+def post_lantern(K, lid, x, z, ground_h, face=(1.0, 0.0), lit=False, arm=0.42, height=2.1, r=0.14, h=0.34, glow=1.9,
+                 watts=16.0):
+    """A lantern on a wooden post beside a path (灯杆): a square post on a stone foot, an arm towards `face` (game xz)
+    with a brace, the lantern hanging from the arm's end. Marker lantern.<lid> at the hook (the hang point; identity
+    rotation), props: mesh lantern_<lid>, trim lantern_<lid>_trim, glow glow_<lid> (a pool on the snow, its own
+    material), state on|off, color. An unlit lantern's glow is hidden in the bake and the stills (the game shows it
+    when it lights the lantern); a lit one throws baked light."""
+    P = Parts()
+    y0 = ground_h(x, z)
+    fx, fz = face
+    ln = math.hypot(fx, fz) or 1.0
+    fx, fz = fx / ln, fz / ln
+    yaw = math.atan2(fx, fz)
+    P.detail.append(bbox(f"lpost_{lid}", (0.1, height + 0.12, 0.1), (x, y0 + (height + 0.12) / 2 - 0.12, z), K.brown, 0.008, 1))
+    P.detail.append(bbox(f"lpost_{lid}_foot", (0.24, 0.2, 0.24), (x, y0 + 0.04, z), K.stone, 0.012, 1))
+    P.detail.append(bbox(f"lpost_{lid}_cap", (0.16, 0.04, 0.16), (x, y0 + height + 0.02, z), K.snow, 0.012, 1))
+    hx, hz = x + fx * arm, z + fz * arm
+    hook = (hx, y0 + height - 0.06, hz)
+    a = box(f"lpost_{lid}_arm", (0.045, 0.05, arm + 0.06), (x + fx * arm / 2, y0 + height - 0.04, z + fz * arm / 2), K.brown, yaw)
+    P.detail.append(a)
+    br = box(f"lpost_{lid}_brace", (0.03, 0.03, arm * 0.8), (x + fx * arm * 0.3, y0 + height - 0.2, z + fz * arm * 0.3), K.brown)
+    br.rotation_euler = (math.radians(-40), 0.0, yaw)
+    P.detail.append(br)
+    lmat = lantern_material(f"lantern_{lid}") if lit else lantern_off_material(f"lantern_{lid}")
+    body, trim = lantern_mesh(K, f"lantern_{lid}", lmat, r=r, h=h)
+    body.location = T(*hook)
+    trim.location = T(*hook)
+    lm = marker("lantern", lid, hook, mesh=f"lantern_{lid}", trim=f"lantern_{lid}_trim", glow=f"glow_{lid}",
+                state="on" if lit else "off", color=list(LANTERN_RED), hang="hook", r=r, h=h)
+    hang_from(body, lm)
+    hang_from(trim, lm)
+    no_baked_shadow(trim, body)
+    P.unbaked.append(body)
+    P.dynamic.append(trim)
+    gm = glow_material(K, f"glow_{lid}")
+    gd = glow_decal(f"glow_{lid}", gm, ground=(hx, hz, glow * 2, glow * 2), ground_h=ground_h)
+    if not lit:
+        gd.hide_render = True
+    P.unbaked.append(gd)
+    if lit:
+        point_light(f"lantern_{lid}_light", (hx, hook[1] - h * 0.55, hz), watts, color=(1.0, 0.45, 0.2), radius=r * 0.7)
+    return P, lm
+
+
+def _leaf(K, name, w, h, t=0.055, studs=(3, 3), ring_at=None, ring_axis="z", mat_=None):
+    """A black-lacquered door leaf (centred at the origin, w along x, h along y, t along z) with brass studs (门钉) on
+    its +z face and a ring knocker; one mesh (two materials)."""
+    parts = [bbox(f"{name}_board", (w, h, t), (0, 0, 0), mat_ or K.black, 0.006, 1)]
+    nr, nc = studs
+    for j in range(nr):
+        for i in range(nc):
+            sx = -w / 2 + w * (i + 0.5) / nc
+            sy = h * 0.32 - j * h * 0.22
+            parts.append(lathe(f"{name}_stud{j}_{i}", [(0.0, 0.0), (0.02, 0.0), (0.018, 0.01), (0.0, 0.018)],
+                               (sx, sy, t / 2), K.brass, 6, axis="z"))
+    if ring_at is not None:
+        parts.append(lathe(f"{name}_ring", [(0.04, -0.007), (0.048, 0.0), (0.04, 0.007), (0.032, 0.0)],
+                           (ring_at[0], ring_at[1], t / 2 + 0.012), K.brass, 12, axis="z"))
+        parts.append(cylinder(f"{name}_boss", 0.035, 0.012, (ring_at[0], ring_at[1] + 0.05, t / 2 + 0.006), K.brass,
+                              axis="z", verts=10))
+    from lib.geo import join as gjoin
+    bpy.context.view_layer.update()
+    return gjoin(parts, name)
+
+
+def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True, lamp=True, mid=None, indoor=False,
+              passage=True):
+    """A double door in a BACK wall (the wall's yard face at z = zf, facing +z) to the next courtyard: blue-stone
+    jambs, lintel and threshold, a tiled hood with snow, two black-lacquered leaves with studs and ring knockers on
+    hinges at the jambs (shut in the bake; they open away from the yard), and a short passage behind with warm light.
+    Nodes <name>_hingeL / <name>_hingeR (rotate about y: `open` for the left leaf, `open2` for the right).
+    Marker door.<mid or room<to>> at the threshold, looking through (identity-free: look_at)."""
+    P = Parts()
+    x0, x1 = xc - w / 2, xc + w / 2
+    for k, xx in enumerate((x0 - 0.1, x1 + 0.1)):
+        j = bbox(f"{name}_jamb{k}", (0.2, h + 0.12, 0.14), (xx, (h + 0.12) / 2, zf + 0.05), K.stone, 0.01, 2)
+        world_uvs(j, 1.2)
+        P.static.append(j)
+    li = bbox(f"{name}_lintel", (w + 0.6, 0.22, 0.16), (xc, h + 0.21, zf + 0.06), K.stone, 0.01, 2)
+    world_uvs(li, 1.2)
+    P.static.append(li)
+    for k, xx in enumerate((x0, x1)):
+        rv = box(f"{name}_reveal{k}", (0.02, h, t), (xx + (-0.01 if k == 0 else 0.01), h / 2, zf - t / 2), K.brick)
+        world_uvs(rv, 1.0)
+        P.static.append(rv)
+    P.static.append(box(f"{name}_head", (w, 0.02, t), (xc, h + 0.01, zf - t / 2), K.brick))
+    thr = bbox(f"{name}_threshold", (w + 0.1, 0.16, t + 0.12), (xc, 0.08, zf - t / 2 + 0.06), K.stone, 0.01, 2)
+    world_uvs(thr, 1.2)
+    P.static.append(thr)
+    if not indoor:
+        st = bbox(f"{name}_step", (w + 0.5, 0.13, 0.4), (xc, 0.065, zf + 0.3), K.stone, 0.012, 2)
+        world_uvs(st, 1.2)
+        P.static.append(st)
+        P.static.append(bbox(f"{name}_stepsnow", (w + 0.42, 0.025, 0.16), (xc + 0.04, 0.14, zf + 0.42), K.snow, 0.01, 2))
+    if hood and not indoor:
+        P += tile_roof(K, f"{name}_hood", (xc - w / 2 - 0.6, h + 0.62, zf + 0.5), w + 1.2, 0.55, 0.32, rafters=False,
+                       tile_cap=0.08)
+    # the passage behind: floor, walls, a far wall lit warm
+    pl = 3.0 if passage else 0.0
+    zi = zf - t
+    if passage:
+        pf = box(f"{name}_pass_floor", (w + 0.6, 0.06, pl), (xc, -0.02, zi - pl / 2), K.stone)
+        world_uvs(pf, 1.2)
+        P.static.append(pf)
+        for k, xx in enumerate((x0 - 0.3, x1 + 0.3)):
+            pw = box(f"{name}_pass_wall{k}", (0.3, 3.0, pl), (xx, 1.5, zi - pl / 2), K.brick)
+            world_uvs(pw, 1.0)
+            P.static.append(pw)
+        pe = box(f"{name}_pass_end", (w + 1.2, 3.0, 0.3), (xc, 1.5, zi - pl - 0.15), K.brick)
+        world_uvs(pe, 1.0)
+        P.static.append(pe)
+    if lamp and passage:
+        point_light(f"{name}_passlight", (xc + 0.3, 2.2, zi - pl + 0.6), 25.0, color=(1.0, 0.55, 0.26), radius=0.15)
+    from lib.geo import empty
+    lw = w / 2 - 0.01
+    hinges = []
+    for side, hx, sgn in (("L", x0 + 0.01, 1), ("R", x1 - 0.01, -1)):
+        hg = empty(f"{name}_hinge{side}", (hx, 0.0, zf - 0.06))
+        lf = _leaf(K, f"{name}_leaf{side}", lw, h - 0.04, ring_at=(sgn * (lw / 2 - 0.12), -0.05))
+        lf.location = T(hx + sgn * lw / 2, 0.02 + (h - 0.04) / 2, zf - 0.06)
+        hang_from(lf, hg)
+        no_baked_shadow(lf)
+        P.dynamic.append(lf)
+        hinges.append(hg)
+    marker("door", mid or f"room{to}", (xc, 0.0, zf), look_at=(xc, 0.0, zf - 2.0), leaf=f"{name}_hingeL",
+           leaf2=f"{name}_hingeR", to=(int(to) if to is not None else -1), open=float(open_), open2=float(-open_), rest=0.0, w=w, h=h, axis="y",
+           note="two leaves: rotate hingeL by `open` and hingeR by `open2` about y (they swing away from the yard)")
+    return P
+
+
+def river_gate(K, name, x_face, zc, w=2.2, h=2.6, t=0.5, ajar=0.55, roof=True):
+    """The river gate (水门) in a LEFT wall (yard face at x = x_face, looking +x; the river is at -x): brick piers proud
+    of the wall, a lintel, a tiled gate roof with snow, a stone threshold, two black-lacquered leaves with studs and
+    ring knockers that open into the yard; the near leaf (z1 side) stands ajar by `ajar` rad, the far one is shut.
+    Nodes <name>_hingeA (far leaf, rotate +), <name>_hingeB (near leaf, rotate -). Marker door.gate."""
+    P = Parts()
+    z0, z1 = zc - w / 2, zc + w / 2
+    xo = x_face - t                                    # the wall's river face
+    xp = x_face + 0.3                                  # the piers' yard face
+    ph = h + 0.7
+    for k, (a0, a1) in enumerate(((z0 - 0.55, z0), (z1, z1 + 0.55))):
+        pb = box(f"{name}_pier{k}", (xp - xo + 0.3, ph, a1 - a0), ((xp + xo - 0.3) / 2, ph / 2, (a0 + a1) / 2), K.brick)
+        world_uvs(pb, 1.0)
+        P.static.append(pb)
+        ps = box(f"{name}_pierbase{k}", (xp - xo + 0.34, 0.55, a1 - a0 + 0.04), ((xp + xo - 0.3) / 2, 0.22, (a0 + a1) / 2), K.stone)
+        world_uvs(ps, 1.2)
+        P.static.append(ps)
+    ob = box(f"{name}_over", (xp - xo + 0.3, ph - h - 0.14, w), ((xp + xo - 0.3) / 2, (h + 0.14 + ph) / 2, zc), K.brick)
+    world_uvs(ob, 1.0)
+    P.static.append(ob)
+    P.static.append(bbox(f"{name}_lintel", (xp - xo + 0.32, 0.16, w + 0.24), ((xp + xo - 0.3) / 2, h + 0.07, zc), K.brown, 0.01, 1))
+    thr = bbox(f"{name}_threshold", (0.22, 0.2, w), (x_face - t / 2, 0.1, zc), K.stone, 0.01, 2)
+    world_uvs(thr, 1.2)
+    P.static.append(thr)
+    fl = box(f"{name}_floor", (xp - xo + 0.6, 0.05, w), ((xp + xo) / 2, 0.0, zc), K.stone)
+    world_uvs(fl, 1.2)
+    P.static.append(fl)
+    if roof:
+        L = w + 2.2
+        P += tile_roof(K, f"{name}_roof", (xp + 0.55, ph + 0.15, z1 + 1.1), L, 1.05, 0.55, yaw=math.pi / 2, soffit=K.wood,
+                       tile_cap=0.1)
+        P += tile_roof(K, f"{name}_roofb", (xo - 0.85, ph + 0.15, z0 - 1.1), L, 1.05, 0.55, yaw=-math.pi / 2, rafters=False)
+    from lib.geo import empty
+    lw = w / 2 - 0.01
+    xl = x_face - t * 0.35
+    ha = empty(f"{name}_hingeA", (xl, 0.0, z0 + 0.01))
+    hb = empty(f"{name}_hingeB", (xl, 0.0, z1 - 0.01))
+    for hg, sgn, nm in ((ha, 1, "A"), (hb, -1, "B")):
+        lf = _leaf(K, f"{name}_leaf{nm}", lw, h - 0.24, t=0.07, studs=(5, 4), ring_at=(-sgn * (lw / 2 - 0.16), -0.1))
+        lf.rotation_euler.z = -math.pi / 2                 # its studded face looks out to the river (-x)
+        lf.location = T(xl, 0.2 + (h - 0.24) / 2, z0 + 0.01 + lw / 2 if sgn > 0 else z1 - 0.01 - lw / 2)
+        hang_from(lf, hg)
+        no_baked_shadow(lf)
+        P.dynamic.append(lf)
+    hb.rotation_euler.z = -ajar
+    marker("door", "gate", (x_face, 0.0, zc), look_at=(x_face - 3.0, 0.0, zc), leaf=f"{name}_hingeA",
+           leaf2=f"{name}_hingeB", open=0.0, open2=-float(ajar), rest=0.0, swing=0.12, w=w, h=h, axis="y", kind="river_gate",
+           note="decorative: hingeB stands ajar at open2 (negative = into the yard); the game may swing it a little")
+    return P, dict(xo=xo, xp=xp, z0=z0, z1=z1, ph=ph)
+
+
+def ice_plates(K, name, x0, x1, z0, z1, y, n=140, seed=3, density=None):
+    """Drift ice (凌) on black water: n irregular flat plates 0.08 m thick, a little tilted and snow-dusted, packed
+    tighter where density(x, z) is high (0..1). One mesh."""
+    import random
+    rnd = random.Random(seed)
+    verts, faces = [], []
+    placed = []
+    tries = 0
+    while len(placed) < n and tries < n * 30:
+        tries += 1
+        x = rnd.uniform(x0, x1)
+        z = rnd.uniform(z0, z1)
+        dn = density(x, z) if density else 1.0
+        if rnd.random() > dn:
+            continue
+        rr = rnd.uniform(0.35, 1.6) * (0.6 + 0.6 * dn)
+        if any(math.hypot(x - px, z - pz) < (rr + pr) * 0.85 for px, pz, pr in placed):
+            continue
+        placed.append((x, z, rr))
+        m = rnd.randint(5, 8)
+        tilt = rnd.uniform(-0.03, 0.03)
+        base = rnd.uniform(0, math.tau)
+        pts = []
+        for k in range(m):
+            a = base + math.tau * k / m + rnd.uniform(-0.25, 0.25)
+            rk = rr * rnd.uniform(0.65, 1.05)
+            pts.append((x + rk * math.cos(a), z + rk * math.sin(a)))
+        b = len(verts)
+        top = y + 0.04 + rnd.uniform(0, 0.02)
+        for (px, pz) in pts:
+            verts.append((px, top + tilt * (px - x), pz))
+        for (px, pz) in pts:
+            verts.append((px, y - 0.04, pz))
+        faces.append([b + k for k in range(m)][::-1])
+        for k in range(m):
+            j = (k + 1) % m
+            faces.append([b + k, b + j, b + m + j, b + m + k][::-1])
+    ob = mesh(name, verts, faces, mat(K, "ice", color=(0.6, 0.66, 0.74), rough=0.35))
+    _fix_normals(ob)
+    world_uvs(ob, 2.0)
+    return ob
+
+
+def water(K, name, x0, x1, z0, z1, y, step=2.0):
+    """Still black water (open leads between the ice): a flat grid, nearly black with a cold cast."""
+    nu, nv = max(1, int((x1 - x0) / step)), max(1, int((z1 - z0) / step))
+    ob = grid_mesh(name, nu, nv, lambda i, j: (x0 + (x1 - x0) * i / nu, y, z0 + (z1 - z0) * j / nv),
+                   mat(K, "water_black", color=(0.012, 0.015, 0.02), rough=0.2), smooth=False)
+    _fix_toward(ob, (0, 1, 0))
+    world_uvs(ob, 4.0)
+    return ob
+
+
+# ------------------------------------------------------------------ interiors (账房, 祠堂, 后堂)
+
+def interior(K, name, x0, x1, z0, z1, h=3.3, holes=None, dado=0.85, beams=4, t=0.24, wall=None, ceiling=True,
+             floor_mat=None):
+    """A room's shell seen from inside: four walls (lime plaster over a wooden dado; wall = another upper material),
+    a floor of square grey bricks (方砖), a board ceiling on exposed beams across x. holes = {side: [(a0, a1, y0, y1)]}
+    with side back (z0, facing +z), front (z1), left (x0, facing +x), right (x1). Walls are t thick, outside the box."""
+    P = Parts()
+    holes = holes or {}
+    upper = wall or K.whitewash
+    path = K._tex("fangzhuan")
+    if not os.path.exists(path):
+        from lib.textures import tiles
+        tiles(path, (0.29, 0.3, 0.305), (0.23, 0.23, 0.22), n_tiles=4, px=512, seed=71, grime=0.3, chips=0.1, gloss=0.0, vary=0.08)
+    fm = floor_mat or mat(K, "fangzhuan", tex=path, rough=0.8)
+    for side, at, span in (("back", z0, (x0 - t, x1 + t)), ("front", z1, (x0 - t, x1 + t)), ("left", x0, (z0, z1)),
+                           ("right", x1, (z0, z1))):
+        bands = [(-0.05, dado, K.wood, 0.015, 1.0), (dado, h + 0.05, upper, 0.0, 1.5)] if dado else [(-0.05, h + 0.05, upper, 0.0, 1.5)]
+        for bi, (y0, y1, m, proud, rep) in enumerate(bands):
+            for k, (a0, a1, s0, s1) in enumerate(_pieces(span, y0, y1, holes.get(side, ()))):
+                ob = _wall_box(f"{name}_{side}{bi}_{k}", side, at, a0, a1, s0, s1, t + proud, proud, m)
+                world_uvs(ob, rep)
+                P.static.append(ob)
+    fl = box(f"{name}_floor", (x1 - x0 + 2 * t, 0.1, z1 - z0 + 2 * t), ((x0 + x1) / 2, -0.05, (z0 + z1) / 2), fm)
+    world_uvs(fl, 1.6)
+    P.static.append(fl)
+    if ceiling:
+        ce = box(f"{name}_ceiling", (x1 - x0 + 2 * t, 0.06, z1 - z0 + 2 * t), ((x0 + x1) / 2, h + 0.03, (z0 + z1) / 2), K.wood)
+        world_uvs(ce, 1.0)
+        P.static.append(ce)
+        for k in range(beams):
+            z = z0 + (z1 - z0) * (k + 0.5) / beams
+            P.static.append(bbox(f"{name}_beam{k}", (x1 - x0, 0.24, 0.2), ((x0 + x1) / 2, h - 0.12, z), K.brown, 0.01, 1))
+        for k in range(int((x1 - x0) / 0.6)):
+            x = x0 + 0.3 + k * 0.6
+            P.static.append(box(f"{name}_joist{k}", (0.08, 0.08, z1 - z0), (x, h - 0.04, (z0 + z1) / 2), K.wood))
+    return P
+
+
+def paper_window(K, name, side, a, y, w, h, at, watts=30.0, moon_dir=None):
+    """A lattice paper window in an interior wall, lit by the moon from outside (cool, unbaked paper), its frame and
+    sill, and the moonlight it lets in (an area light just outside, facing in). side as in interior(); a = position
+    along the wall, y = centre height, at = the wall's inner face coordinate."""
+    P = Parts()
+    if "moon_window" not in K._mats:
+        path = K._tex("moon_window")
+        tex5.window_glow(path, seed=69, moon=True)
+        K._mats["moon_window"] = material("moon_window", tex=path, rough=0.9, unbaked=1, light=1.0)
+    m = K._mats["moon_window"]
+    rot = {"back": 0.0, "front": math.pi, "left": math.pi / 2, "right": -math.pi / 2}[side]
+    nx, nz = math.sin(rot), math.cos(rot)                 # into the room
+    if side in ("back", "front"):
+        c = (a, y, at)
+    else:
+        c = (at, y, a)
+    q = quad(f"{name}_paper", w, h, (c[0] - nx * 0.04, c[1], c[2] - nz * 0.04), m, rot_y=rot)
+    P.unbaked.append(q)
+    fr = []
+    for k, (dx, dy, sw, sh) in enumerate(((0, h / 2 + 0.03, w + 0.12, 0.06), (0, -h / 2 - 0.03, w + 0.12, 0.06),
+                                          (-w / 2 - 0.03, 0, 0.06, h), (w / 2 + 0.03, 0, 0.06, h))):
+        ex, ez = math.cos(rot), -math.sin(rot)
+        fr.append(bbox(f"{name}_frame{k}", (sw, sh, 0.08), (c[0] + ex * dx, c[1] + dy, c[2] + ez * dx), K.brown, 0.006, 1, rot))
+    P.static += fr
+    P.static.append(bbox(f"{name}_sill", (w + 0.2, 0.05, 0.16), (c[0] + nx * 0.06, c[1] - h / 2 - 0.07, c[2] + nz * 0.06), K.brown,
+                         0.006, 1, rot))
+    ld = bpy.data.lights.new(f"{name}_moon", "AREA")
+    ld.shape = "RECTANGLE"
+    ld.size, ld.size_y = w, h
+    ld.energy = watts
+    ld.color = (0.62, 0.72, 1.0)
+    ob = bpy.data.objects.new(f"{name}_moon", ld)
+    ob.location = T(c[0] - nx * 0.3, c[1], c[2] - nz * 0.3)
+    d = T(nx, 0.0, nz) if moon_dir is None else T(*moon_dir).normalized()
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = d.to_track_quat("-Z", "Y")
+    link(ob)
+    return P
+
+
+def plaque(K, name, text, at, rot_y=0.0, cell=0.3, bg=(0.035, 0.03, 0.028), ink=(0.62, 0.45, 0.16), frame=None):
+    """匾: a horizontal board with characters written right to left (given in reading order), a carved frame."""
+    P = Parts()
+    w = cell * len(text) + 0.24
+    h = cell + 0.16
+    rl = text[::-1]
+    lines = [Line(ch, FONT_ZH, cell * 0.8, -w / 2 + 0.12 + cell * (k + 0.5), 0) for k, ch in enumerate(rl)]
+    P.detail.append(K.letters.face(name, w, h, at, lines, bg=bg, ink=ink, rot_y=rot_y, grime=0.3))
+    nx, nz = math.sin(rot_y), math.cos(rot_y)
+    P.detail.append(bbox(f"{name}_frame", (w + 0.12, h + 0.12, 0.05), (at[0] - nx * 0.026, at[1], at[2] - nz * 0.026),
+                         frame or K.brown, 0.012, 2, rot_y))
+    return P

@@ -1,0 +1,102 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "display",
+    "id": "book",
+    "name": "M.display.book"
+  },
+  {
+    "role": "door",
+    "id": "gate",
+    "name": "M.door.gate"
+  },
+  {
+    "role": "door",
+    "id": "room2",
+    "name": "M.door.room2"
+  },
+  {
+    "role": "flame",
+    "id": "lamp",
+    "name": "M.flame.lamp"
+  },
+  {
+    "role": "focus",
+    "id": "book",
+    "name": "M.focus.book"
+  },
+  {
+    "role": "fx",
+    "id": "prints",
+    "name": "M.fx.prints"
+  },
+  {
+    "role": "fx",
+    "id": "river",
+    "name": "M.fx.river"
+  },
+  {
+    "role": "lantern",
+    "id": "dock",
+    "name": "M.lantern.dock"
+  },
+  {
+    "role": "lantern",
+    "id": "p1",
+    "name": "M.lantern.p1"
+  },
+  {
+    "role": "lantern",
+    "id": "p2",
+    "name": "M.lantern.p2"
+  },
+  {
+    "role": "lantern",
+    "id": "p3",
+    "name": "M.lantern.p3"
+  },
+  {
+    "role": "lantern",
+    "id": "p4",
+    "name": "M.lantern.p4"
+  },
+  {
+    "role": "lantern",
+    "id": "p5",
+    "name": "M.lantern.p5"
+  },
+  {
+    "role": "lantern",
+    "id": "p6",
+    "name": "M.lantern.p6"
+  },
+  {
+    "role": "lantern",
+    "id": "p7",
+    "name": "M.lantern.p7"
+  },
+  {
+    "role": "lantern",
+    "id": "p8",
+    "name": "M.lantern.p8"
+  },
+  {
+    "role": "lantern",
+    "id": "p9",
+    "name": "M.lantern.p9"
+  },
+  {
+    "role": "pickable",
+    "id": "book",
+    "name": "M.pickable.book"
+  }
+]

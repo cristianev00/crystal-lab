@@ -1,0 +1,157 @@
+[
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "clue",
+    "id": "cover",
+    "name": "M.clue.cover"
+  },
+  {
+    "role": "curtain",
+    "id": "stageL",
+    "name": "M.curtain.stageL"
+  },
+  {
+    "role": "curtain",
+    "id": "stageR",
+    "name": "M.curtain.stageR"
+  },
+  {
+    "role": "display",
+    "id": "cover",
+    "name": "M.display.cover"
+  },
+  {
+    "role": "display",
+    "id": "lidan",
+    "name": "M.display.lidan"
+  },
+  {
+    "role": "door",
+    "id": "room6",
+    "name": "M.door.room6"
+  },
+  {
+    "role": "flame",
+    "id": "table",
+    "name": "M.flame.table"
+  },
+  {
+    "role": "focus",
+    "id": "cover",
+    "name": "M.focus.cover"
+  },
+  {
+    "role": "focus",
+    "id": "lidan",
+    "name": "M.focus.lidan"
+  },
+  {
+    "role": "focus",
+    "id": "stage",
+    "name": "M.focus.stage"
+  },
+  {
+    "role": "hand",
+    "id": "hour",
+    "name": "M.hand.hour"
+  },
+  {
+    "role": "hand",
+    "id": "min",
+    "name": "M.hand.min"
+  },
+  {
+    "role": "lantern",
+    "id": "l1",
+    "name": "M.lantern.l1"
+  },
+  {
+    "role": "lantern",
+    "id": "l2",
+    "name": "M.lantern.l2"
+  },
+  {
+    "role": "lantern",
+    "id": "l3",
+    "name": "M.lantern.l3"
+  },
+  {
+    "role": "lantern",
+    "id": "l4",
+    "name": "M.lantern.l4"
+  },
+  {
+    "role": "lantern",
+    "id": "l5",
+    "name": "M.lantern.l5"
+  },
+  {
+    "role": "lantern",
+    "id": "l6",
+    "name": "M.lantern.l6"
+  },
+  {
+    "role": "lantern",
+    "id": "l7",
+    "name": "M.lantern.l7"
+  },
+  {
+    "role": "lantern",
+    "id": "l8",
+    "name": "M.lantern.l8"
+  },
+  {
+    "role": "paper",
+    "id": "f1",
+    "name": "M.paper.f1"
+  },
+  {
+    "role": "paper",
+    "id": "f2",
+    "name": "M.paper.f2"
+  },
+  {
+    "role": "paper",
+    "id": "f3",
+    "name": "M.paper.f3"
+  },
+  {
+    "role": "paper",
+    "id": "f4",
+    "name": "M.paper.f4"
+  },
+  {
+    "role": "paper",
+    "id": "f5",
+    "name": "M.paper.f5"
+  },
+  {
+    "role": "paper",
+    "id": "f6",
+    "name": "M.paper.f6"
+  },
+  {
+    "role": "pickable",
+    "id": "cover",
+    "name": "M.pickable.cover"
+  },
+  {
+    "role": "pickable",
+    "id": "lidan",
+    "name": "M.pickable.lidan"
+  },
+  {
+    "role": "prop",
+    "id": "clock",
+    "name": "M.prop.clock"
+  }
+]

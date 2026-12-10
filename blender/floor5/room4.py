@@ -213,6 +213,8 @@ def build(K):
     shot("doors", (0.0, 1.6, 1.0), (0.0, 1.7, ZF), 55.0)
     shot("open", (u["dcx"] + 0.2, 1.5, ZF + 2.2), (u["dcx"], 0.9, ZF - 2.5), 45.0)
     shot("lantern", (units["d3"]["lx"] + 0.9, 1.9, ZF + 2.4), (units["d3"]["lx"], 1.6, ZF), 45.0)
+    shot("cliff", (-1.0, 3.2, 1.0), (1.5, 6.6, -7.2), 50.0)
+    shots += [("shot", "cliff", "room4-cliff.png")]
     shots += [("shot", "couplets", "room4-text-couplets.png"), ("shot", "fu", "room4-text-fu.png"),
               ("shot", "page", "room4-text-register.png"), ("shot", "doors", "room4-doors.png"),
               ("shot", "open", "room4-open-door.png"), ("shot", "lantern", "room4-lantern.png")]
