@@ -13,6 +13,7 @@ const LEGACY_RUNNERS = [
         (n) => `test/${n}.test.js`,
     ),
     'test/floor4.logic.test.mjs',
+    'test/floor5.logic.test.mjs',
 ];
 
 export default defineConfig({
