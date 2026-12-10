@@ -1,0 +1,39 @@
+/* manifest.ts  -  Floor 5, 巩县老宅 the old house in Gongxian: the 孟 manor on 冬至 night, 1936 (structs).
+   Rooms are contract rooms (architecture §4): pure logic (rooms/roomN.logic.ts) + a three.js scene
+   (rooms/roomN.scene.ts) built from the baked Blender rooms in models/ (engine/assets/bakedRoom.ts).
+   The pilot: only room 4 (下人院 the servants' courtyard) is built. Its scene is wrapped in withResult
+   (kit/notebook.ts), which writes the solved room's result r4 into the clue notebook; the 水牌 clue goes there when
+   it is found. */
+import { loadBakedRooms } from '../../engine/assets/bakedRoom.ts';
+import type { ContractRoom, FloorManifest } from '../../engine/contract.ts';
+import { fitTask } from '../floor4/kit/taskFit.ts';
+import { type Floor5Data, roomData } from './data.ts';
+import { loadArt } from './kit/art.ts';
+import { withResult } from './kit/notebook.ts';
+import { loadPivotFixes } from './kit/pivots.ts';
+import { SCARES_KEY } from './kit/scares.ts';
+import { room4 } from './rooms/room4.logic.ts';
+import { room4Scene } from './rooms/room4.scene.ts';
+
+/* every room GLB of the floor, inlined into the single HTML file by the build */
+const models = import.meta.glob<string>('./models/*.glb', { eager: true, query: '?url', import: 'default' });
+
+const rooms: ContractRoom<Floor5Data>[] = [
+    { kind: 'contract', logic: room4, scene: withResult(4, room4Scene), ambience: 'wind' },
+];
+
+export const floor5: FloorManifest<Floor5Data> = {
+    number: 5,
+    slot: 'escape5.',
+    title: { zh: '密室逃脱 · 钟表匠的房子 · 第五层', en: 'ESCAPE ROOM · FLOOR 5' },
+    done: { zh: '第五层通关！', en: 'Floor 5 done' },
+    look: true,
+    hintCost: true,
+    /* the 惊吓 switch (kit/scares.ts reads the same key) */
+    scares: { key: SCARES_KEY },
+    keepAcrossReset: ['sound', 'seed'],
+    /* engine/game.ts calls this with pcSeed('escape5.'): #seed=N, else this PC's saved seed */
+    data: (seed) => roomData(seed),
+    prepare: [() => loadBakedRooms(models), () => loadPivotFixes(models), loadArt, fitTask],
+    rooms: rooms as unknown as ContractRoom[],
+};

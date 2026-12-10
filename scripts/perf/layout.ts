@@ -9,7 +9,7 @@ import { serveStatic } from '../golden/static-server';
      pnpm tsx scripts/perf/layout.ts                       all floors whose dist folder exists, both sizes
      pnpm tsx scripts/perf/layout.ts --floor=4 --size=1280x720 --out=artifacts/layout
 
-   Builds nothing (serves dist, dist-floor2, dist-floor3, dist-floor4 as they are). Teacher mode, #calm, pinned seed,
+   Builds nothing (serves dist, dist-floor2, dist-floor3, dist-floor4, dist-floor5 as they are). Teacher mode, #calm, pinned seed,
    room opened with window.__THREE_GAME_TEST_HOOKS__.setState. Saves floorF-roomR-WxH.png in --out (default
    artifacts/layout) and prints, per room, whatever does not fit:
      page      the page scrolls (document taller or wider than the window)
@@ -25,6 +25,7 @@ const FLOORS = [
     { number: 2, dir: 'dist-floor2', hash: '#teacher&calm' },
     { number: 3, dir: 'dist-floor3', hash: '#teacher&calm&seed=1' },
     { number: 4, dir: 'dist-floor4', hash: '#teacher&calm&seed=1' },
+    { number: 5, dir: 'dist-floor5', hash: '#teacher&calm&seed=1' },
 ];
 
 const PIN_RANDOM = `(() => {
@@ -54,7 +55,7 @@ const MEASURE = `(() => {
 
 function parseArgs(args: string[]) {
     const o = {
-        floors: [1, 2, 3, 4],
+        floors: [1, 2, 3, 4, 5],
         sizes: [
             { width: 1366, height: 768 },
             { width: 1280, height: 720 },
