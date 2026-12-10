@@ -10,8 +10,8 @@ import { serveStatic } from '../golden/static-server';
      pnpm perf --floor=4 --run=nogpu        only Floor 4, only the software-rendered run
      pnpm perf --seconds=5 --settle=4       how long to measure each room at rest, and how long to wait before
 
-   It builds nothing: it serves dist, dist-floor2, dist-floor3 and dist-floor4 as they are (build them first with
-   pnpm build, build:floor2, build:floor3, build:floor4). Chrome is the one installed on this machine (channel
+   It builds nothing: it serves dist, dist-floor2, dist-floor3, dist-floor4 and dist-floor5 as they are (build them first with
+   pnpm build, build:floor2, build:floor3, build:floor4, build:floor5). Chrome is the one installed on this machine (channel
    'chrome', headless), on a static server on 127.0.0.1, at 1366x768, teacher mode, #calm (no frights), pinned seed.
 
    Two runs:
@@ -44,6 +44,7 @@ const FLOORS: Floor[] = [
     { number: 2, dir: 'dist-floor2', hash: '#teacher&calm' },
     { number: 3, dir: 'dist-floor3', hash: '#teacher&calm&seed=1' },
     { number: 4, dir: 'dist-floor4', hash: '#teacher&calm&seed=1' },
+    { number: 5, dir: 'dist-floor5', hash: '#teacher&calm&seed=1' },
 ];
 
 type RunName = 'gpu' | 'nogpu';
@@ -73,7 +74,7 @@ interface Options {
 }
 
 function parseArgs(args: string[]): Options {
-    const o: Options = { floors: [1, 2, 3, 4], runs: ['gpu', 'nogpu'], seconds: 5, settle: 4, out: null };
+    const o: Options = { floors: [1, 2, 3, 4, 5], runs: ['gpu', 'nogpu'], seconds: 5, settle: 4, out: null };
     for (const arg of args) {
         if (arg === '--') continue;
         else if (arg.startsWith('--floor=')) o.floors = arg.slice(8).split(',').map(Number);
