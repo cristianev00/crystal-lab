@@ -1,12 +1,18 @@
 [
   {
     "room": "room4",
-    "rawKB": 15499,
-    "optimisedKB": 2060,
-    "triangles": 80914,
-    "drawCalls": 99,
+    "rawKB": 18394,
+    "optimisedKB": 2535,
+    "triangles": 86456,
+    "drawCalls": 100,
     "markers": 39,
     "textures": [
+      {
+        "name": "transom_paper",
+        "px": "512x512",
+        "KB": 17,
+        "mime": "image/webp"
+      },
       {
         "name": "window",
         "px": "512x512",
@@ -16,7 +22,7 @@
       {
         "name": "room4_detail_lightmap",
         "px": "2048x2048",
-        "KB": 467,
+        "KB": 461,
         "mime": "image/webp"
       },
       {
@@ -106,7 +112,7 @@
       {
         "name": "room4_lightmap",
         "px": "2048x2048",
-        "KB": 520,
+        "KB": 554,
         "mime": "image/webp"
       },
       {
@@ -134,19 +140,25 @@
         "mime": "image/webp"
       },
       {
+        "name": "room4_cliff",
+        "px": "2048x1024",
+        "KB": 412,
+        "mime": "image/webp"
+      },
+      {
         "name": "sky",
         "px": "1024x512",
         "KB": 6,
         "mime": "image/webp"
       }
     ],
-    "texturesKB": 1557,
+    "texturesKB": 2014,
     "blender": {
       "objects": 97,
       "meshes": 57,
-      "triangles": 80914,
-      "draw_calls": 99,
-      "materials": 55,
+      "triangles": 86456,
+      "draw_calls": 100,
+      "materials": 57,
       "far_from_rest_m": 54.23,
       "far_object": "sky_dome"
     }

@@ -96,6 +96,11 @@ def bluestone(path, px=1024, seed=52, base=(0.29, 0.315, 0.33)):
 
 def loess(path, px=1024, seed=53):
     """黄土: the cliff. Ochre with horizontal strata, vertical erosion runnels, root holes and dark damp. 4 m repeat."""
+    return save(loess_array(px, seed), path)
+
+
+def loess_array(px=1024, seed=53):
+    """The loess texture as an (px, px, 3) array (kit.loess_cliff paints it into the cliff's own texture)."""
     rng = np.random.default_rng(seed)
     x, y = _grid(px)
     base = np.array([0.5, 0.39, 0.26])
@@ -115,7 +120,7 @@ def loess(path, px=1024, seed=53):
         r = rng.uniform(1.5, 4.5)
         d = ((x - cx) % px) ** 2 + ((y - cy) % px) ** 2
         col[d < r * r] *= 0.45
-    return save(col, path)
+    return col
 
 
 def snow(path, px=512, seed=54):
@@ -224,7 +229,7 @@ def _papercut_mask(px, cx, cy, r, rng, petals=8):
     return (ring | (pet & ~cut) | inner | teeth)
 
 
-def window_glow(path, px=512, seed=58):
+def window_glow(path, px=512, seed=58, lattice=True, cuts=True):
     """A lattice window (方格窗棂) of paper lit from inside, with red paper-cuts (窗花): a round 团花 in the middle
     and quarter-flowers in the corners. Shown self-lit (unbaked, even light). Warm amber paper, brighter where the lamp
     inside is, dark brown lattice bars, deep red cuts glowing through. One texture = one window (u across, v up)."""
@@ -238,6 +243,8 @@ def window_glow(path, px=512, seed=58):
     m = _papercut_mask(px, px * 0.5, px * 0.5, px * 0.2, rng)
     for (cx, cy) in ((0, 0), (px, 0), (0, px), (px, px)):
         m |= _papercut_mask(px, cx, cy, px * 0.16, rng, petals=6)
+    if not cuts:
+        m[:] = False
     red = np.stack([paper * 0.62, paper * 0.12, paper * 0.06], -1)
     col = np.where(m[..., None], red, col)
     # lattice bars: an 8 x 8 grid of 2 cm bars, plus a heavier frame
@@ -247,6 +254,9 @@ def window_glow(path, px=512, seed=58):
     lx, ly = x % cell, y % cell
     bars = (np.minimum(lx, cell - lx) < bar / 2) | (np.minimum(ly, cell - ly) < bar / 2)
     frame = np.minimum(np.minimum(x, px - 1 - x), np.minimum(y, px - 1 - y)) < px * 0.03
+    if not lattice:                                       # plain lit paper (the transom: its lattice is geometry)
+        bars[:] = False
+        frame[:] = False
     wood = np.array([0.07, 0.045, 0.03]) * (1 + noise(px, px / 20, rng)[..., None] * 0.3)
     col = np.where((bars | frame)[..., None], wood, col)
     return save(col, path)
@@ -369,7 +379,7 @@ def lantern_wrap(alpha_char, px=512):
 
 
 def printed_page(path, w, h, lines, font, bg=(0.8, 0.76, 0.63), ink=(0.06, 0.05, 0.045), dens=3000.0, rules=(),
-                 seed=65):
+                 seed=65, rule_color=(0.55, 0.12, 0.08), hrules=(), edge=0.08, grain=1.0, fonts=None):
     """A printed page as its own texture at `dens` px per metre (lib.lettering's shared atlas tops out at 420 px/m,
     too coarse for 2 cm characters in a book). lines: (text, size m, x m, y m from the centre with y up, ink or None);
     rules: x (m from the centre) of red vertical rulings. Old paper underneath, edges a little darker."""
@@ -377,18 +387,23 @@ def printed_page(path, w, h, lines, font, bg=(0.8, 0.76, 0.63), ink=(0.06, 0.05,
     pw, ph = int(round(w * dens)), int(round(h * dens))
     n = max(pw, ph)
     rng = np.random.default_rng(seed)
-    grain = noise(n, n / 90, rng)[:ph, :pw] * 0.035 + noise(n, n / 10, rng)[:ph, :pw] * 0.03
-    col = np.array(bg)[None, None, :] * (1 + grain[..., None])
+    gr = (noise(n, n / 90, rng)[:ph, :pw] * 0.035 + noise(n, n / 10, rng)[:ph, :pw] * 0.03) * grain
+    col = np.array(bg)[None, None, :] * (1 + gr[..., None])
     y, x = np.mgrid[0:ph, 0:pw]
     u, v = x / pw, y / ph
     d = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v))
-    col = col * (1 - np.clip(1 - d / 0.05, 0, 1)[..., None] * 0.08)
+    col = col * (1 - np.clip(1 - d / 0.05, 0, 1)[..., None] * edge)
     for rx in rules:
         a = np.clip(1.6 - np.abs(x - (pw / 2 + rx * dens)), 0, 1) * ((v > 0.04) & (v < 0.96))
-        col = col * (1 - a[..., None]) + a[..., None] * np.array([0.55, 0.12, 0.08])
+        col = col * (1 - a[..., None]) + a[..., None] * np.array(rule_color)
+    for ry in hrules:
+        a = np.clip(1.6 - np.abs(y - (ph / 2 - ry * dens)), 0, 1) * ((u > 0.03) & (u < 0.97))
+        col = col * (1 - a[..., None]) + a[..., None] * np.array(rule_color)
     groups = {}
-    for text, size, lx, ly, lk in lines:
-        groups.setdefault(tuple(lk or ink), []).append(dict(text=text, font=font, size=size * dens, align="CENTER",
+    for ln in lines:
+        text, size, lx, ly, lk = ln[:5]
+        fnt = ln[5] if len(ln) > 5 and ln[5] else font
+        groups.setdefault(tuple(lk or ink), []).append(dict(text=text, font=fnt, size=size * dens, align="CENTER",
                                                            cx=pw / 2 + lx * dens, cy=ph / 2 - ly * dens, maxw=pw))
     for k, (lk, texts) in enumerate(groups.items()):          # one render per ink colour
         a = render_alpha(pw, ph, texts, path + f".a{k}.png")[..., None] * 0.94

@@ -20,7 +20,9 @@ def lantern_silk_material(K, name, char="孟", light=1.25):
 
 # ------------------------------------------------------------------ the register (下人名册)
 
-def register(K, rid, x, y, z, rot_y=0.0, page_w=0.18, page_h=0.26):
+def register(K, rid, x, y, z, rot_y=0.0, page_w=0.18, page_h=0.26, title="下人名冊", sub="民國廿五年冬月立", seal="孟",
+             cover=None, page_bg=(0.8, 0.76, 0.63), display_tex="paper", left_lines=None, rule_color=(0.55, 0.12, 0.08),
+             display_prefix="display_"):
     """A stitched book (线装) lying open on a table, read from the side it faces (rot_y = 0: the reader stands at +z;
     the book's top is towards -z). Indigo paper covers, the pages a little domed towards the spine.
     The left page is printed: the title 下人名冊 and 民國廿五年 冬月 (baked lettering, real glyphs). The right page is
@@ -34,7 +36,7 @@ def register(K, rid, x, y, z, rot_y=0.0, page_w=0.18, page_h=0.26):
         return (x + dx * c + dz * s, y + dy, z - dx * s + dz * c)
 
     # covers (slightly larger than the pages), the text block's edges
-    P.detail.append(bbox(f"{rid}_cover", (page_w * 2 + 0.03, 0.006, page_h + 0.016), at(0, 0.003, 0), K.cover, 0.002, 1, rot_y))
+    P.detail.append(bbox(f"{rid}_cover", (page_w * 2 + 0.03, 0.006, page_h + 0.016), at(0, 0.003, 0), cover or K.cover, 0.002, 1, rot_y))
     for k, sx in enumerate((-1, 1)):
         P.detail.append(bbox(f"{rid}_block{k}", (page_w - 0.004, 0.012, page_h - 0.004), at(sx * page_w / 2, 0.012, 0), K.paper, 0.003, 1, rot_y))
     # the left page: printed, its own texture at 3000 px/m (the room's lettering atlas is too coarse for 2 cm
@@ -42,18 +44,23 @@ def register(K, rid, x, y, z, rot_y=0.0, page_w=0.18, page_h=0.26):
     pw_, ph_ = page_w - 0.012, page_h - 0.012
     red = (0.5, 0.07, 0.05)
     col = (pw_ - 0.012) / 6                          # column width between the rulings; text sits in the columns
-    lines = [(ch, 0.021, 2.5 * col, 0.08 - 0.028 * k, None) for k, ch in enumerate("下人名冊")]
-    lines += [(ch, 0.014, 1.5 * col, 0.085 - 0.017 * k - (0.006 if k > 4 else 0), None) for k, ch in enumerate("民國廿五年冬月立")]
-    lines += [("孟", 0.016, -2.5 * col, -0.085, red)]
+    if left_lines is not None:
+        lines = left_lines(pw_, ph_, col)
+    else:
+        lines = [(ch, 0.021, 2.5 * col, 0.08 - 0.028 * k, None) for k, ch in enumerate(title)]
+        lines += [(ch, 0.014, 1.5 * col, 0.085 - 0.017 * k - (0.006 if k > 4 else 0), None) for k, ch in enumerate(sub)]
+        if seal:
+            lines += [(seal, 0.016, -2.5 * col, -0.085, red)]
     rules = [-3 * col + k * col for k in range(7)]
-    path = tex5.printed_page(K._tex(f"{rid}_leftpage"), pw_, ph_, lines, FONT_ZH, rules=rules)
+    path = tex5.printed_page(K._tex(f"{rid}_leftpage"), pw_, ph_, lines, FONT_ZH, rules=rules, bg=page_bg,
+                             rule_color=rule_color)
     lp = quad(f"{rid}_leftpage", pw_, ph_, at(-page_w / 2, 0.0185, 0), material(f"{rid}_leftpage", tex=path, rough=0.9),
               rot_y=rot_y, tilt=-math.pi / 2)
     P.detail.append(lp)
     # the right page = the display
-    dm = material(f"display_{rid}", tex=K._tex("paper"), rough=0.9, drawn=1)
+    dm = material(f"{display_prefix}{rid}", tex=K._tex(display_tex), rough=0.9, drawn=1)
     rc = at(page_w / 2, 0.0187, 0)
-    rp = quad(f"display_{rid}", page_w - 0.012, page_h - 0.012, rc, dm, rot_y=rot_y, tilt=-math.pi / 2)
+    rp = quad(f"{display_prefix}{rid}", page_w - 0.012, page_h - 0.012, rc, dm, rot_y=rot_y, tilt=-math.pi / 2)
     no_baked_shadow(rp)
     P.dynamic.append(rp)
     # the stitching on the spine

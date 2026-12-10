@@ -23,6 +23,11 @@ import bpy  # noqa: E402
 from lib import atmos, bake, geo, markers  # noqa: E402
 
 FAR_PLANE = 60.0                                # src/engine/render/stage.ts
+# extras keys three.js's GLTFLoader acts on itself (r187): `pivot` (read as the GLTFExporter pivot pattern: a number
+# triple subtracted from the node's position), `name` (overwrites userData.name, which markers.ts indexes by),
+# `gltfExtensions` (its own slot for unknown extensions), `targetNames` (morph target names on meshes). A marker that
+# needs to say where a moving part hangs from uses `hang`.
+RESERVED_EXTRAS = {"pivot", "name", "gltfExtensions", "targetNames"}
 
 
 def args():
@@ -51,6 +56,18 @@ def far_report(name):
     return round(d, 2), who
 
 
+def check_extras(name):
+    """Fail the build if any object, mesh or material carries a custom property GLTFLoader would act on."""
+    bad = []
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.materials):
+        for ob in coll:
+            for k in ob.keys():
+                if k in RESERVED_EXTRAS:
+                    bad.append(f"{ob.name}.{k}")
+    if bad:
+        raise SystemExit(f"{name}: custom properties GLTFLoader reads itself: {', '.join(sorted(bad))}")
+
+
 def build_room(n, a, required):
     t0 = time.time()
     geo.reset()
@@ -73,6 +90,7 @@ def build_room(n, a, required):
     bad = markers.check_required(required.get(name, []))
     if bad:
         raise SystemExit(f"{name}: " + "; ".join(bad))
+    check_extras(name)
     far = far_report(name)
     bake5.finish(parts.static, parts.detail, parts.dynamic, parts.unbaked, a.out, name,
                  px=a.lightmap or getattr(mod, "LIGHTMAP", 2048), samples=a.samples,
