@@ -50,6 +50,17 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
   father test line in George/Brian/Bill (voice-test/, all transcribe word for word). Spent 983 today (TTS 257, SFX
   695, STT 31); about 7,290 left. **Music API is refused on the free plan** (402 paid_plan_required): music-rooms
   and music-finale must be made by the user on the website. Still to make: the father's 2 lines once a voice is chosen.
+- Audio, continued: father = George (JBFqnCBsd6RMkjVDRZzb); voice-father-1 = the test take, voice-father-2 = take
+  2b (user: says děi). **Music made locally with Google Magenta RealTime 2 small** (user approved; env ~/.cache/mrt2,
+  MAGENTA_HOME=~/.cache/mrt2/home, seed fixed at 42 so vary temperature/prompt; CC-BY 4.0 → credit line needed).
+  Picked by MusicCoCa text–audio scores + sparseness/pentatonic stats (~/.cache/mrt2/analyze.py): music-rooms 60 s
+  (in C), music-finale 30 s (in G → play Clara's 8 notes in G). Sources in media-in/floor5/music-SOURCE.txt.
+  ElevenLabs: 2,834/10,000 used; the music API is refused on the free plan (402, a plan limit, not a key scope).
+- Wave 25 Blender merged (8c131c3): six rooms built at 256 samples, all PASS (r1 2.6 MB/92k tris/~81 dc, r2 1.1/26k/42,
+  r3 1.0/13k/48, r4 2.6/86k/100, r5 2.3/77k/82, r6 0.9/15k/42). Floors 1–4 identical; tsc, 228 tests, e2e floor5 10/10.
+  Worktree crystal-lab-wt/floor5-blender2 kept detached as the bake cache. **Blender polish still open:** room 6 rest
+  view dim and the strongbox/lock small in frame; room 4 cliff snow still in stripes; rooms 2/3 empty lower third;
+  room 3 scroll at the frame edge; room 5 stage-door curtains pale. Scenes must read `hang` (pivots.ts is now a no-op).
 - `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)
