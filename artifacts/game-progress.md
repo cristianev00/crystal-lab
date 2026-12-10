@@ -27,6 +27,14 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
   Lead's look at the renders, for the polish pass: blocky snow bands on the loess cliff, stick-like transom lattice,
   a lot of empty snow in the lower third of the rest view; register close-up dark (lamp is added in game).
 - Wave 24 started: wave24/floor5-scene (Opus): manifest, entry, room4.scene.ts, kit, e2e, perf/layout for floor 5.
+- Merged wave24/floor5-scene (5ec9c57): room 4 playable. Lead's checks on main: tsc ✓, biome ✓, pnpm test 25/228 ✓,
+  e2e floor 5 10/10 (agent's full run 60/60), dist-floor5 9.46 MB, Floors 1–4 hashes identical, perf nogpu room 4
+  avg 23.3 / p95 33.4 ms (load avg 5–15; tool rates it within). Pilot copied to sessions/15-structures/escape-room-floor5.html.
+  Open: starter is ~9–11 lines taller than the editor (layout script: +181 px at 1366×768, +217 px at 1280×720);
+  kit/pivots.ts works around GLTFLoader reading extras.pivot words as numbers (rename to e.g. `hang` in
+  blender/floor5 at the next bake, then drop the file); after a right run the 3D view ends black in the doorway (no
+  room 5 yet); rest view and bells close-up dark; no Kaiti font on the Mac (brush text in Songti); a click 25 px above
+  the register lands on the bells. Screenshots: artifacts/floor5-pilot/.
 - `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)
