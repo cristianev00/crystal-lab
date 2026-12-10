@@ -6,13 +6,15 @@ import { type StaticServer, serveStatic } from '../../scripts/golden/static-serv
 import { type Floor5Data, roomData } from '../../src/floors/floor5/data.ts';
 import { resultText } from '../../src/floors/floor5/kit/notebook.ts';
 import { clueText, room4 } from '../../src/floors/floor5/rooms/room4.logic.ts';
+import { room5 } from '../../src/floors/floor5/rooms/room5.logic.ts';
+import { room6 } from '../../src/floors/floor5/rooms/room6.logic.ts';
 import type { FloorDef, FloorNumber } from './support/floors';
 import { ROOT } from './support/floors';
 import { Game } from './support/game';
 import type { FloorPlan } from './support/golden';
 import { htmlText } from './support/golden';
 
-/* Floor 5 (巩县老宅, structs), the pilot: room 4 (下人院 the servants' courtyard) only, played in a real Chrome against
+/* Floor 5 (巩县老宅, structs): room 4 (下人院 the servants' courtyard; rooms 5 and the bonus in floor5-finale.spec.ts), played in a real Chrome against
    the single index.html that `pnpm run build:floor5` writes, served on 127.0.0.1. Like Floor 4's support/floor4.ts,
    the plan comes from the room's own logic for the PC the URL pins (#seed=1) and the floor is built here when the
    source is newer than dist-floor5 (globalSetup builds Floors 1-3 only). The fixture lives in this file so the shared
@@ -30,29 +32,34 @@ const FLOOR5: FloorDef = {
     store: 'escape5.',
 };
 
+/* the rooms built so far (room 4, room 5, the bonus): room 4's SOLVED verdict leads on to room 5 */
+const ROOMS = [room4, room5, room6] as const;
+
 function plan(): FloorPlan {
-    const text = room4.text(DATA, false);
-    const label = room4.label as { zh: string; short: string };
     return {
         number: 5 as FloorNumber,
         title: { zh: '密室逃脱 · 钟表匠的房子 · 第五层', en: 'ESCAPE ROOM · FLOOR 5' },
-        rooms: [
-            {
-                index: 0,
-                id: room4.id,
+        rooms: ROOMS.map((room, index) => {
+            // biome-ignore lint/suspicious/noExplicitAny: the three rooms' logic share one shape
+            const r = room as any;
+            const text = r.text(DATA, false);
+            const label = r.label as { zh: string; short: string };
+            return {
+                index,
+                id: r.id,
                 title: { zh: text.zh.title, en: text.en.title },
-                stars: room4.stars,
-                bonus: false,
+                stars: r.stars,
+                bonus: !!r.bonus,
                 short: label.short,
-                starter: room4.starter(DATA),
-                answer: room4.answer(DATA),
-                starterOutcome: 'notYet',
+                starter: r.starter(DATA),
+                answer: r.answer(DATA),
+                starterOutcome: 'notYet' as const,
                 starterProblemLine: null,
-                hints: room4.hints(DATA),
-                lockTitle: (earned) =>
+                hints: r.hints(DATA),
+                lockTitle: (earned?: number) =>
                     `${label.zh} ${text.zh.title} · ${text.en.title}${earned === undefined ? '' : `  ${'★'.repeat(earned)}`}`,
-            },
-        ],
+            };
+        }),
         done: { zh: '第五层通关！', en: 'Floor 5 done' },
         pc: null,
     };

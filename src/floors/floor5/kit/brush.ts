@@ -418,3 +418,162 @@ export function drawCover(g: CanvasRenderingContext2D, w: number, h: number, tex
         column(g, p, w - 12 - cw * (k + 0.5), 24 + step / 2, step * 0.88, { step });
     });
 }
+
+/* ------------------------------------------------------------------ room 6: the code book, the lock's rings, the letter */
+
+export const CODEBOOK = { w: 600, h: 840 };
+
+/* the 账房's 暗码本 card: a heading, then one row per room, six numbers each in 苏州码子 with the ring position under
+   it in small plain digits; the hints (after a jam) in a strip at the foot */
+export function drawCodebook(
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    rows: readonly { room: number; cells: readonly { suzhou: string; pos: number }[] }[],
+    hints: readonly { zh: string; en: string }[],
+): void {
+    paper(g, w, h, '#d9c49a', 23);
+    g.strokeStyle = 'rgba(90,40,20,0.55)';
+    g.lineWidth = 3;
+    g.strokeRect(10, 10, w - 20, h - 20);
+    g.font = `700 40px ${BRUSH}`;
+    g.fillStyle = INK;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('暗 码 本', w / 2, 46);
+    const top = 86;
+    const foot = hints.length ? 210 : 24;
+    const rh = (h - top - foot) / Math.max(1, rows.length);
+    const left = 70;
+    rows.forEach((r, k) => {
+        const y = top + rh * k;
+        g.strokeStyle = 'rgba(90,40,20,0.35)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(18, y);
+        g.lineTo(w - 18, y);
+        g.stroke();
+        g.font = `700 30px ${BRUSH}`;
+        g.fillStyle = RED;
+        g.fillText(`${ZH_DIGIT[r.room] ?? r.room}`, 40, y + rh * 0.42);
+        const cw = (w - left - 20) / Math.max(1, r.cells.length);
+        r.cells.forEach((c, j) => {
+            const x = left + cw * (j + 0.5);
+            let px = 38;
+            g.font = `600 ${px}px ${BRUSH}`;
+            while (g.measureText(c.suzhou).width > cw * 0.86 && px > 12) {
+                px -= 1;
+                g.font = `600 ${px}px ${BRUSH}`;
+            }
+            g.fillStyle = INK;
+            g.fillText(c.suzhou, x, y + rh * 0.36);
+            small(g, String(c.pos), x, y + rh * 0.76, 24, cw * 0.8, 'rgba(150,35,25,0.95)');
+        });
+    });
+    if (hints.length) {
+        const y0 = h - foot + 8;
+        g.fillStyle = 'rgba(160,40,30,0.12)';
+        g.fillRect(18, y0, w - 36, foot - 26);
+        g.fillStyle = RED;
+        g.textAlign = 'left';
+        g.textBaseline = 'top';
+        let y = y0 + 8;
+        hints.forEach((hint, k) => {
+            g.font = `600 19px ${BRUSH}`;
+            for (const line of wrapZh(g, `${k + 1}. ${hint.zh}`, w - 60)) {
+                g.fillText(line, 30, y);
+                y += 24;
+            }
+            y += 4;
+        });
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+    }
+}
+
+function wrapZh(g: CanvasRenderingContext2D, s: string, maxW: number): string[] {
+    const out: string[] = [];
+    let line = '';
+    for (const ch of s) {
+        if (g.measureText(line + ch).width > maxW && line) {
+            out.push(line);
+            line = '';
+        }
+        line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+}
+
+export const RING = { w: 128, h: 1024 };
+
+/* one ring of the lock: eight brass cells, cell k centred at v = (k + 0.5) / 8 of the texture (the marker's v counts
+   up from the foot, as Blender's does: on this canvas, drawn with glTF's v from the top, cell k sits (k + 0.5) / 8 up
+   from the bottom), its character in black, or lit gold */
+export function drawRing(
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    chars: readonly string[],
+    lit: number,
+): void {
+    const grad = g.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#5a3e1a');
+    grad.addColorStop(0.5, '#b88a42');
+    grad.addColorStop(1, '#5a3e1a');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    const ch = h / 8;
+    for (let k = 0; k < 8; k++) {
+        const y = h - ch * (k + 0.5);
+        g.strokeStyle = 'rgba(40,25,10,0.6)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(0, ch * k);
+        g.lineTo(w, ch * k);
+        g.stroke();
+        g.save();
+        if (lit > 0.02) {
+            g.shadowColor = `rgba(255,214,120,${0.9 * lit})`;
+            g.shadowBlur = 18 * lit;
+        }
+        g.font = `700 ${Math.round(w * 0.62)}px ${BRUSH}`;
+        g.fillStyle = mix([22, 14, 8], [255, 224, 140], lit);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(chars[k] ?? '', w / 2, y);
+        g.restore();
+    }
+}
+
+export const LETTER = { w: 560, h: 760 };
+
+/* the father's last letter: vertical columns right to left, each line of LETTER_TEXT broken into columns of up to
+   `per` characters; `shown` characters brushed in so far */
+export function drawLetter(
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    lines: readonly string[],
+    shown: number,
+): void {
+    paper(g, w, h, '#efe2c2', 31);
+    const per = 13;
+    const cols: string[] = [];
+    for (const l of lines) {
+        const chars = [...l.replace(/\s+/g, '')];
+        for (let k = 0; k < chars.length; k += per) cols.push(chars.slice(k, k + per).join(''));
+    }
+    const step = (h - 70) / per;
+    const cw = Math.min(step * 1.15, (w - 50) / Math.max(1, cols.length));
+    let left = shown;
+    cols.forEach((c, k) => {
+        if (left <= 0) return;
+        const n = Math.min([...c].length, left);
+        column(g, c, w - 30 - cw * (k + 0.5), 40 + step / 2, step * 0.82, { step, count: n });
+        left -= n;
+    });
+}
+
+export const letterLength = (lines: readonly string[]): number =>
+    lines.reduce((n, l) => n + [...l.replace(/\s+/g, '')].length, 0);
