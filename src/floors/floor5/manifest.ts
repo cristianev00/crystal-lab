@@ -15,12 +15,15 @@ import { withResult } from './kit/notebook.ts';
 import { SCARES_KEY } from './kit/scares.ts';
 import { room4 } from './rooms/room4.logic.ts';
 import { room4Scene } from './rooms/room4.scene.ts';
+import { room5 } from './rooms/room5.logic.ts';
+import { room5Scene } from './rooms/room5.scene.ts';
 
 /* every room GLB of the floor, inlined into the single HTML file by the build */
 const models = import.meta.glob<string>('./models/*.glb', { eager: true, query: '?url', import: 'default' });
 
 const rooms: ContractRoom<Floor5Data>[] = [
     { kind: 'contract', logic: room4, scene: withResult(4, room4Scene), ambience: 'wind' },
+    { kind: 'contract', logic: room5, scene: withResult(5, room5Scene), ambience: 'wind' },
 ];
 
 export const floor5: FloorManifest<Floor5Data> = {

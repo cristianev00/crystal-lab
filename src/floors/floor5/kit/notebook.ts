@@ -15,6 +15,7 @@ import type {
 } from '../../../engine/contract.ts';
 import { type Floor5Data, results } from '../data.ts';
 import { clueText as room4Clue } from '../rooms/room4.logic.ts';
+import { clueText as room5Clue } from '../rooms/room5.logic.ts';
 
 export const SLOT = 'escape5.';
 const FOUND = `${SLOT}found`;
@@ -44,14 +45,16 @@ export function markFound(room: number): void {
 
 export const solvedRooms = (): number[] => read<number[]>(SOLVED, []);
 
-/* each room's hidden clue as the notebook writes it (only room 4 is built) */
+/* each room's hidden clue as the notebook writes it (room 4: the 水牌; room 5: the slip inside the 礼单's cover) */
+const CLUES: Record<number, (d: Floor5Data) => Bilingual> = { 4: room4Clue, 5: room5Clue };
 export function clueText(room: number, d: Floor5Data): Bilingual | null {
-    return room === 4 ? room4Clue(d) : null;
+    return CLUES[room]?.(d) ?? null;
 }
 
 /* what each room's result means (artifacts/floor5-concepts.md: the 字码锁 meta reads them) */
 const RESULT: Record<number, Bilingual> = {
     4: { zh: '几点出门', en: 'the hour they left' },
+    5: { zh: '女方亲友的礼金合计', en: "the bride's side's total" },
 };
 
 export function resultText(room: number, d: Floor5Data): Bilingual | null {

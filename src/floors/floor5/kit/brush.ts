@@ -299,3 +299,122 @@ export function drawPanel(g: CanvasRenderingContext2D, w: number, h: number, zh:
     g.fillText(zh, w * 0.4, h * 0.54);
     small(g, pinyin, w * 0.8, h * 0.56, h * 0.2, w * 0.3, '#3a2a1e');
 }
+
+/* ------------------------------------------------------------------ numbers as the brush writes them */
+
+const ZH_DIGIT = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+/* 0 … 999 in Chinese: 25 -> 二十五, 50 -> 五十, 105 -> 一百〇五, 120 -> 一百二十 */
+export function zhAmount(n: number): string {
+    const v = Math.max(0, Math.min(999, Math.round(n)));
+    if (v < 10) return v === 0 ? '零' : (ZH_DIGIT[v] as string);
+    const h = Math.floor(v / 100);
+    const t = Math.floor((v % 100) / 10);
+    const u = v % 10;
+    if (!h) return `${t === 1 ? '' : ZH_DIGIT[t]}十${u ? ZH_DIGIT[u] : ''}`;
+    if (!t && !u) return `${ZH_DIGIT[h]}百`;
+    if (!t) return `${ZH_DIGIT[h]}百〇${ZH_DIGIT[u]}`;
+    return `${ZH_DIGIT[h]}百${ZH_DIGIT[t]}十${u ? ZH_DIGIT[u] : ''}`;
+}
+
+const mix = (a: [number, number, number], b: [number, number, number], k: number) =>
+    `rgb(${a.map((x, i) => Math.round(x + ((b[i] as number) - x) * Math.max(0, Math.min(1, k)))).join(',')})`;
+
+/* ------------------------------------------------------------------ room 5: the 礼单 and the slip in its cover */
+
+export interface LidanLine {
+    zh: string;
+    side: number;
+    value: number;
+    /* the tick of a count (0 … 1), the ink lit from black to gold (0 … 1) */
+    tick: number;
+    lit: number;
+}
+export interface LidanTotal {
+    /* what the brush writes in the 合计 column ('' = blank) and how strong its ink is */
+    text: string;
+    ink: number;
+    gold: number;
+}
+
+export const LIDAN = { w: 512, h: 784 };
+
+const LIDAN_INK: [number, number, number] = [26, 12, 8];
+const LIDAN_GOLD: [number, number, number] = [246, 206, 104];
+
+/* the open 礼单 page: red paper, gold ruling; right to left the title column, one column per gift (the giver, the
+   side's number in a ring, the value in 大洋) and, last, the 合计 column, blank until a total is written */
+export function drawLidan(
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    lines: readonly LidanLine[],
+    total: LidanTotal,
+): void {
+    paper(g, w, h, '#a3261b', 13);
+    const cols = lines.length + 2;
+    const side = 18;
+    const cw = (w - side * 2) / cols;
+    const x = (k: number) => w - side - cw * (k + 0.5);
+    g.strokeStyle = 'rgba(232,190,96,0.65)';
+    g.lineWidth = 2;
+    g.strokeRect(side - 6, 16, w - side * 2 + 12, h - 32);
+    for (let c = 1; c < cols; c++) {
+        const lx = w - side - c * cw;
+        g.beginPath();
+        g.moveTo(lx, 24);
+        g.lineTo(lx, h - 24);
+        g.stroke();
+    }
+    /* the title column: 礼单 large, the year small */
+    column(g, '礼单', x(0), 92, 58, { step: 76, color: '#f2cf6e' });
+    column(g, '民国十三年', x(0), 300, 34, { step: 40, color: 'rgba(242,207,110,0.85)', weight: '600' });
+    lines.forEach((l, k) => {
+        const cx = x(k + 1);
+        const ink = mix(LIDAN_INK, LIDAN_GOLD, l.lit);
+        if (l.lit > 0.02) {
+            g.save();
+            g.shadowColor = `rgba(255,214,120,${0.75 * l.lit})`;
+            g.shadowBlur = 16 * l.lit;
+        }
+        column(g, l.zh, cx, 70, 46, { step: 52, color: ink });
+        /* the side's number in a ring */
+        g.lineWidth = 2.5;
+        g.strokeStyle = ink;
+        g.beginPath();
+        g.arc(cx, 200, 19, 0, Math.PI * 2);
+        g.stroke();
+        column(g, ZH_DIGIT[l.side] ?? String(l.side), cx, 201, 26, { color: ink });
+        column(g, `洋${zhAmount(l.value)}元`, cx, 266, 36, { step: 42, color: ink });
+        if (l.lit > 0.02) g.restore();
+        tick(g, cx, h - 70, 44, l.tick);
+    });
+    /* the 合计 column */
+    const tx = x(cols - 1);
+    column(g, '合计', tx, 92, 40, { step: 50, color: '#f2cf6e' });
+    if (total.text && total.ink > 0) {
+        g.globalAlpha = Math.max(0, Math.min(1, total.ink));
+        if (total.gold > 0.02) {
+            g.save();
+            g.shadowColor = `rgba(255,214,120,${0.8 * total.gold})`;
+            g.shadowBlur = 18 * total.gold;
+        }
+        column(g, total.text, tx, 200, 36, { step: 42, color: mix(LIDAN_INK, LIDAN_GOLD, total.gold) });
+        if (total.gold > 0.02) g.restore();
+        g.globalAlpha = 1;
+    }
+}
+
+/* the slip pasted inside the cover (the hidden clue): one column per side, right to left, e.g. 男方亲友记作三 */
+export function drawCover(g: CanvasRenderingContext2D, w: number, h: number, text: string): void {
+    paper(g, w, h, '#e7d4a8', 17);
+    g.strokeStyle = 'rgba(120,60,30,0.45)';
+    g.lineWidth = 3;
+    g.strokeRect(8, 8, w - 16, h - 16);
+    const parts = text.split('·').map((p) => p.replace(/\s+/g, ''));
+    const cw = (w - 24) / Math.max(1, parts.length);
+    const longest = Math.max(...parts.map((p) => [...p].length));
+    const step = Math.min((h - 48) / longest, cw * 0.95);
+    parts.forEach((p, k) => {
+        column(g, p, w - 12 - cw * (k + 0.5), 24 + step / 2, step * 0.88, { step });
+    });
+}

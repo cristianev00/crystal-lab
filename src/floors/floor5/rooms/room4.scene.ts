@@ -36,6 +36,7 @@ import { type Dread, dread, type Fright } from '../kit/dread.ts';
 import { idleFelix } from '../kit/felix.ts';
 import { exposure, lift } from '../kit/look.ts';
 import { isFound, jotRoom, markFound } from '../kit/notebook.ts';
+import { face, hitBox, type Lantern, lanterns as lanternsOf } from '../kit/parts.ts';
 import { registerPlan } from '../kit/register.ts';
 import { codeRunning } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
@@ -82,69 +83,6 @@ const LOOK = {
 };
 
 const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
-
-/* a face of the baked room whose picture is drawn here (its own material: the copy shares one per kind) */
-interface Face {
-    canvas: HTMLCanvasElement;
-    g: CanvasRenderingContext2D;
-    redraw(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void): void;
-}
-function face(node: Three, w: number, h: number, tint = 1): Face | null {
-    let mesh: Three = null;
-    node?.traverse((o: Three) => {
-        if (!mesh && o.isMesh) mesh = o;
-    });
-    if (!mesh) return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.flipY = false; /* glTF UVs: v = 0 at the top */
-    tex.anisotropy = 8;
-    const mat = mesh.material.clone();
-    mat.userData = { ...mesh.material.userData };
-    mat.map = tex;
-    mat.color.setScalar(tint);
-    mat.needsUpdate = true;
-    mesh.material = mat;
-    return {
-        canvas,
-        g,
-        redraw(draw) {
-            g.clearRect(0, 0, w, h);
-            draw(g, w, h);
-            tex.needsUpdate = true;
-        },
-    };
-}
-
-/* an invisible hit box of w × h × d metres centred at a world point, square to the world, hung under `parent` (so the
-   glint finds the thing's own meshes beside it: kit/glint.ts looks at the hit box's parent) */
-function hitBox(parent: Three, at: { x: number; y: number; z: number }, w: number, h: number, d: number): Three {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
-    parent.updateWorldMatrix(true, false);
-    box.position.copy(parent.worldToLocal(new THREE.Vector3(at.x, at.y, at.z)));
-    const q = new THREE.Quaternion();
-    parent.getWorldQuaternion(q);
-    box.quaternion.copy(q.invert());
-    const s = new THREE.Vector3();
-    parent.getWorldScale(s);
-    box.scale.set(1 / (s.x || 1), 1 / (s.y || 1), 1 / (s.z || 1));
-    parent.add(box);
-    return box;
-}
-
-interface Lantern {
-    /* 0 out … 1 lit */
-    on: { k: number };
-    mat: Three;
-    base: Three;
-    glow: Three;
-    glowBase: number;
-    seed: number;
-}
 
 export interface Room4Built extends BuiltRoom {
     parts: Parts | null;
@@ -258,28 +196,8 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
 
     /* ------------------------------------------------------------ the lanterns, curtains, bells, lamp, door */
 
-    const lanterns: Lantern[] = DOORS.map((id, k) => {
-        const m = room.markers.require('lantern', id);
-        const lm = room.node(String(m.props.mesh));
-        const mat = lm.material.clone();
-        mat.userData = { ...lm.material.userData };
-        const base = (mat.userData.colorBase ?? mat.color).clone();
-        /* a deeper red than the paper's own colour, so it stays red under the tone mapping */
-        base.g *= 0.42;
-        base.b *= 0.3;
-        base.multiplyScalar(LOOK.lantern / Math.max(0.001, ...base.toArray()));
-        lm.material = mat;
-        const gn = room.node(String(m.props.glow));
-        const glow = gn.material.clone();
-        glow.userData = { ...gn.material.userData };
-        glow.depthWrite = false;
-        glow.polygonOffset = true;
-        glow.polygonOffsetFactor = -2;
-        glow.polygonOffsetUnits = -2;
-        gn.material = glow;
-        gn.renderOrder = 2;
-        return { on: { k: 1 }, mat, base, glow, glowBase: glow.opacity ?? 1, seed: k * 1.7 + 0.3 };
-    });
+    const lamps = lanternsOf(room, DOORS, LOOK.lantern);
+    const lanterns: Lantern[] = lamps.list;
     const curtains = DOORS.map((id) => room.node(String(room.markers.require('curtain', id).props.node)));
     const bells = BELLS.map((id) => room.markers.require('bell', id).object as Three);
     const flameNode = room.node(String(room.markers.require('flame', 'lamp').props.node));
@@ -414,14 +332,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     frames.push((dt) => {
         t += dt;
         const low = !!stage.lowQuality;
-        for (const l of lanterns) {
-            /* a candle behind paper: a slow breathing and a quick small flutter (held still on the low tier) */
-            const f = low ? 1 : 1 + 0.05 * Math.sin(t * 2.1 + l.seed * 3) + 0.035 * Math.sin(t * 9.7 + l.seed * 11);
-            const k = l.on.k;
-            l.mat.color.copy(l.base).multiplyScalar(0.05 + 0.95 * k * f);
-            l.glow.opacity = l.glowBase * k * (low ? 1 : 0.92 + 0.08 * f);
-            l.glow.visible = l.glow.opacity > 0.003;
-        }
+        lamps.frame(t, low);
         if (flameNode && flameBase && !low) {
             const f = 1 + 0.08 * Math.sin(t * 13.3) + 0.05 * Math.sin(t * 7.1 + 1);
             flameNode.scale.set(1, f, 1);
@@ -449,10 +360,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     const restState = () => {
         for (const l of page) Object.assign(l, { text: '', shown: 0, ink: 1, tick: 0, cross: 0 });
         drawRegister();
-        for (const l of lanterns) {
-            gsap.killTweensOf(l.on);
-            l.on.k = 1;
-        }
+        lamps.relight();
         for (const c of curtains) {
             gsap.killTweensOf(c.rotation);
             c.rotation.x = 0;
@@ -499,7 +407,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
                 lines: page.map((l) => [...l.text].slice(0, l.shown).join('')),
                 ticks: page.map((l) => +l.tick.toFixed(2)),
                 lanterns: lanterns.map((l) => +l.on.k.toFixed(2)),
-                glows: lanterns.map((l) => +l.glow.opacity.toFixed(3)),
+                glows: lanterns.map((l) => +(l.glow?.opacity ?? 0).toFixed(3)),
                 clue: board.found,
                 door: +door.angle.toFixed(2),
                 steam: +air.level.toFixed(2),
