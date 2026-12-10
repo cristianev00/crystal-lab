@@ -1,0 +1,9 @@
+{
+  "objects": 42,
+  "meshes": 17,
+  "triangles": 15014,
+  "draw_calls": 42,
+  "materials": 31,
+  "far_from_rest_m": 57.61,
+  "far_object": "sky_dome"
+}

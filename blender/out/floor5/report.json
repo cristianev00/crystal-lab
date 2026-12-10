@@ -1,8 +1,8 @@
 [
   {
     "room": "room1",
-    "rawKB": 17208,
-    "optimisedKB": 2599,
+    "rawKB": 17205,
+    "optimisedKB": 2597,
     "triangles": 92252,
     "drawCalls": 81,
     "markers": 20,
@@ -10,7 +10,7 @@
       {
         "name": "room1_detail_lightmap",
         "px": "2048x2048",
-        "KB": 634,
+        "KB": 637,
         "mime": "image/webp"
       },
       {
@@ -116,7 +116,7 @@
         "mime": "image/webp"
       }
     ],
-    "texturesKB": 2089,
+    "texturesKB": 2092,
     "blender": {
       "objects": 67,
       "meshes": 43,
@@ -125,6 +125,670 @@
       "materials": 53,
       "far_from_rest_m": 55.48,
       "far_object": "far_bank"
+    }
+  },
+  {
+    "room": "room2",
+    "rawKB": 10373,
+    "optimisedKB": 1088,
+    "triangles": 26192,
+    "drawCalls": 42,
+    "markers": 16,
+    "textures": [
+      {
+        "name": "room2_detail_lightmap",
+        "px": "2048x2048",
+        "KB": 388,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_black",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_brown",
+        "px": "512x512",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "ledger_leftpage",
+        "px": "564x834",
+        "KB": 22,
+        "mime": "image/webp"
+      },
+      {
+        "name": "strip_tex",
+        "px": "2040x303",
+        "KB": 30,
+        "mime": "image/webp"
+      },
+      {
+        "name": "daybook_leftpage",
+        "px": "504x744",
+        "KB": 16,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_old",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room2_lettering",
+        "px": "1024x1024",
+        "KB": 9,
+        "mime": "image/webp"
+      },
+      {
+        "name": "silk_lantern_silk",
+        "px": "512x512",
+        "KB": 15,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room2_lightmap",
+        "px": "2048x2048",
+        "KB": 190,
+        "mime": "image/webp"
+      },
+      {
+        "name": "whitewash",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "fangzhuan",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bluestone",
+        "px": "1024x1024",
+        "KB": 63,
+        "mime": "image/webp"
+      },
+      {
+        "name": "brick",
+        "px": "1024x1024",
+        "KB": 55,
+        "mime": "image/webp"
+      },
+      {
+        "name": "moon_window",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 887,
+    "blender": {
+      "objects": 33,
+      "meshes": 15,
+      "triangles": 26192,
+      "draw_calls": 42,
+      "materials": 33,
+      "far_from_rest_m": 10.07,
+      "far_object": "door3_pass_end"
+    }
+  },
+  {
+    "room": "room3",
+    "rawKB": 9227,
+    "optimisedKB": 1045,
+    "triangles": 13178,
+    "drawCalls": 48,
+    "markers": 18,
+    "textures": [
+      {
+        "name": "room3_detail_lightmap",
+        "px": "2048x2048",
+        "KB": 334,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_black",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "silk_lantern_silk",
+        "px": "512x512",
+        "KB": 15,
+        "mime": "image/webp"
+      },
+      {
+        "name": "moon_window",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_brown",
+        "px": "512x512",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_red",
+        "px": "512x512",
+        "KB": 36,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tablet_kao",
+        "px": "224x800",
+        "KB": 9,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tablet_bi",
+        "px": "224x800",
+        "KB": 9,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tablet_zong",
+        "px": "416x1472",
+        "KB": 17,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room3_lettering",
+        "px": "1024x1024",
+        "KB": 19,
+        "mime": "image/webp"
+      },
+      {
+        "name": "quilt_red",
+        "px": "256x256",
+        "KB": 10,
+        "mime": "image/webp"
+      },
+      {
+        "name": "zupu_leftpage",
+        "px": "594x864",
+        "KB": 22,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room3_lightmap",
+        "px": "2048x2048",
+        "KB": 198,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_old",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      },
+      {
+        "name": "whitewash",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "fangzhuan",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bluestone",
+        "px": "1024x1024",
+        "KB": 63,
+        "mime": "image/webp"
+      },
+      {
+        "name": "brick",
+        "px": "1024x1024",
+        "KB": 55,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 886,
+    "blender": {
+      "objects": 38,
+      "meshes": 18,
+      "triangles": 13178,
+      "draw_calls": 48,
+      "materials": 38,
+      "far_from_rest_m": 11.52,
+      "far_object": "door4_pass_end"
+    }
+  },
+  {
+    "room": "room4",
+    "rawKB": 18447,
+    "optimisedKB": 2550,
+    "triangles": 86456,
+    "drawCalls": 100,
+    "markers": 39,
+    "textures": [
+      {
+        "name": "transom_paper",
+        "px": "512x512",
+        "KB": 17,
+        "mime": "image/webp"
+      },
+      {
+        "name": "window",
+        "px": "512x512",
+        "KB": 30,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room4_detail_lightmap",
+        "px": "2048x2048",
+        "KB": 502,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_cream",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_black",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "silk_lantern_silk",
+        "px": "512x512",
+        "KB": 15,
+        "mime": "image/webp"
+      },
+      {
+        "name": "glow",
+        "px": "256x256",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "quilt",
+        "px": "512x512",
+        "KB": 68,
+        "mime": "image/webp"
+      },
+      {
+        "name": "brick",
+        "px": "1024x1024",
+        "KB": 55,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_old",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_brown",
+        "px": "512x512",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room4_lettering",
+        "px": "1024x1024",
+        "KB": 18,
+        "mime": "image/webp"
+      },
+      {
+        "name": "register_leftpage",
+        "px": "504x744",
+        "KB": 19,
+        "mime": "image/webp"
+      },
+      {
+        "name": "quilt_red",
+        "px": "256x256",
+        "KB": 10,
+        "mime": "image/webp"
+      },
+      {
+        "name": "whitewash",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "snow",
+        "px": "512x512",
+        "KB": 27,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room4_lightmap",
+        "px": "2048x2048",
+        "KB": 534,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bluestone",
+        "px": "1024x1024",
+        "KB": 63,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_red",
+        "px": "512x512",
+        "KB": 36,
+        "mime": "image/webp"
+      },
+      {
+        "name": "loess",
+        "px": "1024x1024",
+        "KB": 144,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room4_cliff",
+        "px": "2048x1024",
+        "KB": 412,
+        "mime": "image/webp"
+      },
+      {
+        "name": "sky",
+        "px": "1024x512",
+        "KB": 6,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 2035,
+    "blender": {
+      "objects": 97,
+      "meshes": 57,
+      "triangles": 86456,
+      "draw_calls": 100,
+      "materials": 57,
+      "far_from_rest_m": 54.23,
+      "far_object": "sky_dome"
+    }
+  },
+  {
+    "room": "room5",
+    "rawKB": 15737,
+    "optimisedKB": 2317,
+    "triangles": 76813,
+    "drawCalls": 82,
+    "markers": 31,
+    "textures": [
+      {
+        "name": "room5_detail_lightmap",
+        "px": "2048x2048",
+        "KB": 597,
+        "mime": "image/webp"
+      },
+      {
+        "name": "clock_dial",
+        "px": "512x512",
+        "KB": 31,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "red_paper",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_black",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "glow",
+        "px": "256x256",
+        "KB": 3,
+        "mime": "image/webp"
+      },
+      {
+        "name": "zhizha_atlas",
+        "px": "512x512",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_old",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_brown",
+        "px": "512x512",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room5_lettering",
+        "px": "1024x1024",
+        "KB": 14,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_red",
+        "px": "512x512",
+        "KB": 36,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bluestone",
+        "px": "1024x1024",
+        "KB": 63,
+        "mime": "image/webp"
+      },
+      {
+        "name": "snow",
+        "px": "512x512",
+        "KB": 27,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room5_lightmap",
+        "px": "2048x2048",
+        "KB": 444,
+        "mime": "image/webp"
+      },
+      {
+        "name": "brick",
+        "px": "1024x1024",
+        "KB": 55,
+        "mime": "image/webp"
+      },
+      {
+        "name": "tile",
+        "px": "256x256",
+        "KB": 1,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room5_cliff",
+        "px": "2048x1024",
+        "KB": 514,
+        "mime": "image/webp"
+      },
+      {
+        "name": "sky",
+        "px": "1024x512",
+        "KB": 6,
+        "mime": "image/webp"
+      },
+      {
+        "name": "silk_lantern_silk",
+        "px": "512x512",
+        "KB": 15,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 1883,
+    "blender": {
+      "objects": 78,
+      "meshes": 45,
+      "triangles": 77313,
+      "draw_calls": 82,
+      "materials": 54,
+      "far_from_rest_m": 56.45,
+      "far_object": "sky_dome"
+    }
+  },
+  {
+    "room": "room6",
+    "rawKB": 8137,
+    "optimisedKB": 879,
+    "triangles": 14982,
+    "drawCalls": 42,
+    "markers": 23,
+    "textures": [
+      {
+        "name": "room6_detail_lightmap",
+        "px": "2048x2048",
+        "KB": 307,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_brown",
+        "px": "512x512",
+        "KB": 11,
+        "mime": "image/webp"
+      },
+      {
+        "name": "paper",
+        "px": "512x512",
+        "KB": 12,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lacquer_black",
+        "px": "512x512",
+        "KB": 7,
+        "mime": "image/webp"
+      },
+      {
+        "name": "lock_ring",
+        "px": "184x855",
+        "KB": 6,
+        "mime": "image/webp"
+      },
+      {
+        "name": "quilt",
+        "px": "512x512",
+        "KB": 68,
+        "mime": "image/webp"
+      },
+      {
+        "name": "fret",
+        "px": "512x512",
+        "KB": 34,
+        "mime": "image/webp"
+      },
+      {
+        "name": "room6_lightmap",
+        "px": "2048x2048",
+        "KB": 80,
+        "mime": "image/webp"
+      },
+      {
+        "name": "wood_old",
+        "px": "512x512",
+        "KB": 29,
+        "mime": "image/webp"
+      },
+      {
+        "name": "whitewash",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "fangzhuan",
+        "px": "512x512",
+        "KB": 5,
+        "mime": "image/webp"
+      },
+      {
+        "name": "brick",
+        "px": "1024x1024",
+        "KB": 55,
+        "mime": "image/webp"
+      },
+      {
+        "name": "bluestone",
+        "px": "1024x1024",
+        "KB": 63,
+        "mime": "image/webp"
+      },
+      {
+        "name": "snow",
+        "px": "512x512",
+        "KB": 27,
+        "mime": "image/webp"
+      },
+      {
+        "name": "sky",
+        "px": "1024x512",
+        "KB": 6,
+        "mime": "image/webp"
+      },
+      {
+        "name": "silk_lantern_silk",
+        "px": "512x512",
+        "KB": 15,
+        "mime": "image/webp"
+      }
+    ],
+    "texturesKB": 729,
+    "blender": {
+      "objects": 42,
+      "meshes": 17,
+      "triangles": 15014,
+      "draw_calls": 42,
+      "materials": 31,
+      "far_from_rest_m": 57.61,
+      "far_object": "sky_dome"
     }
   }
 ]

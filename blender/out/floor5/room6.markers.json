@@ -1,0 +1,117 @@
+[
+  {
+    "role": "box",
+    "id": "lid",
+    "name": "M.box.lid"
+  },
+  {
+    "role": "camera",
+    "id": "rest",
+    "name": "M.camera.rest"
+  },
+  {
+    "role": "chair",
+    "id": "rock",
+    "name": "M.chair.rock"
+  },
+  {
+    "role": "character",
+    "id": "felix",
+    "name": "M.character.felix"
+  },
+  {
+    "role": "display",
+    "id": "codebook",
+    "name": "M.display.codebook"
+  },
+  {
+    "role": "display",
+    "id": "letter",
+    "name": "M.display.letter"
+  },
+  {
+    "role": "door",
+    "id": "river",
+    "name": "M.door.river"
+  },
+  {
+    "role": "flame",
+    "id": "altar",
+    "name": "M.flame.altar"
+  },
+  {
+    "role": "flame",
+    "id": "lamp",
+    "name": "M.flame.lamp"
+  },
+  {
+    "role": "focus",
+    "id": "codebook",
+    "name": "M.focus.codebook"
+  },
+  {
+    "role": "focus",
+    "id": "door",
+    "name": "M.focus.door"
+  },
+  {
+    "role": "focus",
+    "id": "letters",
+    "name": "M.focus.letters"
+  },
+  {
+    "role": "focus",
+    "id": "lock",
+    "name": "M.focus.lock"
+  },
+  {
+    "role": "fx",
+    "id": "lanterns",
+    "name": "M.fx.lanterns"
+  },
+  {
+    "role": "letter",
+    "id": "last",
+    "name": "M.letter.last"
+  },
+  {
+    "role": "pickable",
+    "id": "codebook",
+    "name": "M.pickable.codebook"
+  },
+  {
+    "role": "pickable",
+    "id": "letters",
+    "name": "M.pickable.letters"
+  },
+  {
+    "role": "pickable",
+    "id": "lock",
+    "name": "M.pickable.lock"
+  },
+  {
+    "role": "ring",
+    "id": "r1",
+    "name": "M.ring.r1"
+  },
+  {
+    "role": "ring",
+    "id": "r2",
+    "name": "M.ring.r2"
+  },
+  {
+    "role": "ring",
+    "id": "r3",
+    "name": "M.ring.r3"
+  },
+  {
+    "role": "ring",
+    "id": "r4",
+    "name": "M.ring.r4"
+  },
+  {
+    "role": "ring",
+    "id": "r5",
+    "name": "M.ring.r5"
+  }
+]
