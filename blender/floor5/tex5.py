@@ -478,3 +478,20 @@ def clock_dial(path, px=512, font=None):
     col = col * (1 - a) + np.array([0.06, 0.05, 0.05]) * a
     col[r > 1.0] = np.array([0.3, 0.22, 0.1])
     return save(col, path)
+
+
+def fret(path, px=512, seed=90):
+    """Carved fretwork (回纹 / 万字 lattice) on dark lacquered wood: a grid of raised square spirals, the grooves dark."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:px, 0:px]
+    n = 8
+    cs = px / n
+    u, v = (x % cs) / cs, (y % cs) / cs
+    # a square spiral: rings at 0.1, 0.3 offset, with a break
+    d = np.maximum(np.abs(u - 0.5), np.abs(v - 0.5))
+    groove = (np.abs(d - 0.44) < 0.035) | (np.abs(d - 0.28) < 0.035) | (np.abs(d - 0.12) < 0.035)
+    groove &= ~((u > 0.5) & (np.abs(v - 0.5) < 0.06) & (d > 0.2) & (d < 0.4))
+    base = np.ones((px, px, 3)) * np.array([0.26, 0.13, 0.07])
+    base *= (1 + noise(px, px / 16, rng)[..., None] * 0.08)
+    base[groove] = np.array([0.07, 0.035, 0.02])
+    return save(base, path)

@@ -27,7 +27,7 @@ from lib.lettering import Lettering, Line, quad
 from lib.markers import marker
 
 # the marker roles Floor 5 adds to lib.markers.ROLES (lib/markers.py is not changed: the set is extended at run time)
-MK.ROLES.update({"lantern", "curtain", "bell", "tag", "abacus", "incense", "tablet", "prop", "paper", "ring", "slot", "box",
+MK.ROLES.update({"hand", "lantern", "curtain", "bell", "tag", "abacus", "incense", "tablet", "prop", "paper", "ring", "slot", "box",
                  "letter", "chair"})
 
 FONT_ZH = "/System/Library/Fonts/ヒラギノ明朝 ProN.ttc"     # Hiragino Mincho: a brush-like serif with traditional forms
@@ -1515,7 +1515,8 @@ def _leaf(K, name, w, h, t=0.055, studs=(3, 3), ring_at=None, ring_axis="z", mat
     return gjoin(parts, name)
 
 
-def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True, lamp=True, mid=None, indoor=False):
+def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True, lamp=True, mid=None, indoor=False,
+              passage=True):
     """A double door in a BACK wall (the wall's yard face at z = zf, facing +z) to the next courtyard: blue-stone
     jambs, lintel and threshold, a tiled hood with snow, two black-lacquered leaves with studs and ring knockers on
     hinges at the jambs (shut in the bake; they open away from the yard), and a short passage behind with warm light.
@@ -1547,19 +1548,20 @@ def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True
         P += tile_roof(K, f"{name}_hood", (xc - w / 2 - 0.6, h + 0.62, zf + 0.5), w + 1.2, 0.55, 0.32, rafters=False,
                        tile_cap=0.08)
     # the passage behind: floor, walls, a far wall lit warm
-    pl = 3.0
+    pl = 3.0 if passage else 0.0
     zi = zf - t
-    pf = box(f"{name}_pass_floor", (w + 0.6, 0.06, pl), (xc, -0.02, zi - pl / 2), K.stone)
-    world_uvs(pf, 1.2)
-    P.static.append(pf)
-    for k, xx in enumerate((x0 - 0.3, x1 + 0.3)):
-        pw = box(f"{name}_pass_wall{k}", (0.3, 3.0, pl), (xx, 1.5, zi - pl / 2), K.brick)
-        world_uvs(pw, 1.0)
-        P.static.append(pw)
-    pe = box(f"{name}_pass_end", (w + 1.2, 3.0, 0.3), (xc, 1.5, zi - pl - 0.15), K.brick)
-    world_uvs(pe, 1.0)
-    P.static.append(pe)
-    if lamp:
+    if passage:
+        pf = box(f"{name}_pass_floor", (w + 0.6, 0.06, pl), (xc, -0.02, zi - pl / 2), K.stone)
+        world_uvs(pf, 1.2)
+        P.static.append(pf)
+        for k, xx in enumerate((x0 - 0.3, x1 + 0.3)):
+            pw = box(f"{name}_pass_wall{k}", (0.3, 3.0, pl), (xx, 1.5, zi - pl / 2), K.brick)
+            world_uvs(pw, 1.0)
+            P.static.append(pw)
+        pe = box(f"{name}_pass_end", (w + 1.2, 3.0, 0.3), (xc, 1.5, zi - pl - 0.15), K.brick)
+        world_uvs(pe, 1.0)
+        P.static.append(pe)
+    if lamp and passage:
         point_light(f"{name}_passlight", (xc + 0.3, 2.2, zi - pl + 0.6), 25.0, color=(1.0, 0.55, 0.26), radius=0.15)
     from lib.geo import empty
     lw = w / 2 - 0.01
@@ -1573,7 +1575,7 @@ def wall_door(K, name, xc, zf, w=1.3, h=2.2, to=2, open_=1.35, t=0.45, hood=True
         P.dynamic.append(lf)
         hinges.append(hg)
     marker("door", mid or f"room{to}", (xc, 0.0, zf), look_at=(xc, 0.0, zf - 2.0), leaf=f"{name}_hingeL",
-           leaf2=f"{name}_hingeR", to=int(to), open=float(open_), open2=float(-open_), rest=0.0, w=w, h=h, axis="y",
+           leaf2=f"{name}_hingeR", to=(int(to) if to is not None else -1), open=float(open_), open2=float(-open_), rest=0.0, w=w, h=h, axis="y",
            note="two leaves: rotate hingeL by `open` and hingeR by `open2` about y (they swing away from the yard)")
     return P
 

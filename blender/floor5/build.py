@@ -96,6 +96,8 @@ def build_room(n, a, required):
                  px=a.lightmap or getattr(mod, "LIGHTMAP", 2048), samples=a.samples,
                  detail_px=getattr(mod, "DETAIL_LIGHTMAP", None), cull=getattr(mod, "CULL", True))
     print(f"TIME {name} bake {time.time() - t0:.0f} s")
+    for nm in getattr(mod, "HIDE_IN_STILLS", ()):      # parts the game shows only later (still exported)
+        bpy.data.objects[nm].hide_render = True
     if a.render:
         stills = []
         for role, mid, file in shots:

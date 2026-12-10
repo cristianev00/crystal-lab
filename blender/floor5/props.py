@@ -120,12 +120,12 @@ def shuipai(K, bid, at, w=0.26, h=0.46, rot_y=0.0, nudge_after=120):
     return P, fc
 
 
-def couplet(K, name, chars, at, rot_y=0.0, cell=0.15, w=0.22):
+def couplet(K, name, chars, at, rot_y=0.0, cell=0.15, w=0.22, bg=None, ink=None):
     """One vertical strip of a 对联: faded red paper, black brush characters top to bottom (real glyphs, baked)."""
     n = len(chars)
     h = cell * n + 0.12
     lines = [Line(ch, FONT_ZH, cell * 0.78, 0, h / 2 - 0.06 - cell * (k + 0.5)) for k, ch in enumerate(chars)]
-    return K.letters.face(name, w, h, at, lines, bg=RED_PAPER, ink=INK, rot_y=rot_y, grime=0.4, tex="paper")
+    return K.letters.face(name, w, h, at, lines, bg=bg or RED_PAPER, ink=ink or INK, rot_y=rot_y, grime=0.4, tex="paper")
 
 
 def lintel_text(K, name, text, at, rot_y=0.0, cell=0.15, h=0.22):
@@ -133,7 +133,7 @@ def lintel_text(K, name, text, at, rot_y=0.0, cell=0.15, h=0.22):
     w = cell * len(text) + 0.12
     rl = text[::-1]
     lines = [Line(ch, FONT_ZH, cell * 0.78, -w / 2 + 0.06 + cell * (k + 0.5), 0) for k, ch in enumerate(rl)]
-    return K.letters.face(name, w, h, at, lines, bg=RED_PAPER, ink=INK, rot_y=rot_y, grime=0.4, tex="paper")
+    return K.letters.face(name, w, h, at, lines, bg=bg or RED_PAPER, ink=ink or INK, rot_y=rot_y, grime=0.4, tex="paper")
 
 
 # ------------------------------------------------------------------ a cave room seen through its open door
@@ -458,7 +458,7 @@ def suzhou_strip(K, name, at, w, h, rot_y=0.0):
         lines.append((su[k], h * 0.36, cx, -h * 0.2, None, FONT_ZH_SANS))
     rules = [-w / 2 + 0.008 + cw * k for k in range(1, 10)]
     path = tex5.printed_page(K._tex(f"{name}_tex"), w, h, lines, FONT_ZH, bg=(0.66, 0.5, 0.24), ink=(0.12, 0.07, 0.03),
-                             dens=6000.0, rules=rules, rule_color=(0.4, 0.28, 0.12), hrules=[0.0], edge=0.25, grain=1.6)
+                             dens=min(6000.0, 2040.0 / w), rules=rules, rule_color=(0.4, 0.28, 0.12), hrules=[0.0], edge=0.25, grain=1.6)
     q = quad(name, w, h, at, material(name, tex=path, rough=0.4), rot_y=rot_y, tilt=-math.pi / 2)
     c, s = math.cos(rot_y), math.sin(rot_y)
     nails = []
@@ -648,7 +648,7 @@ def lidan(K, rid, x, y, z, rot_y=0.0, page_w=0.2, page_h=0.3):
     redc = mat_cache(K, "lidan_cover", color=(0.36, 0.05, 0.035), rough=0.6)
     path = K._tex("red_paper")
     if not os.path.exists(path):
-        tex5.paper_sheet(path, base=(0.62, 0.13, 0.08), seed=81, edge=0.12)
+        tex5.paper_sheet(path, base=(0.5, 0.12, 0.075), seed=81, edge=0.12)
     P.detail.append(bbox(f"{rid}_coverboard", (page_w * 2 + 0.02, 0.006, page_h + 0.012), at(0, 0.003, 0), redc, 0.002, 1, rot_y))
     P.detail.append(bbox(f"{rid}_block", (page_w - 0.004, 0.01, page_h - 0.004), at(page_w / 2, 0.011, 0), K.paper, 0.003, 1, rot_y))
     from kit import no_baked_shadow
@@ -811,4 +811,242 @@ def drum_and_gong(K, name, x, y, z):
     gong = lathe(f"{name}_gong", [(0.0, 0.0), (0.2, 0.0), (0.24, 0.02), (0.24, 0.04), (0.0, 0.03)], (gx, y + 0.85, z), mat_cache(K, "gong_bronze", color=(0.34, 0.24, 0.1), rough=0.35), 20, axis="z")
     P.detail.append(gong)
     P.detail.append(cylinder(f"{name}_gcord", 0.003, 0.11, (gx, y + 1.12, z), K.cord, verts=4))
+    return P
+
+
+# ------------------------------------------------------------------ the 后堂: letter-lock box, code book, letters, rocking chair
+
+def ring_texture(K, W, R, slots=8):
+    """The lock rings' shared brass texture: across = the ring's width (u), around = its circumference (v). Each of the
+    `slots` cells has a blank face for the character (drawn by the game) and its position number 1..slots engraved
+    small under it. Cell k (number k + 1) is centred at angle k * 360/slots (v = (k + 0.5) / slots)."""
+    L = math.tau * R
+    cell = L / slots
+    lines = []
+    for k in range(slots):
+        yc = -L / 2 + (k + 0.5) * cell
+        lines.append((str(k + 1), cell * 0.26, 0.0, yc - cell * 0.33, None))
+    rules = []
+    path = tex5.printed_page(K._tex("lock_ring"), W, L, lines, FONT_ZH, bg=(0.5, 0.36, 0.14), ink=(0.12, 0.07, 0.02),
+                             dens=min(4000.0, 1020.0 / L), rules=rules, hrules=[-L / 2 + cell * j for j in range(1, slots)],
+                             rule_color=(0.3, 0.2, 0.07), edge=0.1, grain=1.2)
+    return material("lock_ring", tex=path, rough=0.35)
+
+
+def lock_ring(K, name, at, W, R, m, slots=8, seg=48):
+    """One ring of the 字码锁: a short brass cylinder on the x axis, its origin at its centre; angle a = 0 faces +z
+    and grows upwards (rotating the ring by -a_k about x brings cell k to the front). Rims a little proud."""
+    verts, faces, uvs = [], [], []
+    for i in range(seg + 1):
+        a = math.tau * i / seg
+        for x in (-W / 2, W / 2):
+            verts.append((x, R * math.sin(a), R * math.cos(a)))
+    for i in range(seg):
+        a0, a1 = 2 * i, 2 * i + 2
+        faces.append([a0, a1, a1 + 1, a0 + 1])
+        v0, v1 = i / seg, (i + 1) / seg
+        uvs.append([(0.0, v0), (0.0, v1), (1.0, v1), (1.0, v0)])
+    b = len(verts)
+    for x in (-W / 2, W / 2):                                   # flat ends (the box hides most of them)
+        c = len(verts)
+        verts.append((x, 0.0, 0.0))
+        for i in range(seg):
+            a = math.tau * i / seg
+            verts.append((x, R * 0.98 * math.sin(a), R * 0.98 * math.cos(a)))
+        for i in range(seg):
+            faces.append([c, c + 1 + i, c + 1 + (i + 1) % seg])
+            uvs.append([(0.02, 0.5)] * 3)
+    del b
+    ob = mesh(name, verts, faces, m, uvs=uvs, smooth=True)
+    from kit import _fix_normals
+    _fix_normals(ob)
+    for p in ob.data.polygons:
+        if len(p.vertices) == 3:
+            p.use_smooth = False
+    ob.location = T(*at)
+    return ob
+
+
+def lock_box(K, name, x, y, z, w=0.62, d=0.42, h=0.36, rings=5, R=0.034, W=0.046):
+    """The strongbox on the altar table with its brass letter lock: an elm box with iron corners, a separate lid
+    (box_lid, its origin on the hinge line at the back top edge), and on the front a brass plate holding `rings` rings
+    on one axle (ring_r1 .. ring_rK left to right, each its own object, origin at its centre). Returns Parts, ring
+    centres and the lid's hinge point."""
+    P = Parts()
+    lid_h = 0.09
+    body_h = h - lid_h
+    P.detail.append(bbox(f"{name}_body", (w, body_h, d), (x, y + body_h / 2, z), K.brown, 0.006, 1))
+    for k, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        P.detail.append(bbox(f"{name}_corner{k}", (0.05, body_h + 0.004, 0.05), (x + sx * (w / 2 - 0.022), y + body_h / 2, z + sz * (d / 2 - 0.022)), K.iron, 0.003, 1))
+    # the lock plate: a brass frame across the front with the ring window
+    pw = rings * (W + 0.008) + 0.06
+    plate_z = z + d / 2 + 0.006
+    ph = R * 2 + 0.05
+    py = y + body_h * 0.5
+    P.detail.append(bbox(f"{name}_plate", (pw, ph, 0.012), (x, py, plate_z), K.brass, 0.003, 1))
+    P.detail.append(bbox(f"{name}_plate_top", (pw, 0.012, R * 1.2), (x, py + R + 0.012, plate_z + R * 0.6), K.brass, 0.003, 1))
+    P.detail.append(bbox(f"{name}_plate_bot", (pw, 0.012, R * 1.2), (x, py - R - 0.012, plate_z + R * 0.6), K.brass, 0.003, 1))
+    axle_z = plate_z + 0.006 + R * 0.55
+    P.detail.append(cylinder(f"{name}_axle", 0.006, pw - 0.01, (x, py, axle_z), K.iron, axis="x", verts=8))
+    for k, sx in enumerate((-1, 1)):
+        P.detail.append(bbox(f"{name}_cheek{k}", (0.02, R * 2 + 0.03, R * 1.2), (x + sx * (pw / 2 - 0.012), py, axle_z), K.brass, 0.003, 1))
+    rm = ring_texture(K, W, R)
+    centres = []
+    from kit import no_baked_shadow
+    for k in range(rings):
+        cx = x - (rings - 1) / 2 * (W + 0.008) + k * (W + 0.008)
+        rg = lock_ring(K, f"ring_r{k + 1}", (cx, py, axle_z), W, R, rm)
+        no_baked_shadow(rg)
+        P.dynamic.append(rg)
+        centres.append((cx, py, axle_z))
+    # an index pointer over the rings (a small brass tongue at the top centre line)
+    P.detail.append(bbox(f"{name}_index", (pw - 0.04, 0.004, 0.006), (x, py + R + 0.004, axle_z + R * 0.9), K.brass, 0.001, 1))
+    # the lid: built at the hinge's origin (the back top edge) so it opens about x
+    from lib.geo import empty, join as gjoin
+    import bpy
+    hinge = (x, y + body_h, z - d / 2)
+    lp = [bbox(f"{name}_lid_a", (w + 0.012, lid_h, d + 0.012), (x, y + body_h + lid_h / 2, z), K.brown, 0.008, 2),
+          bbox(f"{name}_lid_band", (w + 0.016, 0.02, d + 0.016), (x, y + body_h + 0.012, z), K.iron, 0.003, 1),
+          bbox(f"{name}_lid_handle", (0.14, 0.02, 0.03), (x, y + h + 0.01, z), K.iron, 0.004, 1)]
+    bpy.context.view_layer.update()
+    lid = gjoin(lp, "box_lid")
+    # move the origin to the hinge line
+    from mathutils import Vector
+    hv = T(*hinge)
+    off = lid.matrix_world.inverted() @ hv
+    lid.data.transform(__import__("mathutils").Matrix.Translation(-off))
+    lid.location = lid.location + (lid.matrix_world.to_3x3() @ off)
+    del Vector, empty
+    no_baked_shadow(lid)
+    P.dynamic.append(lid)
+    return P, centres, hinge, (pw, ph, py, plate_z)
+
+
+def letter_bundle(K, name, x, y, z, rot_y=0.3, n=9):
+    """A tied bundle of letters: envelopes of slightly different sizes and paper, crossed with a red string."""
+    P = Parts()
+    c, s = math.cos(rot_y), math.sin(rot_y)
+    papers = [mat_cache(K, "env1", color=(0.72, 0.66, 0.52), rough=0.9), mat_cache(K, "env2", color=(0.62, 0.55, 0.42), rough=0.9),
+              mat_cache(K, "env3", color=(0.68, 0.6, 0.5), rough=0.9)]
+    yy = y
+    for k in range(n):
+        t = 0.006 + 0.002 * (k % 3)
+        w, d = 0.105 + 0.01 * ((k * 5) % 3), 0.2 + 0.012 * ((k * 7) % 3)
+        ob = bbox(f"{name}_env{k}", (w, t, d), (x + 0.004 * math.sin(k * 2.1), yy + t / 2, z + 0.005 * math.cos(k * 1.7)),
+                  papers[k % 3], 0.001, 1, rot_y + 0.04 * math.sin(k * 3.3))
+        P.detail.append(ob)
+        yy += t
+    red = mat_cache(K, "string_red", color=(0.45, 0.06, 0.04), rough=0.8)
+    H = yy - y
+    P.detail.append(box(f"{name}_str_a", (0.006, H + 0.006, 0.23), (x, y + H / 2, z), red, rot_y))
+    P.detail.append(box(f"{name}_str_b", (0.125, H + 0.006, 0.006), (x, y + H / 2, z), red, rot_y))
+    P.detail.append(lathe(f"{name}_knot", [(0.0, 0.0), (0.012, 0.002), (0.012, 0.008), (0.0, 0.01)], (x, yy, z), red, 8))
+    del c, s
+    return P, yy
+
+
+def rocking_chair(K, name, x, z, rot_y=0.0):
+    """The grandmother's rocking chair (摇椅), bentwood-and-cane style of the 1930s, one object with its origin at the
+    middle of the runners' contact line (the game rocks it about its local x). A folded quilt on the seat."""
+    parts = []
+    rad = 1.1
+    for k, sx in enumerate((-0.26, 0.26)):
+        verts, faces = [], []
+        n = 14
+        for i in range(n + 1):
+            a = -0.42 + 0.84 * i / n
+            zz = rad * math.sin(a)
+            yy = rad * (1 - math.cos(a))
+            for dy in (0.0, 0.035):
+                for dx in (-0.015, 0.015):
+                    verts.append((sx + dx, yy + dy, zz))
+        for i in range(n):
+            b0, b1 = 4 * i, 4 * (i + 1)
+            faces += [[b0, b1, b1 + 1, b0 + 1], [b0 + 2, b0 + 3, b1 + 3, b1 + 2], [b0, b0 + 2, b1 + 2, b1], [b0 + 1, b1 + 1, b1 + 3, b0 + 3]]
+        rn = mesh(f"{name}_runner{k}", verts, faces, K.brown)
+        from kit import _fix_normals
+        _fix_normals(rn)
+        parts.append(rn)
+        for j, (zz, top) in enumerate(((0.22, 0.42), (-0.2, 0.42))):
+            parts.append(cylinder(f"{name}_leg{k}_{j}", 0.016, top, (sx, top / 2 + 0.02, zz), K.brown, verts=8))
+        back = cylinder(f"{name}_back{k}", 0.016, 0.72, (sx, 0.78, -0.3), K.brown, verts=8)
+        back.rotation_euler.x = 0.28
+        parts.append(back)
+        arm = cylinder(f"{name}_arm{k}", 0.015, 0.5, (sx, 0.64, -0.02), K.brown, axis="z", verts=8)
+        parts.append(arm)
+    cane = mat_cache(K, "cane", color=(0.5, 0.4, 0.24), rough=0.8)
+    parts.append(bbox(f"{name}_seat", (0.52, 0.03, 0.46), (0.0, 0.44, 0.0), cane, 0.008, 1))
+    bk = bbox(f"{name}_backcane", (0.5, 0.56, 0.02), (0.0, 0.8, -0.3), cane, 0.006, 1)
+    bk.rotation_euler.x = 0.28
+    parts.append(bk)
+    parts.append(bbox(f"{name}_crest", (0.56, 0.06, 0.04), (0.0, 1.14, -0.4), K.brown, 0.01, 2))
+    parts[-1].rotation_euler.x = 0.28
+    parts.append(bbox(f"{name}_quilt", (0.44, 0.08, 0.34), (0.0, 0.5, 0.03), K.quilt, 0.03, 2))
+    import bpy
+    from lib.geo import join as gjoin
+    bpy.context.view_layer.update()
+    ob = gjoin(parts, name)
+    # the join keeps the first object's origin; put the origin at (0, 0, 0) of the build, then move the chair
+    ob.data.transform(ob.matrix_world)
+    ob.matrix_world = __import__("mathutils").Matrix.Identity(4)
+    ob.location = T(x, 0.0, z)
+    ob.rotation_euler.z = rot_y
+    return ob
+
+
+def moon_partition(K, name, cx, z, w, h, r, yc, t=0.08, n=40):
+    """圆光罩: a carved wooden partition across a room, a full-height board frame with a large round opening (radius
+    r, centre at height yc), its faces carved with a fret of small squares (a texture), a beaded brass ring round the
+    opening. Faces +z."""
+    P = Parts()
+    verts, faces = [], []
+    pts_in, pts_out = [], []
+    for i in range(n):
+        a = math.tau * i / n
+        dx, dy = math.sin(a), math.cos(a)
+        pts_in.append((cx + r * dx, yc + r * dy))
+        # the ray to the rectangle's edge
+        tx = (w / 2) / abs(dx) if abs(dx) > 1e-6 else 1e9
+        ty_up = (h - yc) / dy if dy > 1e-6 else 1e9
+        ty_dn = yc / -dy if dy < -1e-6 else 1e9
+        tt = min(tx, ty_up, ty_dn)
+        pts_out.append((cx + tt * dx, yc + tt * dy))
+    for zz in (z + t / 2, z - t / 2):
+        for (ax, ay), (bx, by) in zip(pts_in, pts_out):
+            verts.append((ax, ay, zz))
+            verts.append((bx, by, zz))
+    m = 2 * n
+    for i in range(n):
+        j = (i + 1) % n
+        a, b, c, d = 2 * i, 2 * i + 1, 2 * j + 1, 2 * j
+        faces.append([a, b, c, d])                                 # front
+        faces.append([m + a, m + d, m + c, m + b])                 # back
+        faces.append([a, d, m + d, m + a])                         # the opening's inner face
+    # the corners of the rectangle (the rays skip them): add four corner triangles front and back
+    corners = [(cx - w / 2, 0.0), (cx + w / 2, 0.0), (cx + w / 2, h), (cx - w / 2, h)]
+    for zz, flip in ((z + t / 2, False), (z - t / 2, True)):
+        for (qx, qy) in corners:
+            # nearest two outer points around this corner
+            best = sorted(range(n), key=lambda i: math.hypot(pts_out[i][0] - qx, pts_out[i][1] - qy))[:2]
+            i0, i1 = sorted(best)
+            if i1 - i0 > 1:
+                i0, i1 = i1, i0
+            vb = len(verts)
+            verts += [(pts_out[i0][0], pts_out[i0][1], zz), (qx, qy, zz), (pts_out[i1][0], pts_out[i1][1], zz)]
+            faces.append([vb, vb + 1, vb + 2] if not flip else [vb, vb + 2, vb + 1])
+    path = K._tex("fret")
+    if not os.path.exists(path):
+        tex5.fret(path, 512)
+    fm = material(f"{name}_fret", tex=path, rough=0.6)
+    ob = mesh(name, verts, faces, fm)
+    from kit import _fix_normals
+    _fix_normals(ob)
+    world_uvs(ob, 1.6)
+    P.detail.append(ob)
+    P.detail.append(lathe(f"{name}_ring", [(r - 0.02, -t / 2 - 0.01), (r + 0.03, -t / 2 - 0.01), (r + 0.03, t / 2 + 0.01),
+                                          (r - 0.02, t / 2 + 0.01)], (cx, yc, z), K.brass, 48, axis="z"))
+    # the frame's outer posts and the top beam
+    for k, sx in enumerate((-1, 1)):
+        P.detail.append(bbox(f"{name}_post{k}", (0.14, h, t + 0.04), (cx + sx * (w / 2 + 0.07), h / 2, z), K.brown, 0.008, 1))
+    P.detail.append(bbox(f"{name}_beam", (w + 0.28, 0.16, t + 0.06), (cx, h + 0.08, z), K.brown, 0.01, 1))
     return P
