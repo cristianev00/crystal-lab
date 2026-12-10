@@ -1,11 +1,11 @@
 /* Floor 5 · Room 4 ★★★  下人院 The servants' courtyard (artifacts/floor5-room4-spec.md). Every lamp is lit and the
-   register says every servant is home; in truth, at H o'clock (18-21, per PC) they all went out to the station to meet
+   register says every servant is home; in truth, that night at H o'clock (18-21, per PC) they all went out to the station to meet
    the young master. The hour is on the 水牌 by the courtyard gate (the hidden clue); the task box does not say it.
    Concept: change a record through a pointer.
    Three fixes: mark_left takes a Servant *s, writes through s->, and mark_all passes &list[i] and the hour H. */
 import type { Bilingual, CheckStep, Program, RoomLogic } from '../../../engine/contract.ts';
 import { type Floor5Data, register, type Servant } from '../data.ts';
-import { result, servantInit, servantLine, tryRun, zhNumber } from '../structs.ts';
+import { result, servantInit, servantLine, shichen, tryRun, zhNumber } from '../structs.ts';
 
 /* `param` is mark_left's first parameter, `body` its two lines, `call` the loop's line (with its comment, if any) */
 const source = (d: Floor5Data, param: string, body: string, call: string) => {
@@ -44,9 +44,10 @@ ${servantInit(list, '        ')}
 const STARTER_BODY = '    s.left = 1;\n    s.hour = hour;';
 const ANSWER_BODY = '    s->left = 1;\n    s->hour = hour;';
 
-/* the 水牌 by the gate (the hidden clue), as the scene brushes it on display.board: H in Chinese numerals */
+/* the 水牌 by the gate (the hidden clue), as the scene brushes it on display.board: the 时辰 that H falls in
+   (18 酉时, 19 and 20 戌时, 21 亥时) and H in Chinese numerals */
 export const boardText = (d: Floor5Data): string =>
-    `冬至　戌时　${zhNumber(d.room4.hour)}点全院出门　往车站接少爷　— 管家`;
+    `冬至　${shichen(d.room4.hour)}　${zhNumber(d.room4.hour)}点全院出门　往车站接少爷　— 管家`;
 
 /* what the notebook writes once the 水牌 is found (kit/notebook.ts of the next wave) */
 export const clueText = (d: Floor5Data): Bilingual => ({

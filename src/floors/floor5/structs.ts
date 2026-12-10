@@ -49,3 +49,9 @@ export function zhNumber(n: number): string {
     const tens = Math.floor(n / 10);
     return `${tens === 1 ? '' : DIGIT[tens]}十${DIGIT[n % 10]}`;
 }
+
+/* the 时辰 (two-hour watch) an evening hour falls in: 17-18 酉时, 19-20 戌时, 21-22 亥时 (the 水牌 names the right one) */
+export function shichen(hour: number): string {
+    const names = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+    return `${names[Math.floor(((hour + 1) % 24) / 2)]}时`;
+}

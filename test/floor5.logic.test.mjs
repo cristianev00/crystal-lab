@@ -10,12 +10,12 @@ import * as M from '../src/floors/floor5/minic.js';
 import { rooms } from '../src/floors/floor5/logic.ts';
 import { roomData, results, SERVANTS, SERVANT_ZH, HOURS, DOORS } from '../src/floors/floor5/data.ts';
 import { boardText, clueText } from '../src/floors/floor5/rooms/room4.logic.ts';
-import { zhNumber } from '../src/floors/floor5/structs.ts';
+import { shichen, zhNumber } from '../src/floors/floor5/structs.ts';
 
 const SEEDS = Array.from({ length: 100 }, (_, k) => 1 + k * 7919);
 let bad = 0;
 const fail = (msg) => { bad++; if (bad <= 30) console.log('  ✗ ' + msg); };
-const tally = { starters: 0, answers: 0, mains: 0, nearMisses: 0, cross: 0, errors: 0, data: 0 };
+const tally = { starters: 0, answers: 0, mains: 0, nearMisses: 0, cross: 0, errors: 0, data: 0, board: 0 };
 const room4 = rooms.find((r) => r.id === 4);
 
 const verdict = (room, src, D) => {
@@ -68,6 +68,10 @@ for (const seed of SEEDS) {
     if (results(D)[3] !== R.hour) fail(`seed ${seed}: r4 ${results(D)[3]} is not H ${R.hour}`);
     if (room4.hidden(D) !== String(R.hour)) fail(`seed ${seed}: hidden ${room4.hidden(D)}`);
     if (!boardText(D).includes(`${zhNumber(R.hour)}点`)) fail(`seed ${seed}: the board does not say ${zhNumber(R.hour)}点`);
+    /* the board names the 时辰 H falls in: 18 酉时, 19 and 20 戌时, 21 亥时 */
+    const SHICHEN = { 18: '酉时', 19: '戌时', 20: '戌时', 21: '亥时' };
+    if (shichen(R.hour) !== SHICHEN[R.hour] || !boardText(D).startsWith(`冬至　${SHICHEN[R.hour]}　${zhNumber(R.hour)}点`)) fail(`seed ${seed}: board "${boardText(D)}" does not name ${SHICHEN[R.hour]} for H ${R.hour}`);
+    else tally.board++;
     if (!clueText(D).en.includes(String(R.hour))) fail(`seed ${seed}: the notebook clue does not say ${R.hour}`);
 
     /* starter, answer, its main */
@@ -134,6 +138,6 @@ for (const [seed, p] of Object.entries(PINNED)) {
 }
 
 console.log(`${SEEDS.length} PCs · starters fail ${tally.starters} · answers pass ${tally.answers} (mains print ${tally.mains}) · near-misses fail ${tally.nearMisses} (interpreter errors ${tally.errors}) · other PCs' hours fail ${tally.cross}`);
-console.log(`data: ${tally.data} lists checked · H seen {${[...hoursSeen].sort()}} · lists per PC {${[...listCounts].sort()}} · list sizes {${[...sizesSeen].sort()}} · pinned seeds ${Object.keys(PINNED).length}`);
+console.log(`data: ${tally.data} lists checked · H seen {${[...hoursSeen].sort()}} · lists per PC {${[...listCounts].sort()}} · list sizes {${[...sizesSeen].sort()}} · pinned seeds ${Object.keys(PINNED).length} · boards name the right 时辰 ${tally.board}`);
 console.log(bad ? `\n${bad} problem(s)` : '\nall good');
 process.exit(bad ? 1 : 0);
