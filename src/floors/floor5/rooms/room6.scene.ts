@@ -85,13 +85,13 @@ const LOOK = {
     exposure: 1.4,
     background: '#040507',
     fog: ['#07080b', 0.02] as const,
-    book: { camera: { x: -1.58, y: 1.71, z: -4.36 }, look: { x: -1.62, y: 1.72, z: -4.832 }, fov: 40 } as Shot,
-    /* the letter, close (in front of the lid, facing the rest camera) */
-    letter: { camera: { x: 0.1, y: 1.46, z: -2.62 }, look: { x: 0, y: 1.44, z: -3.33 }, fov: 42 } as Shot,
+    book: { camera: { x: -1.57, y: 1.71, z: -4.2 }, look: { x: -1.62, y: 1.72, z: -4.832 }, fov: 40 } as Shot,
+    /* the letter, close (in front of the lid), set high in the frame: the subtitles take the lower part */
+    letter: { camera: { x: 0.08, y: 1.42, z: -2.2 }, look: { x: 0, y: 1.4, z: -3.33 }, fov: 40 } as Shot,
     /* the door to the river path and the lanterns beyond it, from behind the altar table */
-    door: { camera: { x: 0.7, y: 1.45, z: -6.3 }, look: { x: 0.4, y: 1.15, z: -20 }, fov: 50 } as Shot,
-    /* where Felix stands in the doorway, and the lanterns' height */
-    felix: { x: 0.85, z: -9.7 },
+    door: { camera: { x: 0.8, y: 1.4, z: -7.1 }, look: { x: 0.45, y: 1.2, z: -20 }, fov: 52 } as Shot,
+    /* where Felix stands in the doorway (to the right: the lanterns go off to the left), and the lanterns' height */
+    felix: { x: 1.1, z: -9.75 },
     lanternY: 0.95,
 };
 
