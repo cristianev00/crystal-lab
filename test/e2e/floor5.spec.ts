@@ -281,6 +281,9 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
             await page.waitForTimeout(1500);
             const c = (await centreOf(page, name)) as { x: number; y: number };
             const all0 = await usedAll(page);
+            /* every middle as it is when the click lands (a click that lands moves the camera) */
+            const middles: Record<string, { x: number; y: number } | null> = {};
+            for (const n of PICKS) middles[n] = await centreOf(page, n);
             const before = await used(page, name);
             await page.mouse.click(c.x + dx, c.y + dy);
             await page.waitForTimeout(300);
@@ -290,7 +293,7 @@ test('every pickable takes a click 25 px off its middle, four ways, at 1366x768'
                 const got = Object.keys(all1).filter((k) => all1[k] !== all0[k]);
                 /* the one allowed exception: the click went to a neighbour whose own middle is nearer the click
                    than this one's (at rest the register and the bells are about 23 px apart): that is the neighbour */
-                const other = got.length === 1 && got[0] !== name ? await centreOf(page, got[0] as string) : null;
+                const other = got.length === 1 && got[0] !== name ? (middles[got[0] as string] ?? null) : null;
                 const px = c.x + dx;
                 const py = c.y + dy;
                 if (other && Math.hypot(other.x - px, other.y - py) < Math.hypot(c.x - px, c.y - py)) {
