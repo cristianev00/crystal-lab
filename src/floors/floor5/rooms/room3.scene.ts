@@ -442,7 +442,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room3Built {
         },
         qa: {
             state: () => ({
-                thread: { ...thread },
+                thread: { to: thread.to, k: thread.k, slack: thread.slack, burn: thread.burn, glow: thread.glow },
                 tick: +tickK.k.toFixed(2),
                 incense: sticks.map((s) => +s.on.k.toFixed(2)),
                 sticks: sticks.map((s) => +s.left.k.toFixed(2)),

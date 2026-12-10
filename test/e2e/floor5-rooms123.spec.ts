@@ -395,6 +395,7 @@ for (const index of [0, 1, 2]) {
         const wrong: string[] = [];
         for (const name of PICKS[index] as string[]) {
             await atRest(page);
+            await page.waitForTimeout(1500); /* the camera eases back after the last close-up */
             const guess = await centreOf(page, name);
             expect(guess, `${name} is in the rest view`).not.toBeNull();
             await page.mouse.move(guess?.x ?? 0, guess?.y ?? 0);
@@ -410,6 +411,7 @@ for (const index of [0, 1, 2]) {
         expect(wrong, 'clicks that went elsewhere').toEqual([]);
         /* the door to the next room: no pickable answers a click on it */
         await atRest(page);
+        await page.waitForTimeout(1500);
         const d = await nodeCentre(page, DOOR[index] as string);
         if (d) {
             const before = await usedAll(page);

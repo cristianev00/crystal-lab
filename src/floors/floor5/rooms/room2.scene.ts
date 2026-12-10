@@ -104,6 +104,7 @@ interface Parts {
     director(): Dread | null;
     rest(): void;
     shots: { ledger: Shot; abacus: Shot };
+    boy: ReturnType<typeof walker>;
 }
 
 function emptyRoom(d: Floor5Data): Room2Built {
@@ -165,16 +166,17 @@ function build(ctx: SceneContext, d: Floor5Data): Room2Built {
         Number(pl.props.d),
     );
     ledgerHit.name = 'ledger_hit';
-    /* the abacus's marker box reaches over the brass strip in front of it: cut back to the frame behind the strip */
+    /* the abacus's marker box reaches over the brass strip in front of it: cut back to the frame behind the strip, and
+       raised (the abacus lies flat: from the rest view its own box is a sliver just over the strip's) */
     const pa = room.markers.require('pickable', 'abacus');
     const ps = room.markers.require('pickable', 'strip');
     const front = ps.position.z - Number(ps.props.d) / 2 - 0.004;
     const back = pa.position.z - Number(pa.props.d) / 2;
     const abacusHit = hitBox(
         room.group,
-        { x: pa.position.x, y: pa.position.y, z: (front + back) / 2 },
+        { x: pa.position.x, y: pa.position.y + 0.07, z: (front + back) / 2 },
         Number(pa.props.w),
-        Number(pa.props.h),
+        Number(pa.props.h) + 0.14,
         front - back,
     );
     abacusHit.name = 'abacus_hit';
@@ -287,6 +289,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room2Built {
         Object.assign(ledger, { total: '', shown: 0, stamp: 0, master: 0 });
         draw();
         beads.reset();
+        boy.reset();
     };
 
     const parts: Parts = {
@@ -299,6 +302,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room2Built {
         director: () => director,
         rest: restState,
         shots: { ledger: LOOK.ledger, abacus: abacusShot },
+        boy,
     };
 
     reaches.adopt();
@@ -416,6 +420,8 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
     sound('thud', { volume: 0.3, rate: 1.4 });
     await tween(p.ledger, { stamp: 1, duration: 0.18, ease: 'power3.in', onUpdate: () => p.drawLedger() });
     await wait(1.2);
+    /* he goes to the door at the back (out of the door shot's way), and it opens */
+    void p.boy.walk({ x: 2.3, z: -2.4 }, 2.4);
     await doorShot(p.stage, p.door, LOOK.wide);
 }
 
