@@ -40,6 +40,16 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
   Wave 25: floor5-logic (Opus: rooms 1,2,3,5,6 logic, meta, room 4 starter, story doc), floor5-blender2 (Opus: kit
   fixes pivot→hang, cliff snow, lattice; rooms 1,2,3,5,6; room 4 re-bake), floor5-media (Sonnet max:
   media-requests-floor5.md with credit estimate; generates nothing).
+- Wave 25 logic merged (6ef5a26) and room 4 starter cut to 20 lines (8d7fc99); media requests merged
+  (artifacts/media-requests-floor5.md). User 2026-12-10: Claude generates HIGH audio only; test 3 father voices;
+  arrival train = Floor 4's dark-green carriage; finale = Clara's 8 notes played by the game over a bed.
+- ElevenLabs 2026-12-10 (free tier; usage endpoint `/v1/usage/character-stats`, the subscription counter lags):
+  price is 10 credits/s for sound effects (the low column), 1/char TTS. Made into media-in/floor5 (gitignored):
+  12 HIGH sfx, amb-courtyard/cave/ancestral, voice-watchman.mp3 (Callum N2lVS1w4EtoT3dr4eOWO, the call WITHOUT the
+  hour word: 一/二/三更 were misread three times, rejects in media-in/floor5/rejected; the knock groups give the hour),
+  father test line in George/Brian/Bill (voice-test/, all transcribe word for word). Spent 983 today (TTS 257, SFX
+  695, STT 31); about 7,290 left. **Music API is refused on the free plan** (402 paid_plan_required): music-rooms
+  and music-finale must be made by the user on the website. Still to make: the father's 2 lines once a voice is chosen.
 - `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)
