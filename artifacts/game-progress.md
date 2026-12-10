@@ -17,6 +17,10 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
   Known gaps: most struct errors are run-time (like the rest of minic); no nested structs, no unions; Chinese error text
   not reviewed by a native speaker. (In a worktree whose node_modules is a symlink, Vite refuses the draco `?url`
   import, so golden/floor4 test files fail to load there; give worktrees a real install or run those on main.)
+- Phase 3 (pilot room 4, 下人院) started 2026-12-10, user said "pilot room 4". Spec: `artifacts/floor5-room4-spec.md`.
+  Wave 23 (parallel): wave23/floor5-core (Opus: data.ts, structs.ts, room4.logic.ts, logic test, package scripts,
+  story doc) and wave23/floor5-blender (Opus: blender/floor5 kit + room 4, models/room4.glb). Next: wave 24 scene.
+- `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)
 - Outline, rooms, meta (字码锁, `Lock key = {…}`) and scares approved as written in floor5-concepts.md, **with** the
