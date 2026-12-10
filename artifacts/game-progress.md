@@ -1,5 +1,32 @@
 # crystal-lab: progress log
 
+## Current job (from 2026-12-10): Floor 5 (Class 4, structures) · 巩县老宅
+Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to come:
+`sessions/15-structures/story/floor5-story.md`.
+
+### Status
+- Phase 0 done 2026-12-10: Floors 1–4 built from `main` 13bce7d; hashes saved (scratchpad `pre.sha`):
+  dist 2abd288c · dist-floor2 e0f682e0 · dist-floor3 bda1faff · dist-floor4 717392af. Sizes 2.9 / 12 / 14 / 41 MB.
+- Phase 1 done 2026-12-10: `artifacts/floor5-research.md`, `artifacts/floor5-concepts.md`, approved by the user.
+- Phase 2 (interpreter) started 2026-12-10: wave22/floor5-minic, Opus medium.
+
+### Decisions (user, 2026-12-10)
+- Outline, rooms, meta (字码锁, `Lock key = {…}`) and scares approved as written in floor5-concepts.md, **with** the
+  苏州码子 code book.
+- Hidden clues in rooms 3, 4, 5 (族谱 entry, watchman's board, 礼单 cover) + the code book; room 2 gives its values.
+- Interpreter: **Floor 5 gets its own copy** (`src/floors/floor5/minic.js`, swapped in by vite.config.js only for
+  VITE_FLOOR=5). `src/minic.js` stays untouched, so Floors 1–4 stay byte-identical.
+- Felix stays subtitle-only (no voice).
+
+### Facts found while reading
+- `src/minic.js` has **no pointers at all**: no unary `&` or `*`, no `->`, no `NULL`; `struct`/`typedef` are only
+  reserved words. Structs therefore need a small pointer model too (pointer to a struct or to an array element only).
+- Every floor bundles `src/minic.js` through `src/engine/run.ts`, so any edit to it changes all four floors' bytes.
+- Session 09 teaches: `struct`, `typedef struct {…} T;`, `.` vs `->`, arrays of structs, pass by value = copy,
+  `const T *`, return `&list[i]` or `NULL` and check it, `enum` for states, designated initialisers (`.id = 1`).
+- Memory (2026-12-09): hidden "find the note" clues only in room 5 and the bonus on Floor 4; the Floor 5 brief asks
+  for one in each of rooms 2–5. Asked the user.
+
 ## Current job (from 2026-12-08): new architecture + Floor 4 (strings)
 Brief: `sessions/14-strings/floor4-orchestrator-prompt.md`.
 
