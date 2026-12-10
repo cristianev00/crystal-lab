@@ -1,17 +1,25 @@
 /* manifest.ts  -  Floor 5, 巩县老宅 the old house in Gongxian: the 孟 manor on 冬至 night, 1936 (structs).
    Rooms are contract rooms (architecture §4): pure logic (rooms/roomN.logic.ts) + a three.js scene
    (rooms/roomN.scene.ts) built from the baked Blender rooms in models/ (engine/assets/bakedRoom.ts).
-   The pilot: only room 4 (下人院 the servants' courtyard) is built. Its scene is wrapped in withResult
-   (kit/notebook.ts), which writes the solved room's result r4 into the clue notebook; the 水牌 clue goes there when
-   it is found. */
+   Built so far: rooms 1 (门房 the gate house), 2 (账房 the counting house), 3 (祠堂 the ancestral hall) and 4 (下人院
+   the servants' courtyard). Room 4's scene is wrapped in withResult (kit/notebook.ts), which writes the solved room's
+   result r4 into the clue notebook; rooms 1-3 in withNote (kit/notes123.ts), the same for r1-r3 and room 3's
+   世系图 clue. */
 import { loadBakedRooms } from '../../engine/assets/bakedRoom.ts';
 import type { ContractRoom, FloorManifest } from '../../engine/contract.ts';
 import { fitTask } from '../floor4/kit/taskFit.ts';
 import { type Floor5Data, roomData } from './data.ts';
 import { loadArt } from './kit/art.ts';
 import { withResult } from './kit/notebook.ts';
+import { withNote } from './kit/notes123.ts';
 import { loadPivotFixes } from './kit/pivots.ts';
 import { SCARES_KEY } from './kit/scares.ts';
+import { room1 } from './rooms/room1.logic.ts';
+import { room1Scene } from './rooms/room1.scene.ts';
+import { room2 } from './rooms/room2.logic.ts';
+import { room2Scene } from './rooms/room2.scene.ts';
+import { room3 } from './rooms/room3.logic.ts';
+import { room3Scene } from './rooms/room3.scene.ts';
 import { room4 } from './rooms/room4.logic.ts';
 import { room4Scene } from './rooms/room4.scene.ts';
 
@@ -19,6 +27,9 @@ import { room4Scene } from './rooms/room4.scene.ts';
 const models = import.meta.glob<string>('./models/*.glb', { eager: true, query: '?url', import: 'default' });
 
 const rooms: ContractRoom<Floor5Data>[] = [
+    { kind: 'contract', logic: room1, scene: withNote(1, room1Scene), ambience: 'wind' },
+    { kind: 'contract', logic: room2, scene: withNote(2, room2Scene), ambience: 'house' },
+    { kind: 'contract', logic: room3, scene: withNote(3, room3Scene), ambience: 'house' },
     { kind: 'contract', logic: room4, scene: withResult(4, room4Scene), ambience: 'wind' },
 ];
 
