@@ -12,6 +12,7 @@ import { gsap } from 'gsap';
 import * as THREE from 'three';
 import type { BakedDoor, BakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { audioOut, soundOn } from '../../../engine/audio/sound.ts';
+import { SAMPLE } from './sampleNames.ts';
 import { play } from './samples.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
@@ -266,7 +267,7 @@ function tone(o: { ctx: AudioContext; out: GainNode }, at: number, freq: number,
 
 /* a candle catching inside a paper lantern: a soft breath, then a low flutter */
 export function lanternLight({ volume = 0.5, delay = 0 } = {}): void {
-    if (play('sfx-lantern-light', { volume, delay })) return;
+    if (play(SAMPLE.lanternLight, { volume, delay })) return;
     const o = out();
     if (!o) return;
     const t = o.ctx.currentTime + delay;
@@ -284,17 +285,17 @@ export function bead({ volume = 0.5, delay = 0 } = {}): void {
 }
 /* the beads run: the recording, else a quick run of clicks */
 export function abacusRun({ volume = 0.5, clicks = 8 } = {}): void {
-    if (play('sfx-abacus-run', { volume })) return;
+    if (play(SAMPLE.abacus, { volume })) return;
     for (let k = 0; k < clicks; k++)
         bead({ volume: volume * (0.6 + Math.random() * 0.4), delay: k * 0.07 + Math.random() * 0.03 });
 }
 
 /* a brush stroke (the recording, else kit/sound.ts's breath of noise is the caller's) */
-export const brushSample = (volume = 0.5): boolean => !!play('sfx-brush', { volume });
+export const brushSample = (volume = 0.5): boolean => !!play(SAMPLE.brush, { volume });
 
 /* a match struck and the incense catching */
 export function incenseLight({ volume = 0.5, delay = 0 } = {}): void {
-    if (play('sfx-incense-light', { volume, delay })) return;
+    if (play(SAMPLE.incense, { volume, delay })) return;
     const o = out();
     if (!o) return;
     const t = o.ctx.currentTime + delay;
@@ -324,4 +325,4 @@ export function puff({ volume = 0.5, delay = 0 } = {}): void {
 }
 
 /* the recorded bead run, if it is decoded (else the caller clicks bead by bead) */
-export const abacusSample = (volume = 0.5): boolean => !!play('sfx-abacus-run', { volume });
+export const abacusSample = (volume = 0.5): boolean => !!play(SAMPLE.abacus, { volume });

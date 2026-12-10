@@ -39,6 +39,7 @@ import {
     twinDoor,
     wait,
 } from '../kit/rooms123.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
 import { prefetch, setBed, setMusic } from '../kit/samples.ts';
 import { codeRunning } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
@@ -130,9 +131,9 @@ function build(ctx: SceneContext, d: Floor5Data): Room2Built {
     const lensOf = lens(stage, rest, LOOK.ledger);
     const frames: ((dt: number, t: number) => void)[] = [];
     const stops: (() => void)[] = [];
-    setBed('amb-cave');
-    setMusic('music-rooms');
-    prefetch('sfx-abacus-run', 'sfx-brush');
+    setBed(SAMPLE.ambCave);
+    setMusic(SAMPLE.musicRooms);
+    prefetch(SAMPLE.abacus, SAMPLE.brush);
 
     /* ------------------------------------------------------------ the ledger page */
 

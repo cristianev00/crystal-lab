@@ -42,6 +42,7 @@ import {
     twinDoor,
     wait,
 } from '../kit/rooms123.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
 import { prefetch, setBed, setMusic } from '../kit/samples.ts';
 import { codeRunning } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
@@ -213,9 +214,9 @@ function build(ctx: SceneContext, d: Floor5Data): Room1Built {
     const lensOf = lens(stage, rest, bookShot);
     const frames: ((dt: number, t: number) => void)[] = [];
     const stops: (() => void)[] = [];
-    setBed('amb-courtyard');
-    setMusic('music-rooms');
-    prefetch('sfx-lantern-light');
+    setBed(SAMPLE.ambCourtyard);
+    setMusic(SAMPLE.musicRooms);
+    prefetch(SAMPLE.lanternLight);
 
     room.node('sky_dome')?.traverse((o: Three) => {
         if (o.isMesh) o.material.fog = false;

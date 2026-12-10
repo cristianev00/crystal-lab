@@ -6,6 +6,9 @@ import { type StaticServer, serveStatic } from '../../scripts/golden/static-serv
 import { type Floor5Data, roomData } from '../../src/floors/floor5/data.ts';
 import { CREDIT } from '../../src/floors/floor5/kit/ending.ts';
 import { resultText } from '../../src/floors/floor5/kit/notebook.ts';
+import { room1 } from '../../src/floors/floor5/rooms/room1.logic.ts';
+import { room2 } from '../../src/floors/floor5/rooms/room2.logic.ts';
+import { room3 } from '../../src/floors/floor5/rooms/room3.logic.ts';
 import { room4 } from '../../src/floors/floor5/rooms/room4.logic.ts';
 import { room5, clueText as room5Clue } from '../../src/floors/floor5/rooms/room5.logic.ts';
 import { LOCK_HINTS, room6 } from '../../src/floors/floor5/rooms/room6.logic.ts';
@@ -30,9 +33,9 @@ const FLOOR5: FloorDef = {
     store: 'escape5.',
 };
 
-/* the rooms built so far (room 4, room 5, the bonus): room 4's SOLVED verdict leads on to room 5 */
-const ROOMS = [room4, room5, room6] as const;
-/* the Game's room index: 0 room 4, 1 room 5, 2 the bonus */
+/* the floor's rooms in order (rooms 1-5, then the bonus); the tests jump to the room they check */
+const ROOMS = [room1, room2, room3, room4, room5, room6] as const;
+/* the Game's room index: 3 room 4, 4 room 5, 5 the bonus */
 
 function plan(): FloorPlan {
     return {
@@ -176,7 +179,7 @@ const wrongKey = bonusAnswer.replace(answerKey, keyLine([(R6.positions[0] % 8) +
 
 test('room 5: the starter counts but never totals (the 合计 stays blank)', async ({ game, page }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await expect.poll(async () => (await qa(page))?.lanterns?.length, { message: 'the courtyard is built' }).toBe(8);
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('notYet');
@@ -200,11 +203,11 @@ test(`room 5: the answer (the bride's side, b = ${R5.bride}) opens the curtain o
     page,
 }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await game.setCode(room5.answer(DATA));
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('solved');
-    await game.expectNextButton(1);
+    await game.expectNextButton(4);
     const s = await qa(page);
     expect(s.curtain, 'the curtain drawn back').toBeCloseTo(0.15, 2);
     expect(s.clock, 'the clock on the stage').toBe(true);
@@ -218,7 +221,7 @@ test(`room 5: the answer (the bride's side, b = ${R5.bride}) opens the curtain o
 
 test("room 5: another side's total is NOT YET (its lines light, then fade)", async ({ game, page }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await game.setCode(room5.answer(DATA).replace(`tally(g, 6, ${R5.bride})`, `tally(g, 6, ${R5.groom})`));
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('notYet');
@@ -232,7 +235,7 @@ test("room 5: another side's total is NOT YET (its lines light, then fade)", asy
 
 test('room 5: the slip in the cover goes into the notebook when read', async ({ game, page }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await expect.poll(async () => (await qa(page))?.clue).toBe(false);
     await call(page, 'clue');
     await expect.poll(async () => (await qa(page))?.clue, { timeout: 20_000 }).toBe(true);
@@ -242,7 +245,7 @@ test('room 5: the slip in the cover goes into the notebook when read', async ({ 
 
 test('room 5: the lantern scare goes dark courtyard by courtyard and puts everything back', async ({ game, page }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(1);
+    await game.jumpTo(4);
     await expect.poll(async () => (await qa(page))?.lanterns?.length).toBe(8);
     void call(page, 'fire', 'lanterns');
     await expect
@@ -263,7 +266,7 @@ test('bonus: the starter latest() (best = NULL) stops with PROBLEM IN YOUR CODE 
     page,
 }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(2);
+    await game.jumpTo(5);
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('problem');
     expect(verdict.text).toContain('NULL');
@@ -277,7 +280,7 @@ test('bonus: three wrong keys jam the lock for 15 s with hint 1 on the code book
     page,
 }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(2);
+    await game.jumpTo(5);
     await game.setCode(wrongKey);
     for (let k = 1; k <= 2; k++) {
         const v = await game.run();
@@ -308,11 +311,11 @@ test('bonus: the right key opens the lock and the finale runs to the ending card
     page,
 }) => {
     await game.open(`${game.url}&calm`);
-    await game.jumpTo(2);
+    await game.jumpTo(5);
     await game.setCode(bonusAnswer);
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('solved');
-    await game.expectNextButton(2);
+    await game.expectNextButton(5);
     const s = await qa(page);
     expect(s.word).toBe(R6.phrase);
     expect(s.lit).toEqual([true, true, true, true, true]);
@@ -332,7 +335,7 @@ test('bonus: the right key opens the lock and the finale runs to the ending card
 for (const how of ['Esc', 'the Skip button'] as const)
     test(`bonus: ${how} skips the finale to the ending card`, async ({ game, page }) => {
         await game.open(`${game.url}&calm`);
-        await game.jumpTo(2);
+        await game.jumpTo(5);
         await game.setCode(bonusAnswer);
         await page.locator('#run').click();
         const skip = page.locator('#scene .f5-skip');

@@ -5,6 +5,9 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { type StaticServer, serveStatic } from '../../scripts/golden/static-server';
 import { type Floor5Data, roomData } from '../../src/floors/floor5/data.ts';
 import { resultText } from '../../src/floors/floor5/kit/notebook.ts';
+import { room1 } from '../../src/floors/floor5/rooms/room1.logic.ts';
+import { room2 } from '../../src/floors/floor5/rooms/room2.logic.ts';
+import { room3 } from '../../src/floors/floor5/rooms/room3.logic.ts';
 import { clueText, room4 } from '../../src/floors/floor5/rooms/room4.logic.ts';
 import { room5 } from '../../src/floors/floor5/rooms/room5.logic.ts';
 import { room6 } from '../../src/floors/floor5/rooms/room6.logic.ts';
@@ -32,8 +35,8 @@ const FLOOR5: FloorDef = {
     store: 'escape5.',
 };
 
-/* the rooms built so far (room 4, room 5, the bonus): room 4's SOLVED verdict leads on to room 5 */
-const ROOMS = [room4, room5, room6] as const;
+/* the floor's rooms in order (rooms 1-5, then the bonus); the tests jump to the room they check */
+const ROOMS = [room1, room2, room3, room4, room5, room6] as const;
 
 function plan(): FloorPlan {
     return {
@@ -164,7 +167,8 @@ const qa = (page: Page): Promise<QaState | null> =>
 
 test('student mode: room 4 loads from one self-contained file, with the courtyard built', async ({ game, page }) => {
     await game.open();
-    await game.expectRoomShown(0);
+    await game.jumpTo(3); /* room 4 */
+    await game.expectRoomShown(3);
     await expect(page).toHaveTitle('密室逃脱 · 钟表匠的房子 · 第五层');
     await expect(page.locator('#answer')).toBeHidden();
     await expect(page.locator('#scares')).toBeVisible();
@@ -179,6 +183,7 @@ test('student mode: room 4 loads from one self-contained file, with the courtyar
 
 test("the untouched starter fails with the room's own message (the ink fades: a copy)", async ({ game, page }) => {
     await game.open();
+    await game.jumpTo(3); /* room 4 */
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('notYet');
     expect(verdict.text).toContain('墨迹马上又淡了');
@@ -194,10 +199,11 @@ test(`the answer with this PC's hour (H = ${H}) solves the room and writes r4 = 
     page,
 }) => {
     await game.open();
+    await game.jumpTo(3); /* room 4 */
     await game.setCode(room4.answer(DATA));
     const verdict = await game.run();
     expect(verdict.kind, verdict.text).toBe('solved');
-    await game.expectNextButton(0);
+    await game.expectNextButton(3);
     const r4 = resultText(4, DATA) as { zh: string; en: string };
     expect(r4.zh).toContain(`r4 = ${H}`);
     await expect(game.cluebook).toContainText(r4.zh);
@@ -212,6 +218,7 @@ test(`the answer with this PC's hour (H = ${H}) solves the room and writes r4 = 
 
 test("a neighbour's hour is NOT YET (written, then crossed out)", async ({ game }) => {
     await game.open();
+    await game.jumpTo(3); /* room 4 */
     const other = H === 21 ? 20 : H + 1;
     await game.setCode(room4.answer(DATA).replace(`mark_left(&list[i], ${H});`, `mark_left(&list[i], ${other});`));
     const verdict = await game.run();
@@ -298,6 +305,7 @@ const atRest = (page: Page) =>
 
 test('every pickable takes a click 25 px off its middle, four ways, at 1366x768', async ({ game, page }) => {
     await game.open(`${game.url}&calm`);
+    await game.jumpTo(3); /* room 4 */
     await page.waitForTimeout(3500); /* the walk in */
     const misses: string[] = [];
     const nearer: string[] = [];
@@ -363,6 +371,7 @@ test('clicking the 水牌 by the gate gives the close-up and writes the clue int
     const clue = clueText(DATA);
     expect(clue.zh).toContain(`H = ${H}`);
     await game.open(`${game.url}&calm`);
+    await game.jumpTo(3); /* room 4 */
     await page.waitForTimeout(3500);
     await expect(game.cluebook).toHaveText('');
     const c = await centreOf(page, 'clue_board_hit');
@@ -381,12 +390,14 @@ test('clicking the 水牌 by the gate gives the close-up and writes the clue int
     expect((await qa(page))?.clue).toBe(true);
     /* kept across a reload */
     await game.reload();
+    await game.jumpTo(3); /* unsolved, so the reload starts at room 1 again */
     await expect(game.cluebook).toContainText(clue.zh);
 });
 
 test('the second hint asks first and costs a star', async ({ game, page }) => {
-    const room = plan().rooms[0];
+    const room = plan().rooms[3];
     await game.open();
+    await game.jumpTo(3); /* room 4 */
     await page.locator('#hint').click();
     await expect(game.hints).toHaveCount(1);
     await expect(game.hints.nth(0)).toContainText(htmlText(room.hints[0].zh));
@@ -402,6 +413,7 @@ test('the second hint asks first and costs a star', async ({ game, page }) => {
 
 test('#teacher shows the hour in the task box and the answer button fills in the answer', async ({ game, page }) => {
     await game.open(`${game.origin}/#teacher&seed=${SEED}`);
+    await game.jumpTo(3); /* room 4 */
     await expect(page.locator('#task')).toContainText(`H = ${H}`);
     await expect(page.locator('#answer')).toBeVisible();
     await page.locator('#answer').click();
@@ -411,6 +423,7 @@ test('#teacher shows the hour in the task box and the answer button fills in the
 
 test('the 惊吓 switch off: no fright starts, even with time running fast', async ({ game, page }) => {
     await game.open();
+    await game.jumpTo(3); /* room 4 */
     await page.locator('#scares').click();
     expect(await page.evaluate(() => localStorage.getItem('escape5.scares'))).toBe('off');
     await page.evaluate(() => {
@@ -430,6 +443,7 @@ test('the 惊吓 switch off: no fright starts, even with time running fast', asy
 
 test('with the 惊吓 switch on, the frights come and put the room back', async ({ game, page }) => {
     await game.open();
+    await game.jumpTo(3); /* room 4 */
     await page.evaluate(() => {
         const q = (window as unknown as { __F5_DREAD__?: { warp: number } }).__F5_DREAD__;
         if (q) q.warp = 60;

@@ -34,6 +34,7 @@ import { isFound, markFound } from '../kit/notebook.ts';
 import { jotRoom123 } from '../kit/notes123.ts';
 import { drawZupu, ZUPU } from '../kit/pages123.ts';
 import { face, flame, flameFrame, hitBox, incenseLight, puff, tween, twinDoor, wait } from '../kit/rooms123.ts';
+import { SAMPLE } from '../kit/sampleNames.ts';
 import { prefetch, setBed, setMusic } from '../kit/samples.ts';
 import { codeRunning } from '../kit/scares.ts';
 import { walker } from '../kit/walker.ts';
@@ -174,9 +175,9 @@ function build(ctx: SceneContext, d: Floor5Data): Room3Built {
     const lensOf = lens(stage, rest, LOOK.zupu);
     const frames: ((dt: number, t: number) => void)[] = [];
     const stops: (() => void)[] = [];
-    setBed('amb-ancestral');
-    setMusic('music-rooms');
-    prefetch('sfx-incense-light');
+    setBed(SAMPLE.ambAncestral);
+    setMusic(SAMPLE.musicRooms);
+    prefetch(SAMPLE.incense);
 
     /* ------------------------------------------------------------ the 族谱 page (before the scroll: they share a material) */
 
