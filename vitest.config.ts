@@ -9,7 +9,9 @@ import { configDefaults, defineConfig } from 'vitest/config';
 
 /* The old runners are plain scripts with top-level code and process.exit(): Vitest must not import them. */
 const LEGACY_RUNNERS = [
-    ...['minic', 'minic-strings', 'answers', 'floor2', 'floor3', 'editor-enter'].map((n) => `test/${n}.test.js`),
+    ...['minic', 'minic-strings', 'minic-structs', 'answers', 'floor2', 'floor3', 'editor-enter'].map(
+        (n) => `test/${n}.test.js`,
+    ),
     'test/floor4.logic.test.mjs',
 ];
 
