@@ -8,7 +8,15 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
 - Phase 0 done 2026-12-10: Floors 1–4 built from `main` 13bce7d; hashes saved (scratchpad `pre.sha`):
   dist 2abd288c · dist-floor2 e0f682e0 · dist-floor3 bda1faff · dist-floor4 717392af. Sizes 2.9 / 12 / 14 / 41 MB.
 - Phase 1 done 2026-12-10: `artifacts/floor5-research.md`, `artifacts/floor5-concepts.md`, approved by the user.
-- Phase 2 (interpreter) started 2026-12-10: wave22/floor5-minic, Opus medium.
+- Phase 2 done 2026-12-10: merged wave22/floor5-minic (778db93). `src/floors/floor5/minic.js` = copy + structs,
+  typedef (and typedef enum), initialisers incl. designated, arrays of structs, copies by value, pointers to a struct
+  or array element only (`&`, `->`, NULL, const T *), the Session 09 errors in zh + en, `ref()` and plain-object
+  read-back in `run()`. All 12 Session 09 programs print what clang prints. Checks on main: structs 110/110,
+  minic 61/61, strings 49/49, parity test (copy == original on every old case), tsc ✓, biome ✓, pnpm test 23 files /
+  220 tests ✓ (golden included). Floors 1–4 rebuilt: hashes identical to pre.sha; `src/minic.js` diff empty.
+  Known gaps: most struct errors are run-time (like the rest of minic); no nested structs, no unions; Chinese error text
+  not reviewed by a native speaker. (In a worktree whose node_modules is a symlink, Vite refuses the draco `?url`
+  import, so golden/floor4 test files fail to load there; give worktrees a real install or run those on main.)
 
 ### Decisions (user, 2026-12-10)
 - Outline, rooms, meta (字码锁, `Lock key = {…}`) and scares approved as written in floor5-concepts.md, **with** the
