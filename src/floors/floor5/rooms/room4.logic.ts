@@ -11,12 +11,7 @@ import { result, servantInit, servantLine, shichen, tryRun, zhNumber } from '../
 const source = (d: Floor5Data, param: string, body: string, call: string) => {
     const list = register(d.room4.tests[0]);
     return `#include <stdio.h>
-typedef struct {
-    char name[12];
-    int left;      /* 1 = 已出门 */
-    int hour;      /* 几点出门 */
-} Servant;
-
+typedef struct { char name[12]; int left; int hour; } Servant; /* 1=出门 */
 void mark_left(${param}, int hour)
 {
 ${body}
@@ -24,16 +19,13 @@ ${body}
 
 void mark_all(Servant list[], int n)
 {
-    for (int i = 0; i < n; i++)
-        ${call}
+    for (int i = 0; i < n; i++) ${call}
 }
 
 int main(void)
 {
-    Servant list[] = {
-${servantInit(list, '        ')}
-    };
-    mark_all(list, ${list.length});
+    Servant list[] = { ${servantInit(list.slice(0, 2), '')} };
+    mark_all(list, 2);
     printf("%s %d %d\\n", list[0].name, list[0].left, list[0].hour);
     return 0;
 }`;
@@ -101,7 +93,7 @@ export const room4: RoomLogic<Floor5Data> = {
         ];
     },
     fn: ['mark_left', 'mark_all'],
-    starter: (d) => source(d, 'Servant s', STARTER_BODY, 'mark_left(list[i], 0);    /* 几点出门？看院门边的水牌 */'),
+    starter: (d) => source(d, 'Servant s', STARTER_BODY, 'mark_left(list[i], 0);  /* 几点？看水牌 */'),
     answer: (d) => source(d, 'Servant *s', ANSWER_BODY, answerCall(d)),
     hidden: (d) => String(d.room4.hour),
     check(p: Program, d: Floor5Data) {

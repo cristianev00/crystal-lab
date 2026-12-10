@@ -193,9 +193,9 @@ for (const seed of SEEDS) {
         const lines = st.replace(/\n$/, '').split('\n');
         maxLines[id] = Math.max(maxLines[id] ?? 0, lines.length);
         maxCols[id] = Math.max(maxCols[id] ?? 0, ...lines.map(cols));
-        if (id === 4) continue; /* room 4 is checked above */
         if (lines.length > 20) fail(`seed ${seed} room ${id}: starter has ${lines.length} lines`);
         if (lines.some((l) => cols(l) > 80)) fail(`seed ${seed} room ${id}: a starter line is wider than 80 columns`);
+        if (id === 4) continue; /* room 4's verdicts are checked above */
         if (st.includes('\n\ntypedef') || /#include <stdio.h>\n\n/.test(st)) fail(`seed ${seed} room ${id}: blank line after #include`);
         const s = verdict(room, st, D);
         if (s.ok) fail(`seed ${seed} room ${id}: starter PASSES`); else t2.starters++;
