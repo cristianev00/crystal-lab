@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:minic": "node test/minic.test.js",
+    "test:minic-structs": "node test/minic-structs.test.js",
     "test:floor1": "node test/answers.test.js",
     "test:floor2": "node test/floor2.test.js",
     "test:editor": "node test/editor-enter.test.js",
