@@ -35,6 +35,11 @@ Brief: the user's Floor 5 orchestrator prompt (pasted 2026-12-10). Story doc to 
   blender/floor5 at the next bake, then drop the file); after a right run the 3D view ends black in the doorway (no
   room 5 yet); rest view and bells close-up dark; no Kaiti font on the Mac (brush text in Songti); a click 25 px above
   the register lands on the bells. Screenshots: artifacts/floor5-pilot/.
+- Phase 4 started 2026-12-10 (user: "fix and build"). Spec `artifacts/floor5-rooms-spec.md` (rooms 1, 2, 3, 5,
+  bonus + room 4 pilot fixes; starters ≤ 20 lines; rooms 3 and 5 check main's printed line for the clue value).
+  Wave 25: floor5-logic (Opus: rooms 1,2,3,5,6 logic, meta, room 4 starter, story doc), floor5-blender2 (Opus: kit
+  fixes pivot→hang, cliff snow, lattice; rooms 1,2,3,5,6; room 4 re-bake), floor5-media (Sonnet max:
+  media-requests-floor5.md with credit estimate; generates nothing).
 - `.claude/launch.json` added: floor5-dev (127.0.0.1:5175) and floor5-dist (vite preview of dist-floor5, :4175).
 
 ### Decisions (user, 2026-12-10)
