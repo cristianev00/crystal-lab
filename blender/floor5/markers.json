@@ -581,6 +581,10 @@
     {
       "role": "character",
       "id": "felix"
+    },
+    {
+      "role": "figure",
+      "id": "father"
     }
   ]
 }

@@ -1,9 +1,9 @@
 {
-  "objects": 33,
-  "meshes": 15,
-  "triangles": 26192,
-  "draw_calls": 42,
-  "materials": 33,
+  "objects": 39,
+  "meshes": 21,
+  "triangles": 28008,
+  "draw_calls": 55,
+  "materials": 41,
   "far_from_rest_m": 10.07,
   "far_object": "door3_pass_end"
 }

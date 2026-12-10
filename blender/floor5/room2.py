@@ -123,6 +123,21 @@ def right_wall(K):
     return P
 
 
+def floor_dress(K):
+    """The floor before and beside the head desk (the rest view's lower third): a worn rug under the desk, the clerk's
+    brazier with the last coals of the night, a chest of old ledgers with two tied bundles beside it, a basket of
+    spoiled pages."""
+    P = Parts()
+    rug = kit.mat(K, "rug", color=(0.2, 0.07, 0.05), rough=1.0)
+    P.detail.append(kit.bbox("rug", (2.6, 0.01, 1.9), (DESK[0] - 0.1, 0.005, DESK[1] + 0.45), rug, 0.003, 1))
+    P.detail.append(kit.bbox("rug_border", (2.4, 0.012, 1.7), (DESK[0] - 0.1, 0.006, DESK[1] + 0.45),
+                             kit.mat(K, "rug_field", color=(0.11, 0.05, 0.045), rough=1.0), 0.003, 1))
+    P += props.brazier(K, "brazier", DESK[0] - 0.9, DESK[1] + 0.75, watts=5.0)
+    P += props.ledger_chest(K, "ledger_chest", -1.75, -1.25, rot_y=0.35)
+    P += props.paper_basket(K, "basket", DESK[0] + 0.45, DESK[1] + 1.1)
+    return P
+
+
 def build(K):
     P = Parts()
     P += shell(K)
@@ -134,6 +149,7 @@ def build(K):
     silk = props.lantern_silk_material(K, "lantern_silk")
     P += kit.hanging_lantern(K, "room_lantern", (-1.6, H - 0.55, -1.0), silk, r=0.17, h=0.4, watts=26.0)
     P.detail.append(kit.cylinder("room_lantern_cord", 0.004, 0.55, (-1.6, H - 0.275, -1.0), K.cord, verts=5))
+    P += floor_dress(K)
 
     kit.world(color=(0.02, 0.024, 0.035), strength=1.0)
     atmos.configure(bounds=(X0, X1, Z0, Z1), grime=0.6, ao=(0.6, 0.6), bounces=3, cam=CAM)
