@@ -629,12 +629,25 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 if (letterNode) await at(tween(letterNode.scale, { y: 1, duration: B.unfold, ease: 'power2.out' }));
                 letter.open = 1;
                 const firstLen = [...letterLines[0].replace(/\s+/g, '')].length;
+                /* Both lines are asked for together. The first line's recording (4.6 s) is longer than the brush used to
+                   take (B.line1): the first half is brushed in for as long as he speaks, and the second line starts a
+                   breath after he stops, so the two never sound at once and the music stays down between them (a second
+                   voice still waiting holds the duck of the first). Without the recording the old beats stand. */
                 const v1 = samples.play(SAMPLE.fatherLine1, { tag: FINALE, duck: true, speaker: 'soft' });
-                subtitle(LETTER_TEXT[0] as Bilingual, { hold: 4.5 });
+                const line1 = v1 ? Math.max(B.line1, v1.left()) : B.line1;
+                const gap = v1 ? B.lineGap : 0.4;
+                const v2 = samples.play(SAMPLE.fatherLine2, {
+                    tag: FINALE,
+                    duck: true,
+                    speaker: 'soft',
+                    delay: line1 + gap,
+                });
+                /* each subtitle stays for as long as its line is heard (the second used to go at 5.5 s of 8.7) */
+                subtitle(LETTER_TEXT[0] as Bilingual, { hold: line1 + 0.4 });
                 await at(
                     tween(letter, {
                         shown: firstLen,
-                        duration: B.line1,
+                        duration: line1,
                         ease: 'none',
                         onUpdate: () => {
                             letter.shown = Math.floor(letter.shown);
@@ -643,11 +656,12 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                     }),
                 );
                 void v1;
+                void v2;
+                subtitle(LETTER_TEXT[1] as Bilingual, { delay: gap, hold: v2 ? v2.left() - gap + 0.5 : 5.5 });
+                if (v1) await pause(gap);
                 /* 3. Clara's song over the middle, the bed lowered */
                 samples.hush(0.35, 1.2);
                 const song = claraSong(samples.fxChannel(), { delay: 0.2, beat: 0.6, volume: 0.45 });
-                samples.play(SAMPLE.fatherLine2, { tag: FINALE, duck: true, speaker: 'soft', delay: 0.4 });
-                subtitle(LETTER_TEXT[1] as Bilingual, { hold: 5.5, delay: 0.4 });
                 await at(
                     tween(letter, {
                         shown: letterFull,

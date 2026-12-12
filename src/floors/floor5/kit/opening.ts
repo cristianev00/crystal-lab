@@ -1,6 +1,6 @@
-/* opening.ts  -  how Floor 5 opens, once a page: the arrival film (art/arrival.mp4, 8 s, kit/reel.ts: the train pulls
-   into the halt by the Yellow River), then the title card 巩县老宅 · 冬至 1936 over the arrival picture
-   (art/title-arrival.webp), which then fades out onto the first room.
+/* opening.ts  -  how Floor 5 opens, once a page: the arrival film (art/arrival.mp4, about 6 s, kit/reel.ts: the train
+   stands at the halt by the Yellow River and Felix waits under the lamp), then the title card 巩县老宅 · 冬至 1936 over
+   the arrival picture (art/title-arrival.webp), which then fades out onto the first room.
    - it starts with the first room the page builds (manifest.ts withRoomLife), whichever room that is, and never again
      on that page; leaving that room (a jump, a level button) takes it all away at once
    - the film is skippable like Floor 4's opening: a press in the 3D window or on Run, Esc or any key ends it (the key
@@ -43,9 +43,11 @@ const CSS = `
 .f5-title .zh { margin: 0; font: 700 40px/1.2 system-ui, sans-serif; letter-spacing: 0.3em; color: #eceae2;
   text-shadow: 2px 2px 0 #000, 0 0 18px rgba(0, 0, 0, 0.8); white-space: nowrap; padding-left: 0.3em; }
 .f5-title .sub { display: block; margin-top: 6px; font: 400 16px/1.3 var(--mono, monospace); letter-spacing: 0.35em;
-  color: #d8c9a8; text-shadow: 1px 1px 0 #000, 0 0 10px rgba(0, 0, 0, 0.9); white-space: nowrap; }
+  color: #e0d2b2; text-shadow: 1px 1px 0 #000, 0 0 3px #000, 0 0 6px #000, 0 0 12px rgba(0, 0, 0, 0.95);
+  white-space: nowrap; }
 .f5-title .en { display: block; margin-top: 6px; font: 400 11px/1.3 var(--pixel, var(--mono, monospace));
-  letter-spacing: 0.16em; color: #b5b1a5; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+  letter-spacing: 0.16em; color: #cfcbbd; text-shadow: 1px 1px 0 #000, 0 0 2px #000, 0 0 4px #000, 0 0 8px #000,
+  0 0 14px rgba(0, 0, 0, 0.95); white-space: nowrap; }
 @media (max-height: 760px) {
   .f5-title .zh { font-size: 32px; } .f5-title .sub { font-size: 14px; } .f5-title .en { font-size: 10px; } }
 `;

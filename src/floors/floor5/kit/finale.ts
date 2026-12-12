@@ -6,15 +6,18 @@
      end): evenly spaced from the door towards the far end, never past it and never further than max_dist_from_rest
      from the rest camera (the camera's far plane is 60 m). Pure, so the tests use it. */
 /* the finale's beats, seconds (room6.scene.ts): Run to the ending card about 25 s with the program's own run and the
-   rings (the 10 s ending film comes on top, before the card) */
+   rings (the 10 s ending film comes on top, before the card); about 2.5 s more when the father's two lines are heard
+   in full, one after the other */
 export const FINALE_BEATS = {
     /* the rings lit, then the lid */
     start: 0.6,
     lid: 1.4,
-    /* to the letter, it unfolds, its two halves are brushed in */
+    /* to the letter, it unfolds, its two halves are brushed in. The first half is brushed in for as long as his first
+       line is heard (4.6 s, when the recording plays; B.line1 without it), then a breath, then the second line */
     toLetter: 1.0,
     unfold: 0.7,
     line1: 2.2,
+    lineGap: 0.5,
     line2: 3.6,
     /* the song goes on under the door's opening by this much */
     songOverlap: 0.6,

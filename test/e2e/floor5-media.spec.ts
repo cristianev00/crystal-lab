@@ -312,6 +312,42 @@ test('the finale: Run to the ending film in about 25 s; the film plays, then the
     await expect(film(page, 'ending-lanterns')).toHaveCount(0, { timeout: 5_000 });
 });
 
+test('the father reads his two lines one after the other, never together', async ({ game, page }) => {
+    await game.open();
+    await game.jumpTo(5);
+    await game.setCode(bonusAnswer);
+    /* the click on the editor woke the audio: both recordings are decoded before he speaks */
+    await expect
+        .poll(
+            () =>
+                page.evaluate(() => {
+                    const a = (
+                        window as unknown as { __FLOOR5_AUDIO__: () => { decoded: string[] } }
+                    ).__FLOOR5_AUDIO__();
+                    return a.decoded.filter((n) => n.startsWith('voice-father')).length;
+                }),
+            { message: "the father's two lines are decoded", timeout: 15_000 },
+        )
+        .toBe(2);
+    await page.locator('#run').click();
+    await expect(film(page, 'ending-lanterns')).toHaveCount(1, { timeout: 40_000 });
+    /* what the page played, and how long each recording is: the second line must start after the first has ended */
+    const lines = await page.evaluate(() => {
+        const a = (
+            window as unknown as {
+                __FLOOR5_AUDIO__: () => { played: { name: string; at: number }[]; durations: Record<string, number> };
+            }
+        ).__FLOOR5_AUDIO__();
+        return a.played
+            .filter((p) => p.name.startsWith('voice-father'))
+            .map((p) => ({ name: p.name, from: p.at, to: p.at + (a.durations[p.name] ?? 0) }));
+    });
+    const [first, second] = lines;
+    expect(first?.name).toBe('voice-father-1');
+    expect(second?.name).toBe('voice-father-2');
+    expect((second?.from ?? 0) - (first?.to ?? 0), 'the second line starts after the first ends').toBeGreaterThan(0.2);
+});
+
 for (const how of ['Esc', 'the Skip button'] as const)
     test(`the ending film is skipped by ${how} with the rest of the finale`, async ({ game, page }) => {
         await game.open(`${game.url}&calm`);

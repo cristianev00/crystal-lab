@@ -1,6 +1,6 @@
 /* reel.ts  -  Floor 5's two films (art/*.mp4, H.264, inlined like the pictures: kit/art.ts filmUrl), played full frame
    over the 3D window:
-     arrival          the train pulls into the halt, before the floor's title card (kit/opening.ts)
+     arrival          the train at the halt and Felix waiting under the lamp, before the floor's title card (kit/opening.ts)
      ending-lanterns  the lanterns go out across the snow, in the finale before the ending card (rooms/room6.scene.ts)
    Floor 4's kit/reel.ts, cut down (it is not imported: that would inline all of Floor 4's films), with the same rules:
    - muted, inline, never with controls; the world never waits on one: a film that has not started playing within a
