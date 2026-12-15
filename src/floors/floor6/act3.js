@@ -1,0 +1,84 @@
+/* act3.js - the last train: the dead end of the platform, the rescue, and an ending that is not one. */
+import * as THREE from 'three';
+import * as A from './audio.js';
+import { FIST } from './family.js';
+import { myName, next } from './flow.js';
+import { $, ask, BOY, choose, clara, dark, dad, faceTo, fade, giveLantern, haunt, K, lampBox, line, mix, page, pos, real, S, say, scene, setChoice, sets, solved, stage, tween, view, wait, written } from './stage.js';
+const IT = '守时人', spot = [-20.6, -17.2, -12.8, -8.4, -6.2];
+function platformStage(step = 0) {
+    const s = sets.platform; stage(s); s.reset(); dark(1); pos.set(0.1, 1.62, 1.1); S.yaw = -0.16; S.maxYaw = 1.2; S.ambient = 0.17; S.lanternTo = 0.85; S.tickOn = true; S.tickLow = true; S.tickV = 0.06; S.breath = true; scene.fog.density = 0.028; A.ambience('amb-hall', 0.3); A.dread(0.35); s.level(0.1);
+    real.group.visible = true; real.group.position.set(-1.35, 0, -1.6); faceTo(real.group, 0.1, 1.1); giveLantern(real, 0.27); real.group.add(s.ticket); s.ticket.position.set(-0.24, 0.68, 0.13); s.ticket.rotation.set(-0.3, 0.2, 0.1);
+    near(step); K.group.visible = true; K.group.rotation.y = 0;
+}
+/* one lamp nearer: the lamps behind it are dark */
+function near(i) { const s = sets.platform; S.near = i; K.group.position.set(0.15, 0, spot[i]); s.lamps.forEach((l, k) => { l.on = k > 5 - i ? 0 : 1; }); S.tickV = 0.06 + i * 0.07; S.heart = i > 2 ? 0.15 * (i - 2) : 0; }
+/* his old ticket, close up */
+function ticketCard(show = true) {
+    let t = $('ticket'); if (!show) { t?.remove(); return; } if (t) { t.remove(); return; } const d = page.data; A.sample('page', { v: 0.5 }); t = document.createElement('button'); t.id = 'ticket'; t.innerHTML = `<small>1936.12.21 · 末班车 · LAST TRAIN</small><b>郑州 → 巩县</b><span>从第 <i>${d.from}</i> 节车厢开始，一共 <i>${d.many}</i> 节</span><em>from carriage no. ${d.from}, ${d.many} carriages</em>`; t.onclick = () => t.remove(); view.append(t);
+    window.dispatchEvent(new CustomEvent('ticket-seen'));
+}
+export async function platform() {
+    platformStage(); K.group.visible = false; page.action(true, true); await fade(0, 1.4); await line(BOY, '是我。真的是我。你没有跟它走。', 'It’s me. It’s really me. You didn’t go with it.', 3.4); await line(BOY, '没有路了……站台的尽头是一堵墙。', 'There is no way out. The platform ends in a wall.', 3.4);
+    await tween(1.6, (k) => { S.yaw = -0.16 - 0.75 * k; }); await line(BOY, '末班车停在这儿，可是它是黑的。没有人数过它的乘客。', 'The last train is standing here, but it is dark. Nobody has counted its passengers.', 4.4); await tween(1.2, (k) => { S.yaw = -0.91 + 0.75 * k; });
+    const s = sets.platform; S.tickOn = false; await wait(0.5); K.group.visible = true; s.lamps[5].on = 0.2; A.tick(0.8, 0, true); await wait(0.25); s.lamps[5].on = 1; await wait(0.8); S.tickOn = true; near(0); await line(BOY, '它来了。', 'It’s here.', 2); await line(BOY, '……它没有跑。它在等你写完。', '…It isn’t running. It is waiting for you to finish.', 3.4); return next('code5');
+}
+const WAIT = [['它又近了一盏灯。', 'It is one lamp nearer.'], ['别看它。看代码。', 'Don’t look at it. Look at the code.'], ['车票！点我手里的车票！', 'The ticket! Click the ticket in my hand!'], ['它把帽子摘下来了……它在跟你打招呼。', 'It is bowing… It is greeting you.']];
+export async function code5(again = false) {
+    if (again) { platformStage(); fade(0, 1); } const done = solved(5), s = sets.platform; haunt.free(); let t = 0, k = 0, step = 0, runs = 0, mirror = false, still = 0, text = page.editor.value; page.onFail = () => { runs++; };
+    while (!done.ok) {
+        setChoice({ run: S.run, options: [{ id: 't', hit: s.ticket }, { id: 't', hit: real.group }], left: Infinity, no() {}, ok: () => ticketCard() });
+        await wait(0.1); t += 0.1; if (page.running || page.solvedNow || haunt.on) continue; const now = page.editor.value; still = now === text ? still + 0.1 : 0; text = now;
+        if (runs === 1) { runs = 2; const n = page.note('再试一次。我等你。', 'Try again. I can wait.'); await wait(1.2); for (let i = 1; i <= n.n; i++) { n.type(i); A.tick(0.4, 0, true); await wait(0.11); } }
+        if (t > 20 + step * 24 && step < 4) { step++; const l = s.lamps[6 - step]; if (l) { for (const v of [0.1, 0.9, 0]) { l.on = v; A.buzz(0.4); await wait(0.07); } } near(step); if (k < WAIT.length) line(BOY, ...WAIT[k++], 3.2).catch(() => {}); }
+        if (t > 38 && still > 1.2 && !mirror) { mirror = true; await haunt.reflect(K.faceImage()); still = 0; }
+    }
+    setChoice(null); page.onFail = null; ticketCard(false); page.action(true); await wait(0.7); return next('rescue');
+}
+export async function play5(result, ctx) {
+    const s = sets.platform, d = page.data; ticketCard(false); S.maxYaw = 0.2; tween(0.8, (k) => { S.yaw = mix(-0.16, -0.75, k); }).catch(() => {}); await wait(0.7);
+    for (let i = 0; i < result.steps.length; i++) { const q = result.steps[i]; if (i < 3) { for (const v of q.good ? [0.5, 0] : [0.35, 0, 0.35, 0, 0.35, 0]) { s.light(0, v); A.buzz(0.3); await wait(0.07); } } ctx.reveal(i); await wait(0.25); }
+    if (result.ok) { for (let i = d.from - 1; i < d.from - 1 + d.many; i++) { A.knock(0.4, 0.5); A.buzz(0.5); for (const v of [0.6, 0.2, 1]) { s.light(i, v); await wait(0.08); } await wait(0.35); } A.sample('horn-far', { v: 0.5 }); await wait(1.2); S.yaw = -0.75; S.maxYaw = 1.2; return; }
+    tween(0.8, (k) => { S.yaw = mix(-0.75, -0.16, k); }).catch(() => {}); S.maxYaw = 1.2; await wait(0.3);
+}
+/* ---------------- everyone you saved comes back */
+export async function rescue() {
+    const s = sets.platform, d = page.data; if (S.set !== s) { platformStage(4); dark(0); } for (let i = d.from - 1; i < d.from - 1 + d.many; i++) s.light(i, 1); page.action(true, true); S.maxYaw = 0.4; near(4); K.group.visible = true; const y0 = S.yaw;
+    await tween(1.4, (k) => { S.yaw = mix(y0, -0.08, k); }); await line(BOY, '亮了！它亮了！', 'It’s lit! It’s lit!', 2); await line(BOY, '……可是门没有开。', '…But the doors are not opening.', 2.6);
+    /* one by one, all of them */
+    for (let i = 0; i < 8; i++) { s.light(i, 0); A.buzz(0.3); await wait(0.1); } for (const l of [...s.lamps].reverse()) if (l.on) { l.on = 0; A.tick(0.8, 0, true); await wait(0.28); } S.lanternTo = 0; S.tickOn = false; A.hush(0.05, 0.05); await wait(1.6); say(BOY, '我的灯！', 'My lantern!'); await wait(1.2); say(); await wait(0.8);
+    lampBox.removeFromParent(); K.hands3d(lampBox); K.group.position.set(0.15, 0, -2.6); Object.assign(K.want, { walk: 0, reach: 0.75, bend: 0.35, spread: 0.1, tilt: 0.1 }); K.snap(); real.group.position.set(-0.95, 0, 0.2); faceTo(real.group, 0.15, -2.6); S.lanternTo = 1; S.glowTo = 1; S.heart = 0.7; A.hush(1, 0.05); A.dread(0.8); A.scrape(0.8); s.level(0.03); await wait(2);
+    say(IT, '把碎片给我。', 'Give me the shard.'); const id = await choose([{ id: 'give', zh: '给它', en: 'Give it' }, { id: 'no', zh: '不给', en: 'No' }]); say(); await line('', id === 'give' ? '你的手不肯松开。' : '你后退了一步。背后是墙。', id === 'give' ? 'Your hand will not let go.' : 'You step back. There is nowhere left to go.', 2.8); K.want.bend = 0.8; K.want.reach = 1; tween(3, (k) => { K.group.position.z = mix(-2.6, -2.0, k); }).catch(() => {}); await wait(2.6);
+    /* 1. the father: a light that walks in. He takes the lantern back */
+    S.heart = 0; A.hush(0.3, 0.1); A.sample('towerBell', { v: 0.9 }); S.shake = 0.02; K.want.reach = 0.25; K.want.bend = 0.2; const F = dad.group, M = clara.group, steps = (g, x0, z0, x1, z1, sec, snd = 0.22) => { let d0 = 0; const len = Math.hypot(x1 - x0, z1 - z0); g.position.set(x0, 0, z0); g.rotation.y = Math.atan2(x1 - x0, z1 - z0); return tween(sec, (k) => { g.position.set(mix(x0, x1, k), 0, mix(z0, z1, k)); if (k * len > d0 + 0.62) { d0 = k * len; A.step(snd, Math.max(-0.8, Math.min(0.8, g.position.x))); } }); }, turnTo = (g, y, sec = 0.6) => { const a = g.rotation.y, d = Math.atan2(Math.sin(y - a), Math.cos(y - a)); return tween(sec, (k) => { g.rotation.y = a + d * k; }); }, at = (g, o) => Math.atan2(o.position.x - g.position.x, o.position.z - g.position.z), flash = (to = 0.9, sec = 0.9) => tween(sec, (k) => { S.ambient = mix(to, 0.2, k); });
+    F.visible = true; dad.glow(0); S.dy = S.dp = 0; const y1 = S.yaw; tween(1.6, (k) => dad.glow(k)).catch(() => {}); tween(1.2, (k) => { S.shake = 0.02 * (1 - k); S.yaw = mix(y1, 0.2, k); }).catch(() => {}); turnTo(K.group, 0.5, 1).catch(() => {}); say(BOY, '爸爸！', 'Father!'); await steps(F, -2.75, -2.9, -1.0, -1.75, 2.7); await turnTo(F, at(F, K.group), 0.4); say();
+    await line('父亲', '离我儿子远一点。', 'Stay away from my son.', 2.2); dad.want.raise = 1; await wait(0.3);
+    { scene.attach(lampBox); const p = lampBox.position.clone(), r = lampBox.quaternion.clone(), to = F.localToWorld(new THREE.Vector3(...FIST)); A.sample('gate', { v: 0.3, rate: 1.8 }); K.want.reach = 0.9; await tween(0.75, (k) => { lampBox.position.lerpVectors(p, to, k); lampBox.position.y += Math.sin(k * Math.PI) * 0.35; lampBox.quaternion.slerpQuaternions(r, new THREE.Quaternion(), k); }); F.add(lampBox); lampBox.position.set(...FIST); lampBox.rotation.set(0, 0, 0); }
+    A.sample('towerBell', { v: 1 }); A.doorSlam(0.7); K.hit(46, 1.2); K.want.reach = 0; K.want.bend = 0; K.want.spread = 0.6; S.shake = 0.035; flash(1.1).catch(() => {}); { const x = K.group.position.x, z = K.group.position.z; await tween(0.5, (k) => { K.group.position.set(mix(x, 0.35, k), 0, mix(z, -3.1, k)); S.shake = 0.035 * (1 - k); }); } S.shake = 0; await line('', '父亲把灯抢回来了。', 'Father has taken the lantern back.', 2.2);
+    /* it comes again; 2. the mother sings the song to its end */
+    S.heart = 0.5; S.tickOn = true; S.tickLow = true; S.tickV = 0.4; Object.assign(K.want, { walk: 1, reach: 1, spread: 1, bend: 0.3 }); { const x = K.group.position.x, r = at(K.group, F); turnTo(K.group, r, 0.8).catch(() => {}); await tween(1.7, (k) => { K.group.position.x = mix(x, 0.1, k); K.group.position.z = mix(-3.1, -2.35, k); }); } K.want.walk = 0;
+    M.visible = true; clara.glow(0); tween(1.5, (k) => clara.glow(k)).catch(() => {}); tween(1.3, (k) => { S.yaw = mix(0.2, -0.12, k); }).catch(() => {}); S.tickOn = false; S.heart = 0; say(BOY, '妈妈！', 'Mother!'); await steps(M, 2.7, -3.1, 1.25, -1.75, 2.5, 0.16); await turnTo(M, at(M, real.group) * 0.6, 0.5); say(); await line('母亲 · 克拉拉', '别怕，菲利克斯。妈妈把歌唱完。', 'Don’t be afraid, Felix. I will finish the song.', 3); turnTo(M, at(M, K.group), 0.6).catch(() => {}); turnTo(K.group, at(K.group, M), 0.8).catch(() => {}); clara.want.sing = 1; await wait(0.7);
+    Object.assign(K.want, { reach: 0.9, spread: 0.2, bend: 0.55 }); const beat = 0.8; written('whistle', 0.5, { notes: 8, beat }); A.song(beat, 0.6); for (let i = 0; i < 8; i++) { const l = s.lamps[i >> 1], z = K.group.position.z, x = K.group.position.x; if (i % 2 === 0 && l) l.on = 1; ring(M, K.group.position.z); K.hit(i === 7 ? 40 : 9, -0.6); K.want.tilt = i % 2 ? 0.5 : -0.5; if (i === 4) say(IT, '……别把它唱完。', '…Do not finish it.'); tween(0.5, (k) => { K.group.position.z = z - 0.3 * k; K.group.position.x = mix(x, 0.15, k); }).catch(() => {}); flash(0.42 + i * 0.04, 0.6).catch(() => {}); await wait(beat); } K.want.bend = 1; K.want.reach = 0.6; await wait(1.1); say(); await line('', '它最怕听到结尾。', 'What it fears most is an ending.', 2.4);
+    /* 3. the last train comes through the wall */
+    clara.want.sing = 0; S.tickOn = false; A.sample('horn-far', { v: 0.9, rate: 0.85 }); s.train.visible = true; s.train.position.set(s.X - 1.9, 0, s.end - 8); for (const c of s.cars) c.group.visible = false; say(BOY, '你听！是末班车！', 'Listen! It is the last train!'); tween(1.4, (k) => { dad.glow(1 - k); clara.glow(1 - k); }).then(() => { F.visible = M.visible = false; }).catch(() => {}); S.lanternTo = 0; A.sample('train-arrive', { v: 1 }); K.want.bend = 0; K.want.reach = 0; const y2 = S.yaw; await tween(2.2, (k) => { S.shake = 0.01 + 0.05 * k; S.yaw = mix(y2, -0.05, k); }); K.group.rotation.y = Math.PI; K.snap(); await wait(0.5); say(BOY, '趴下！', 'Get down!'); await wait(0.35);
+    s.burst(); A.sample('shatter', { v: 1, rate: 0.6 }); A.doorSlam(1); A.sting(0.35); dark(0); let blown = false; S.snowLight = 1; const from = s.end - 8; await tween(2.6, (k) => { const e = 1 - (1 - k) ** 2; s.train.position.z = mix(from, 0.6, e); S.trainZ = s.train.position.z; S.shake = 0.07 * (1 - k) + 0.004; s.beam.material.opacity = 1 - Math.max(0, k - 0.7) * 3; if (!blown && s.train.position.z > K.group.position.z - 1) { blown = true; K.scatter(); K.group.visible = false; A.sample('shatter', { v: 0.8 }); } }); S.shake = 0; say(); for (const l of s.lamps) l.on = 1; s.level(0.22); S.glowTo = 0.1; await wait(1); await line('', '守时人不见了。车门开了。', 'The Keeper is gone. The train doors open.', 2.6);
+    /* 4. the father again. Father and mother are both made of light: only Felix still lives */
+    A.sample('train-doors', { v: 0.8 }); await wait(1); dad.want.raise = 0; F.visible = true; giveLantern(dad); lampBox.position.set(...FIST); S.lanternTo = 1; tween(1.4, (k) => dad.glow(k)).catch(() => {}); await steps(F, 1.75, -3.4, 0.3, -2.1, 3.8, 0.35); say(BOY, '爸爸……', 'Father…'); real.eyeOn = false;
+    const r0 = real.group.position.clone(), to = new THREE.Vector3(-0.16, 0, -1.78); turnTo(F, Math.atan2(to.x - F.position.x, to.z - F.position.z), 0.8).catch(() => {}); await wait(1); say(); await tween(2, (k) => { real.group.position.lerpVectors(r0, to, k); faceTo(real.group, F.position.x, F.position.z); }); dad.want.hug = 0.75; A.sample('felix-sigh', { v: 0.6, dry: true });
+    /* and the mother beside them */
+    M.visible = true; M.position.set(-1.15, 0, -2.75); M.rotation.y = at(M, real.group); tween(2, (k) => clara.glow(k)).catch(() => {}); await steps(M, -1.45, -3.05, -0.72, -2.25, 2.6, 0.1); clara.want.hug = 0.35; await turnTo(M, at(M, real.group), 0.5); await wait(1.2); await line('', '六十年了。谁也没有说话。', 'Sixty years. Nobody says a word.', 3.8); $('black').style.background = '#fff4dc'; await fade(1, 2.4); return next('falseEnd');
+}
+/* one note of her song, made of light: a ring that runs along the floor to the Keeper */
+const ringGeo = new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2);
+function ring(from, z) { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })), far = Math.abs(z - from.position.z) + 1.6; m.position.set(from.position.x, 1.35, from.position.z); scene.add(m); tween(0.75, (k) => { m.scale.setScalar(0.15 + far * k); m.material.opacity = 0.75 * (1 - k); }).catch(() => {}).finally(() => { scene.remove(m); m.material.dispose(); }); }
+/* ---------------- it all feels finished */
+export async function falseEnd() {
+    stage(sets.platform); page.action(true, true); dark(1); $('black').style.background = '#fff4dc'; S.tickOn = false; A.ambience(null); A.dread(0); A.hush(0); const n = myName(), esc = (s) => s.replace(/[&<>"]/g, (q) => `&#${q.charCodeAt(0)};`), N = esc(n), roll = [['钟表匠', 'The clockmaker', '舅舅'], ['歌手', 'The singer', '克拉拉'], ['末班车', 'The last train', '父亲'], ['男孩', 'The boy', '菲利克斯'], ['提灯的人', 'The one with the lantern', '菲利克斯？'], ['逃出来的人', 'The one who escaped', N], ['写代码的人', 'The programmer', N], ['数音符的人', 'The one who counted', N], ['画里的人', 'The one in the drawings', N], ['坐在电脑前的人', 'The one at the computer', N], ...Array.from({ length: 14 }, () => [N, N, N])];
+    const c = document.createElement('div'); c.id = 'won'; c.innerHTML = `<div class="sheet"><time>23:59</time><h1>第六层通关！</h1><p class="en">FLOOR 6 COMPLETE</p><p class="stars">${'★'.repeat(6)}</p><p>所有的房间都解开了。谢谢你来玩。<br><span class="en">Every room is solved. Thank you for playing.</span></p><div class="roll"><ul>${roll.map(([a, b, w]) => `<li><i>${a} <span class="en">${b === N ? '' : b}</span></i><b>${w}</b></li>`).join('')}</ul></div></div>`; view.append(c); $('ask').innerHTML = '';
+    const m = A.music('music-finale', 0.55), ul = c.querySelector('ul'); try {
+        await wait(0.2); c.classList.add('on'); await wait(3.5); const H = ul.scrollHeight; let y = 0, v = 34; for (let t = 0; t < 21; t += 0.04) { if (t > 10) v = Math.max(9, v - 0.12); y = Math.min(H - 90, y + v * 0.04); ul.style.transform = `translateY(${-y}px)`; if (t > 9.9 && t < 9.95) m.rate(0.55, 6); if (t > 14 && t < 14.05) { c.classList.add('wrong'); S.tickOn = true; S.tickLow = true; S.tickV = 0.5; A.hush(1); } await wait(0.04); }
+        m.stop(0.4); S.tickOn = false; A.hush(0, 0.02); await wait(1.5); $('black').style.background = '#000'; $('black').style.opacity = 1;
+        /* it tears like paper */
+        const L = c.firstElementChild, R = L.cloneNode(true); R.querySelector('ul').style.transform = ul.style.transform; c.append(R); L.className = 'sheet tear l'; R.className = 'sheet tear r'; A.hush(1); A.sample('page', { v: 1, rate: 0.5, dry: true }); A.scrape(0.9, -0.5, 0.5); await wait(0.05); c.classList.add('torn'); await wait(2.2);
+    } finally { m.stop(0.3); c.remove(); $('black').style.background = '#000'; }
+    ask(); return next('classroom');
+}

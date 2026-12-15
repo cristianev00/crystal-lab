@@ -1,0 +1,7 @@
+/* Starts every part of Floor 6, waits a little, takes a picture, lists errors. node test/floor6/smoke.mjs <out dir> */
+import { chromium } from '@playwright/test';
+const out = process.argv[2], b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-angle=metal', '--enable-gpu'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); let part = 'start'; const errs = [];
+p.on('pageerror', (e) => errs.push(`${part}: ${e.message}`)); p.on('console', (m) => m.type() === 'error' && errs.push(`${part}: ${m.text().slice(0, 300)}`));
+await p.goto(`file://${process.cwd()}/dist-floor6/index.html#teacher&seed=44`); await p.waitForFunction(() => window.__T, null, { timeout: 60000 }).catch(() => {}); await p.screenshot({ path: `${out}/p-00-title.png` });
+let i = 1; for (const n of ['door', 'book', 'clocks', 'code1', 'drawings', 'code2', 'figure', 'two', 'code4', 'hall', 'booth', 'platform', 'code5', 'rescue', 'falseEnd', 'classroom', 'code6', 'backRow', 'midnight', 'ending', 'after']) { part = n; await p.evaluate((k) => { window.__T.page.store.set('desks', true); window.__T.go(k); }, n); await p.waitForTimeout(5200); await p.screenshot({ path: `${out}/p-${String(i++).padStart(2, '0')}-${n}.png` }); }
+console.log(errs.length ? [...new Set(errs)].join('\n') : 'no errors', await p.evaluate(() => window.__T.Q)); await b.close();

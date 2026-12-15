@@ -14,6 +14,7 @@
     "dev:floor4": "VITE_FLOOR=4 vite",
     "build:floor5": "VITE_FLOOR=5 vite build --outDir dist-floor5",
     "dev:floor5": "VITE_FLOOR=5 vite",
+    "build:floor6": "vite build --config src/floors/floor6/vite.config.js",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:minic": "node test/minic.test.js",
