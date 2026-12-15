@@ -1,0 +1,50 @@
+Crystal Lab: the C programming escape rooms
+Copyright (c) 2026 Ever Cristian Coarite Vasquez. All rights reserved.
+
+This project is public so that people can see it and play it. It is NOT open
+source.
+
+1. What this covers
+   "The Work" is everything in this repository and its history that the
+   copyright holder made or owns: the code, rooms, puzzles, story, characters,
+   dialogue, text, pictures, 3D models, animations, films, voices, sounds,
+   design and documentation, and every built version of the game.
+
+2. What you may do
+   - Look at the Work on GitHub.
+   - Run and play an unchanged copy for your own private, non-commercial use.
+
+3. What you may not do without written permission from the copyright holder
+   - Copy, publish, host or share the Work or any part of it, except as GitHub's
+     own Terms of Service allow.
+   - Change, translate or adapt it, or make anything based on it, including its
+     story, characters and rooms.
+   - Sell it, or use it in a course, school, product or service.
+   - Remove or change this notice, or present the Work as your own.
+   - Use it to train, test or build machine-learning models or data sets.
+
+4. Parts that belong to other people
+   These are not claimed here. Each keeps its own licence, which applies
+   instead of this one:
+   - Kenney models and sounds: CC0 (src/models, src/sounds)
+   - Poly Haven models and textures: CC0 (src/models2, src/models3,
+     blender/assets and the rooms built with them)
+   - BigSoundBank, OpenGameArt and VSCO 2 Community Edition recordings: see the
+     licence files in src/sounds and src/sounds3
+   - Music made with Google Magenta RealTime 2: the model is CC BY 4.0, credit
+     "Music: Google Magenta RealTime 2" (src/floors/floor5/media and the floors
+     that reuse it)
+   - IBM Plex Mono and Silkscreen fonts: SIL Open Font License 1.1
+   - Three.js and CodeMirror: MIT
+   - GSAP: GSAP Standard "no charge" licence, https://gsap.com/standard-license
+   Voices, sounds, pictures, models and films made with generation services are
+   also subject to the terms of those services.
+
+5. No warranty
+   The Work is provided "as is", without warranty of any kind. To the extent the
+   law allows, the copyright holder is not liable for any claim or damage arising
+   from it or its use.
+
+6. Permission
+   Any right not given above is reserved. To ask for permission, contact the
+   copyright holder through the GitHub account that publishes this repository.
