@@ -83,7 +83,7 @@ $('c').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clie
 addEventListener('pointermove', (e) => { S.moved += Math.abs(e.movementX) + Math.abs(e.movementY); if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy); S.dy = Math.max(-S.maxYaw, Math.min(S.maxYaw, S.dy + dx * 0.005)); S.dp = Math.max(-0.6, Math.min(0.6, S.dp + dy * 0.004)); } else $('c').style.cursor = under(e) ? 'pointer' : 'grab'; });
 addEventListener('pointerup', (e) => { if (drag && drag.far < 8) { const id = under(e); if (id) pick(id); } drag = null; });
 export const typing = () => !document.body.classList.contains('action');
-addEventListener('keydown', (e) => { if (typing()) return; S.moved += 60; if (choice?.options.some((o) => o.key)) { const o = choice.options.find((q) => q.key === e.key); if (o) return pick(o.id); } if (e.key === 'ArrowLeft') S.dy = Math.min(S.maxYaw, S.dy + 0.25); if (e.key === 'ArrowRight') S.dy = Math.max(-S.maxYaw, S.dy - 0.25); });
+addEventListener('keydown', (e) => { if (typing() || !$('card').hidden) return; S.moved += 60; if (choice?.options.some((o) => o.key)) { const o = choice.options.find((q) => q.key === e.key); if (o) return pick(o.id); } if (e.key === 'ArrowLeft') S.dy = Math.min(S.maxYaw, S.dy + 0.25); if (e.key === 'ArrowRight') S.dy = Math.max(-S.maxYaw, S.dy - 0.25); });
 S.maxYaw = 1.3; export let knocking = null;
 
 /* ---------- one frame */

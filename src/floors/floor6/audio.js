@@ -11,7 +11,9 @@ let tell = () => {}; export const onSound = (f) => { tell = f; };
 let muted = false;
 /* the softer mode: nothing loud comes suddenly */
 let soft = false; export const gentle = (v) => { soft = v; }; const most = (v, top) => (soft ? Math.min(v, top) : v);
-export const mute = (v) => { muted = v; if (ctx) master.gain.setTargetAtTime(v ? 0 : 0.85, ctx.currentTime, 0.02); };
+let loud = 1; export const level = () => loud; const now = () => (muted ? 0 : 0.85 * loud ** 1.6), set = () => { if (ctx) master.gain.setTargetAtTime(now(), ctx.currentTime, 0.02); };
+export const volume = (v) => { loud = Math.max(0.1, Math.min(1, Number(v) || 1)); set(); };
+export const mute = (v) => { muted = v; set(); };
 let broken = false; export const works = () => ctx?.state === 'running';
 let ctx = null, master, world, noiseBuf;
 const buf = {};
@@ -21,7 +23,7 @@ export async function startAudio() {
     if (ctx) return within(ctx.resume(), 0.5); if (broken) return;
     try { ctx = new AudioContext(); } catch (e) { broken = true; console.warn('no sound on this PC', e); return; }
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 12; lim.attack.value = 0.002;
-    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.85; master.connect(lim).connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = now(); master.connect(lim).connect(ctx.destination);
     world = ctx.createGain(); world.connect(master); /* what goes quiet in the silences */
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
