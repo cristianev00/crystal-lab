@@ -50,11 +50,17 @@ export const ease = (x) => x * x * (3 - 2 * x), mix = (a, b, k) => a + (b - a) *
 export const say = (who, zh, en) => { const s = who && zh ? A.speak(zh) : 0; $('sub').innerHTML = zh ? `${who ? `<span class="who">${who}</span>` : ''}<b>${zh}</b><i>${en}</i>` : ''; return s; };
 export const line = async (who, zh, en, s = 3) => { const voice = say(who, zh, en); await wait(Math.max(s, voice + 0.35)); say(); };
 export const ask = (zh, en) => { $('ask').innerHTML = zh ? `${zh}<span class="en">${en}</span>` : ''; };
-let black = 1; export const dark = (v) => { black = v; $('black').style.opacity = v; }; export const fade = (to, s = 0.8) => { const a = black; return tween(s, (k) => dark(mix(a, to, k))); };
+let black = 1; export const dark = (v) => { if (soft.on && v === 0 && black === 1) return void fade(0, 0.7).catch(() => {}); black = v; $('black').style.opacity = v; }; export const fade = (to, s = 0.8) => { const a = black; return tween(s, (k) => dark(mix(a, to, k))); };
 export const FAKE = '菲利克斯 · 身边', REAL = '菲利克斯 · 门后', BOY = '菲利克斯';
 
 /* ---------- sounds in writing, for a PC with no sound (and, in the corridor and the booth, for anyone who lost there once) */
 export const hear = { on: false, help: false };
+/* the softer mode (the title, main.js): the same story with no shocks. No face at once, no shaking, no flashing: the lamps go up and down slowly */
+export const soft = { on: false };
+let eased = null; function slowly(set, dt) {
+    const all = [...(set?.lamps ?? []), ...(set?.cars ?? [])], snap = eased !== set || black > 0.98, go = (a, b, v) => (snap || a === undefined ? b : a + Math.max(-v * dt, Math.min(v * dt, b - a))); eased = set; const was = all.map((l) => l.on), amb0 = S.ambient;
+    for (const l of all) l.on = l.slow = go(l.slow, l.on, 1.3); S.ambient = S.slowAmb = go(S.slowAmb, S.ambient, 0.8); return () => { all.forEach((l, i) => { l.on = was[i]; }); S.ambient = amb0; };
+}
 const WORDS = { tick: ['嗒', 'tick'], knock: ['咚', 'knock'], slam: ['砰！', 'slam'], scrape: ['嘶——', 'scraping'], towerBell: ['当——', 'bell'], 'horn-far': ['呜——', 'train horn'], giggle: ['嘻嘻……', 'giggling'], laugh: ['哈哈哈哈！', 'laughing'], slow: ['呵……呵……', 'a slow laugh'], stopped: ['〔滴答声停了〕', 'the ticking has stopped'] };
 export function written(kind, p = 0, more) {
     if (!hear.on && !(hear.help && (kind === 'tick' || kind === 'stopped'))) return; const box = $('hear'); if (kind === 'whistle') return void notes(box, p, more).catch(() => {}); const w = WORDS[kind]; if (!w) return;
@@ -93,7 +99,7 @@ export function frame(dt) {
     /* the clocks tick twice a second; alone, or from one side */
     tickT += dt; if (S.tickOn && tickT > 0.5) { tickT = 0; tickN++; A.tick(S.tickV * (tickN % 2 ? 1 : 0.7), S.tickP, S.tickLow); if (S.tickLow && S.tickV > 0.04) written('tick', S.tickP); }
     if (S.heart > 0) { hb += dt; if (hb > mix(1.15, 0.5, S.heart)) { hb = 0; A.heart(0.25 + 0.5 * S.heart); } }
-    const set = S.set; set?.frame?.(dt);
+    const set = S.set, back = soft.on ? slowly(set, dt) : null; if (back) { S.flick = 1; S.shake = 0; } set?.frame?.(dt);
     if (set?.pend && !S.freezePend) set.pend.forEach((p, i) => { p.rotation.x = S.tickOn ? Math.sin(S.t * Math.PI * 2 + (i % 2) * Math.PI) * 0.22 : p.rotation.x * 0.98; });
     /* it knocks, three times, and waits */
     if (set?.feet) { if (S.politely) { S.knockAt -= dt; if (S.knockAt <= 0) { S.knockN = (S.knockN || 0) + 1; A.knock(0.5, 0.42); S.rattle = 0.45; if (S.knockN >= 3) { S.knockN = 0; S.knockAt = 4.5 + Math.random() * 4; } else S.knockAt = 0.5; } } S.rattle = Math.max(0, (S.rattle || 0) - dt * 4); set.doors[1].hinge.rotation.y = Math.sin(S.t * 70) * 0.012 * S.rattle; set.feet.forEach((f, i) => { f.position.x = 0.95 + [-0.13, 0.11][i] + Math.sin(S.t * 0.21) * 0.16; }); }
@@ -110,7 +116,7 @@ export function frame(dt) {
     /* the figures */
     cam.getWorldPosition(eye); for (const b of [fake, real]) if (b.group.visible) { let k = 0; b.group.getWorldPosition(tmp); tmp.y += 1; if (S.lantern > 0.01) k += (S.lantern * S.flick) / (0.55 + lantern.position.distanceToSquared(tmp) * 0.5); for (const L of [L1, L2]) k += (L.intensity * 0.09) / (0.3 + L.position.distanceToSquared(tmp) * 0.12); b.light(Math.min(0.85, k) * (b.dim ?? 1), b.cool ?? gl * 0.7 + S.ambient * 0.35); b.frame(dt, b.eyeOn === false ? null : eye); }
     K.frame(dt); for (const o of others) if (o.group.visible) o.frame?.(dt, eye);
-    renderer.render(scene, cam);
+    renderer.render(scene, cam); back?.();
 }
 let last = 0; export let frames = 0; export function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; frames++; if (S.frozen) return; judge(dt); const n = Math.max(1, Math.round(speed)); for (let i = 0; i < n; i++) frame(dt * (speed / n)); }
 
@@ -121,15 +127,17 @@ export const castShadows = (g) => g.traverse((o) => { if (o.isMesh && !o.materia
 export function stage(set) { if (S.set) scene.remove(S.set.group); S.set = set; shard.visible = true; scene.add(set.group); for (const l of set.lamps) l.on = 1; for (const d of set.doors ?? []) d.hinge.rotation.y = 0; fake.group.visible = real.group.visible = K.group.visible = false; for (const o of others) { o.group.visible = false; o.group.scale.setScalar(1); o.reset?.(); } for (const b of [fake, real]) { b.smile.value = 0; b.pose.stare = 0; b.pose.raise = 0; b.group.scale.set(1, 1, 1); b.dim = 1; b.cool = undefined; b.eyeOn = true; b.ghost(0); } K.hands.forEach((h) => { h.visible = false; }); Object.assign(K.want, { walk: 0, reach: 0, bend: 0, tilt: 0, spread: 0 }); K.snap(); K.group.position.set(0, 0, 0); K.group.rotation.set(0, 0, 0); glassCell.group.visible = false; knocking = null; lampBox.removeFromParent(); ask(); say(); S.dy = S.dp = 0; S.yaw = S.pitch = 0; S.maxYaw = 1.3; S.shake = 0; S.zoom = 1; S.breath = false; S.freezePend = false; S.bob = 0; shard.visible = true; $('black').style.background = '#000'; A.ambience(null); if (Q.tier < 2) for (const b of [set.group]) shade(b); K.grin(false); S.flick = 1; S.heart = 0; S.tickOn = true; S.tickP = 0; S.tickLow = false; S.tickV = 0.12; S.ambient = 0.16; S.glowTo = 0; S.lanternTo = 0; A.hush(1); A.dread(0.2); scene.fog.color.set('#020203'); scene.background.set('#020203'); scene.fog.density = 0.065; pos.set(0, 1.6, 0.9); }
 export const giveLantern = (b, x = 0.27) => { b.group.add(lampBox); lampBox.position.set(x, 0.5, 0.12); };
 export const faceTo = (g, x, z) => { g.rotation.y = Math.atan2(x - g.position.x, z - g.position.z); };
-/* its face, at once, right in front of you */
+/* its face, at once, right in front of you. Softer: it is only there, some steps away, and the light goes */
 export async function lunge() {
+    if (soft.on) { dark(1); const yaw = S.yaw + S.dy; K.group.visible = true; K.group.rotation.set(0, yaw, 0); Object.assign(K.want, { bend: 0.1, reach: 0, spread: 0, tilt: 0.15, walk: 0 }); K.snap(); S.dp = 0; S.pitch = 0; S.zoom = 1; K.group.position.set(pos.x - Math.sin(yaw) * 2.1, pos.y - 2.4, pos.z - Math.cos(yaw) * 2.1); S.ambient = 0.3; S.glowTo = S.glow = 0.8; await fade(0, 1.6); await wait(1); await fade(1, 1.2); A.hush(0, 0.3); return; }
     const yaw = S.yaw + S.dy; K.group.visible = true; K.group.rotation.set(0, yaw, 0); Object.assign(K.want, { bend: 0, reach: 0.9, spread: 1, tilt: 0.35, walk: 0 }); K.snap(); K.grin(true);
     S.dp = 0; S.pitch = 0; S.zoom = 1; const f = (d) => K.group.position.set(pos.x - Math.sin(yaw) * d, pos.y - 2.63, pos.z - Math.cos(yaw) * d); S.ambient = 0.3; S.glowTo = S.glow = 1.4; dark(0); A.sting(1); S.shake = 0.03;
     await tween(0.16, (k) => f(mix(1.5, 0.48, k))); await wait(0.6); S.shake = 0; dark(1); A.hush(0);
 }
 /* caught: you wake up behind the glass of a clock */
 export async function caught(zh = '你被关进了钟里。', en = 'You are inside a clock.') {
-    await lunge(); await wait(0.9); stage(sets.shop); pos.set(-2.15, 2.25, -1.0); S.yaw = -1.75; S.pitch = -0.32; S.maxYaw = 0.12; glassCell.group.visible = true; glassCell.draw(0); S.lanternTo = 0; K.group.visible = true; K.group.position.set(1.3, 0, 1.1); K.group.rotation.y = -1.9; S.tickV = 0.3; S.tickLow = true; ask(`${zh} 敲玻璃！`, `${en} Click to knock on the glass!`); await fade(0, 0.7);
+    if (soft.on) { A.hush(0, 0.4); await fade(1, 1); } else await lunge();
+    await wait(0.9); stage(sets.shop); pos.set(-2.15, 2.25, -1.0); S.yaw = -1.75; S.pitch = -0.32; S.maxYaw = 0.12; glassCell.group.visible = true; glassCell.draw(0); S.lanternTo = 0; K.group.visible = true; K.group.position.set(1.3, 0, 1.1); K.group.rotation.y = -1.9; S.tickV = 0.3; S.tickLow = true; ask(`${zh} 敲玻璃！`, `${en} Click to knock on the glass!`); await fade(0, 0.7);
     let n = 0; const run = S.run; await Promise.race([new Promise((ok) => { knocking = () => { if (run !== S.run) return; n++; A.glass(); S.shake = 0.02; setTimeout(() => { S.shake = 0; }, 120); glassCell.draw(Math.min(3, n)); if (n >= 3) ok(); }; }), wait(9)]);
     knocking = null; ask(); A.sample('gate', { v: 0.5 }); say(REAL.split(' ')[0], '我拉你出来！再试一次。', 'I’ve got you! Try again.'); await fade(1, 1.1); await wait(0.7); say();
 }

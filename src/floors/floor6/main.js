@@ -34,12 +34,15 @@ async function go(name) {
 link({ page: createPage({ play: (id, r, ctx) => (PLAY[id] ? PLAY[id](r, ctx) : act2.playRoom(id, r, ctx)), jump: (id) => { A.quiet(); return go(`code${id}`); }, beforeRun: () => act2.haunted(), mute: (v) => { stageNow.hear.on = v; A.mute(v); }, sound: (name) => { if (name === 'buzz') { A.knock(0, 0.35); A.tick(0.4, 0, true); } } }) });
 link({ haunt: createHaunt({ wait, A, editor: page.editor }) });
 
+/* ---------- the softer mode: kept on this PC. Only the title shows it */
+const softer = (v) => { stageNow.soft.on = v; A.gentle(v); document.body.classList.toggle('soft', v); page.store.set('soft', v); };
+
 /* ---------- the title */
 function title() {
     stageNow.S.run++; A.quiet(); setChoice(null); $('pick').replaceChildren(); ask(); say(); A.hush(0); page.action(true, true); $('skip').hidden = true; const at = page.store.get('part', null), more = ORDER.includes(at) && at !== 'door' && at !== 'after', done = page.store.get('finished', false);
-    card(`<h1>最后一分钟</h1><p class="en">THE LAST MINUTE · FLOOR 6</p><p>戴上耳机。把灯关掉。<br><span class="en">Put on headphones. Turn off the lights.</span></p><p class="warn">这一层会突然出现很响、很吓人的画面。不想看的话，告诉老师。<br><span class="en">This floor has sudden, loud, frightening moments. If you do not want that, tell your teacher.</span></p><div class="row">${more ? '<button data-go="on" data-test="1">继续<span class="en">Continue</span></button>' : ''}<button data-go="door" data-test="1">${more ? '从头开始' : '开始'}<span class="en">${more ? 'From the beginning' : 'Start'}</span></button></div><div class="row small"><button data-quiet="1" data-go="${more ? 'on' : 'door'}">没有耳机？用文字显示声音<span class="en">No headphones? Show the sounds as words</span></button></div>${done || page.teacher ? `<div class="row small">${page.rooms.map((l) => `<button data-room="${l.id}">${l.label.zh}<span class="en">${l.label.en}</span></button>`).join('')}</div>` : ''}${page.teacher ? `<div class="row small">${ORDER.filter((n) => !n.startsWith('code')).map((n) => `<button data-go="${n}">${n}</button>`).join('')}</div>` : ''}`);
+    card(`<h1>最后一分钟</h1><p class="en">THE LAST MINUTE · FLOOR 6</p><p>戴上耳机。把灯关掉。<br><span class="en">Put on headphones. Turn off the lights.</span></p><p class="warn">这一层会突然出现很响、很吓人的画面。不想被吓到，就打开柔和模式。<br><span class="en">This floor has sudden, loud, frightening moments. If you do not want that, turn on softer mode.</span></p><div class="row">${more ? '<button data-go="on" data-test="1">继续<span class="en">Continue</span></button>' : ''}<button data-go="door" data-test="1">${more ? '从头开始' : '开始'}<span class="en">${more ? 'From the beginning' : 'Start'}</span></button></div><div class="row small"><button data-quiet="1" data-go="${more ? 'on' : 'door'}">没有耳机？用文字显示声音<span class="en">No headphones? Show the sounds as words</span></button><button data-soft="1" aria-pressed="${stageNow.soft.on}">柔和模式：${stageNow.soft.on ? '开' : '关'}<span class="en">Softer mode: ${stageNow.soft.on ? 'on' : 'off'}. Same story, no sudden shocks</span></button></div>${done || page.teacher ? `<div class="row small">${page.rooms.map((l) => `<button data-room="${l.id}">${l.label.zh}<span class="en">${l.label.en}</span></button>`).join('')}</div>` : ''}${page.teacher ? `<div class="row small">${ORDER.filter((n) => !n.startsWith('code')).map((n) => `<button data-go="${n}">${n}</button>`).join('')}</div>` : ''}`);
 }
-$('card').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.room) return go(`code${b.dataset.room}`); if (b.dataset.quiet) page.sound(false); if (b.dataset.ears) page.sound(true); if (!b.dataset.go) return; const to = b.dataset.go === 'on' ? page.store.get('part', 'door') : b.dataset.go; b.dataset.test && !stageNow.hear.on ? ears(to) : go(to); });
+$('card').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.soft) { softer(!stageNow.soft.on); return title(); } if (b.dataset.room) return go(`code${b.dataset.room}`); if (b.dataset.quiet) page.sound(false); if (b.dataset.ears) page.sound(true); if (!b.dataset.go) return; const to = b.dataset.go === 'on' ? page.store.get('part', 'door') : b.dataset.go; b.dataset.test && !stageNow.hear.on ? ears(to) : go(to); });
 /* can this student hear it? Nobody notices a silent PC until a riddle needs ears */
 async function ears(to) {
     const run = ++stageNow.S.run; card('<p>…</p>'); await A.startAudio(); if (run !== stageNow.S.run) return; if (!A.works()) { page.sound(false); return go(to); }
@@ -47,18 +50,19 @@ async function ears(to) {
     while (run === stageNow.S.run && $('card').querySelector('.ears')) { A.sample('towerBell', { v: 0.8, dry: true }); await new Promise((ok) => setTimeout(ok, 3000)); }
 }
 $('skip').addEventListener('click', () => { const n = following(); if (n) { A.quiet(); go(n); } });
+$('menu').addEventListener('click', () => { if (!S.frozen && !page.running && $('card').hidden) title(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !typing() && $('card').hidden && !S.frozen) title(); });
 
 /* ---------- big scare 2: at the time in the visitors' book every PC goes black and one bell rings. Each PC uses its own clock */
 async function blackout() {
-    if (S.frozen) return; S.frozen = true; const b = $('blackout'), sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000)), eat = (e) => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }, T = ['keydown', 'keypress', 'beforeinput', 'pointerdown', 'mousedown', 'click'];
+    if (S.frozen || stageNow.soft.on) return; S.frozen = true; const b = $('blackout'), sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000)), eat = (e) => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }, T = ['keydown', 'keypress', 'beforeinput', 'pointerdown', 'mousedown', 'click'];
     for (const t of T) addEventListener(t, eat, { capture: true }); b.classList.remove('face'); b.hidden = false; A.quiet(); A.hush(0, 0.01); b.querySelector('canvas').getContext('2d').drawImage(K.faceImage(), 0, 0, 512, 512);
     try { await sleep(1.3); A.sample('towerBell', { v: 1, dry: true }); await sleep(2.9); b.classList.add('face'); A.sting(0.8); await sleep(0.9); } finally { b.hidden = true; for (const t of T) removeEventListener(t, eat, { capture: true }); S.frozen = false; A.hush(1, 0.3); }
 }
 let minute = ''; setInterval(() => { const d = new Date(), now = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; if (now === minute) return; const first = minute === ''; minute = now; if (!first && now === page.store.get('bell', '') && ORDER.indexOf(S.part) > 1 && S.part !== 'after' && $('card').hidden) blackout(); }, 200);
 
 /* ---------- start */
-$('card').innerHTML = '<p>…</p>'; page.ready();
+$('card').innerHTML = '<p>…</p>'; page.ready(); softer(page.store.get('soft', false));
 await loadArt(); materials();
 { const g = new THREE.MeshBasicMaterial({ color: '#ffb05a' }); lampBox.userData.glow = g; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), g), a = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.018, 12), M.iron), b = a.clone(), r = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.005, 6, 18), M.iron); a.position.y = 0.07; b.position.y = -0.07; r.position.y = 0.12; lampBox.add(c, a, b, r); for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 5), M.iron); p.position.set(Math.cos(i * 1.571) * 0.066, 0, Math.sin(i * 1.571) * 0.066); lampBox.add(p); } }
 const all = { fake: boy(), real: boy(), K: keeper(), glassCell: cell(), clara: mother(), dad: father(), maid: household('paper-maid'), servant: household('paper-servant') };

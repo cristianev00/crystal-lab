@@ -8,7 +8,7 @@ import hallPlaces from './models/hall.json';
 import lanePlaces from './models/lane.json';
 import yardPlaces from './models/yard.json';
 import { board, CJK, MONO, snowfall, word } from './places.js';
-import { pos, S } from './stage.js';
+import { pos, S, soft } from './stage.js';
 import { furnish, sag } from './store.js';
 import { M, mesh } from './world.js';
 
@@ -25,7 +25,7 @@ export function hall() {
     const brass = lit(new THREE.MeshStandardMaterial({ map: text.map, roughness: 0.4, metalness: 0.3 })), plate = (i) => { const p = new THREE.PlaneGeometry(0.352, 0.092), uv = p.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, (uv.getX(k) + (i % 2)) / 2, 1 - ((i >> 1) + 1 - uv.getY(k)) / rows); return p; };
     mesh(mergeGeometries(hallPlaces.plates.map(([x, y, z, turn], i) => plate(i).rotateY(turn).translate(x, y, z))), brass, 0, 0, 0, g);
     doors.forEach((d, i) => mesh(plate(names.length - 2 + i), brass, (-d.side * 0.95) / 2, 1.6, 0.0295, d.hinge));
-    return { group: g, lamps, doors, pend, end: END, frame() { for (const i of [2, 4, 6]) { const l = lamps[i]; if (l.on > 0.3) l.on = sag(S.t * 2.2, i); } frame(); } };
+    return { group: g, lamps, doors, pend, end: END, frame() { for (const i of [2, 4, 6]) { const l = lamps[i]; if (!soft.on && l.on > 0.3) l.on = sag(S.t * 2.2, i); } frame(); } };
 }
 
 /* behind the glass of the ticket booth: the waiting hall outside, two cool lamps, and the board with the last train */

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as A from './audio.js';
 import { next } from './flow.js';
-import { ask, BOY, cam, caught, choice, choose, dark, fade, faceTo, FAKE, fake, giveLantern, haunt, hear, K, line, lunge, mix, page, pos, REAL, real, S, say, scene, setChoice, sets, solved, speed, stage, tmp, tween, typing, view, wait, written, $ } from './stage.js';
+import { ask, BOY, cam, caught, choice, choose, dark, fade, faceTo, FAKE, fake, giveLantern, haunt, hear, K, line, lunge, mix, page, pos, REAL, real, S, say, scene, setChoice, sets, soft, solved, speed, stage, tmp, tween, typing, view, wait, written, $ } from './stage.js';
 
 /* ================= part 1: two Felixes */
 export async function partOne() {
@@ -158,7 +158,7 @@ async function runHall() {
     say(BOY, '跟着我的灯！别回头！', 'Follow my lantern! Don’t look back!'); fade(0, 0.35); let stepAt = 0; const stop = h.end + 5.2;
     const D = 8.6; await tween(D, (k) => { const lin = 1 - Math.acos(1 - 2 * k) / Math.PI; const x = 1 - lin; pos.z = mix(9, stop, x); const d = (9 - stop) * x; S.bob = d * 2.1; if (d - stepAt > 1.5) { stepAt = d; A.step(0.35, stepAt % 3 < 1.5 ? -0.2 : 0.2); } real.group.position.set(0.35 * Math.cos(d * 0.1), 0, pos.z - 2.9); K.group.position.z = pos.z + mix(8.5, 5.2, x); for (const l of h.lamps) if (l.on && l.pos.z > pos.z + 4.2) { l.on = 0; A.pop(0.7); } if (x > 0.25) say(); });
     real.eyeOn = true; real.group.rotation.y = 0; A.hush(1); const bad = Math.random() < 0.5 ? 'L' : 'R'; S.tickP = bad === 'L' ? -0.95 : 0.95; S.tickV = 0.55; S.tickLow = true; S.bad = bad; S.glowTo = 0.1;
-    say(BOY, '有一扇门后面是它。听！', 'It is behind one of them. Listen!'); ask('选没有滴答声的那扇门 · ← →', 'Choose the door without the ticking. Click it, or press ← →'); const z = K.group.position.z, end = pos.z + 1.7; S.heart = 0.7; const secs = 10; const creep = secs ? tween(secs, (k) => { if (choice) K.group.position.z = mix(z, end, k); }).catch(() => {}) : null; void creep;
+    say(BOY, '有一扇门后面是它。听！', 'It is behind one of them. Listen!'); ask('选没有滴答声的那扇门 · ← →', 'Choose the door without the ticking. Click it, or press ← →'); const z = K.group.position.z, end = pos.z + 1.7; S.heart = 0.7; const secs = soft.on ? 20 : 10; const creep = secs ? tween(secs, (k) => { if (choice) K.group.position.z = mix(z, end, k); }).catch(() => {}) : null; void creep;
     const id = await choose([{ id: 'L', hit: h.doors[0].hit, key: 'ArrowLeft' }, { id: 'R', hit: h.doors[1].hit, key: 'ArrowRight' }], secs); ask(); say(); if (id === 'late') { dark(1); return false; }
     S.dy = S.dp = 0; const d = h.doors[id === 'L' ? 0 : 1], x0 = pos.x, z1 = pos.z; A.sample('gate', { v: 0.7 }); real.group.visible = id !== bad; if (id !== bad) S.tickP *= 1;
     await tween(1.3, (k) => { pos.x = mix(x0, d.x, k); pos.z = mix(z1, h.end + (id === bad ? 1.5 : 0.75), k); S.bob = k * 7; d.hinge.rotation.y = d.side * 1.5 * k * -1; real.group.position.set(mix(real.group.position.x, d.x, k), 0, mix(z1 - 2.9, h.end + 0.2, k)); real.group.rotation.y = Math.PI; });

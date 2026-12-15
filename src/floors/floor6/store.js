@@ -9,7 +9,7 @@ import shopPlaces from './models/shop.json';
 import storePlaces from './models/store.json';
 import { board, MONO, word } from './places.js';
 import { person, stranger } from './sketch.js';
-import { renderer, S } from './stage.js';
+import { renderer, S, soft } from './stage.js';
 import { dot, mesh, rnd, tex } from './world.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z); /* every place below is the same as in store.py, shop.py and lobby.py */
@@ -80,7 +80,7 @@ export function store() {
 export function shop() {
     const { g, lamps, frame } = furnish('shop', shopPlaces, V(0, 2.55, -0.6), { power: 3, bright: 1.9, shaded: true });
     const hit = mesh(new THREE.PlaneGeometry(1, 2.1), new THREE.MeshBasicMaterial({ visible: false }), 0, 1.05, -3.05, g);
-    return { group: g, lamps, hit, frame() { const l = lamps[0]; if (l.on > 0.3) l.on = sag(S.t, 0); frame(); } };
+    return { group: g, lamps, hit, frame() { const l = lamps[0]; if (!soft.on && l.on > 0.3) l.on = sag(S.t, 0); frame(); } };
 }
 
 /* ---------------------------------------------------------------- room 4: two doors, two brass plates that change places, and two feet */
