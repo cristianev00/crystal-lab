@@ -30,4 +30,6 @@ export function cell() {
     const m = mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false }), 0, 0, -0.85, g); m.renderOrder = 60; for (const [w, h, px, py] of [[4, 3, 2.74, 0], [4, 3, -2.74, 0], [2, 2, 0, 1.74], [2, 2, 0, -1.74]]) { const b = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#0b0805', depthTest: false, transparent: true }), px, py, -0.85, g); b.renderOrder = 59; }
     draw(0); return { group: g, draw };
 }
+/* one soft round speck, for snow and dust: without it a point is a little square */
+let speck; export const dot = () => (speck ??= tex(32, 32, (q) => { const r = q.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 32, 32); }));
 export { grime, H, mesh, tex };

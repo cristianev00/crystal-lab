@@ -10,7 +10,7 @@ import storePlaces from './models/store.json';
 import { board, MONO, word } from './places.js';
 import { person, stranger } from './sketch.js';
 import { renderer, S } from './stage.js';
-import { mesh, rnd, tex } from './world.js';
+import { dot, mesh, rnd, tex } from './world.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z); /* every place below is the same as in store.py, shop.py and lobby.py */
 const MIRROR = THREE.ShaderChunk.envmap_physical_pars_fragment.replace('return PI * envMapColor.rgb * envMapIntensity;', 'return vec3( 0.0 );').replaceAll('envMapColor.rgb * envMapIntensity', 'envMapColor.rgb * mirror');
@@ -29,13 +29,15 @@ function dial(kind) {
     }); t.flipY = false; t.anisotropy = 8; return t;
 }
 
+/* an old lamp: steady for a long time, then the current drops a few times */
+export const sag = (t, i) => { const q = (t + i * 5.3) % 11; return q < 9.6 ? 1 : 0.62 + 0.38 * Math.abs(Math.sin(q * 23) * Math.sin(q * 7.1)); };
 /* a room as Blender made it, with its clocks, its one lamp, the dust in the light and what brass and glass mirror */
 let painted; const isClock = (o) => /^clock_([a-z]+)/.exec(o.name);
 /* a long room: every lamp lights only its own stretch (first lamp at z, then every `step` metres), and pieces are used again */
 const ZONES = (n, z, step) => `
 varying float vZ; uniform float mirror0, levels[${n}]; float level = 1.0, mirror = 0.0;
 void zone() { float q = clamp((${z.toFixed(2)} - vZ) / ${step.toFixed(2)}, 0.0, ${(n - 1).toFixed(1)}), k = floor(q + 0.5), d = q - k; int a = int(k), b = clamp(a + (d < 0.0 ? -1 : 1), 0, ${n - 1}); level = mix(levels[a], levels[b], 0.5 * smoothstep(0.36, 0.5, abs(d))); mirror = mirror0 * min(1.0, 0.1 + level); }`;
-export function furnish(name, places, LAMP, { power = 5, bright = 1.9, goes = () => null, more = [], long = null, again = () => null, look = V(0, 1.5, 0.2), tint = '#ffab5c', dusty = true, near = 0.35, haze = 0.45 } = {}) {
+export function furnish(name, places, LAMP, { power = 5, bright = 1.9, goes = () => null, more = [], long = null, again = () => null, look = V(0, 1.5, 0.2), tint = '#ffab5c', dusty = true, near = 0.35, haze = 0.45, dim = 0.22, shaded = false } = {}) {
     const g = new THREE.Group(), env = { value: 0.8 }, level = { value: 1 }, levels = { value: [LAMP, ...more].map(() => 1) }, mats = new Map(), dials = (painted ??= [0, 1, 2, 3].map(dial)), bulb = new THREE.MeshBasicMaterial({ color: '#ffb765' });
     const shiny = (n, part, hanging) => { n.customProgramCacheKey = () => `store${part}${hanging}${long ? name : ''}`; n.onBeforeCompile = (s) => {
         s.uniforms.mirror = env; s.uniforms.level = level; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float mirror, level;').replace('#include <envmap_physical_pars_fragment>', MIRROR)
@@ -51,10 +53,12 @@ export function furnish(name, places, LAMP, { power = 5, bright = 1.9, goes = ()
     const kinds = {}, pieces = (file, f) => { const root = model3d(file); root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh) return; let top = o; while (top.parent && top.parent !== root) top = top.parent; f(o, top); }); };
     pieces('store', (o, top) => { const k = isClock(top); if (k) (kinds[k[1]] ??= []).push([o.geometry.clone().applyMatrix4(o.matrixWorld), own(o.material)]); });
     pieces(name, (o, top) => { if (isClock(top)) return; const at = again(top.name); if (at) { const q = new THREE.InstancedMesh(o.geometry, own(o.material), at.length); at.forEach((z, i) => q.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, z).multiply(o.matrixWorld))); q.frustumCulled = false; g.add(q); return; } const n = new THREE.Mesh(o.geometry, own(o.material)); n.matrixAutoUpdate = false; n.matrix.copy(o.matrixWorld); n.userData.still = true; (goes(top.name) ?? g).add(n); });
-    const o = new THREE.Object3D(); for (const [kind, parts] of Object.entries(kinds)) { const mine = places.filter((p) => p[0] === kind); if (!mine.length) continue; for (const [geo, m] of parts) { const many = new THREE.InstancedMesh(geo, m, mine.length); mine.forEach(([, x, y, z, turn, size, tilt], i) => { o.position.set(x, y, z); o.rotation.set(0, turn, tilt, 'YXZ'); o.scale.setScalar(size); o.updateMatrix(); many.setMatrixAt(i, o.matrix); }); many.frustumCulled = false; g.add(many); } }
+    /* a clock far from a lamp, or above its shade, is in the dark */
+    const o = new THREE.Object3D(), grey = new THREE.Color(), shadeOf = (p) => { let d = 99, up = 0; for (const q of [LAMP, ...more]) { const e = p.distanceTo(q); if (e < d) { d = e; up = (p.y - q.y) / e; } } return grey.setScalar(Math.max(0.1, Math.min(1, 1.5 / (0.6 + dim * d * d)) * (shaded ? 1 - 0.75 * Math.min(1, Math.max(0, (up + 0.35) / 0.4)) : 1))); };
+    for (const [kind, parts] of Object.entries(kinds)) { const mine = places.filter((p) => p[0] === kind); if (!mine.length) continue; for (const [geo, m] of parts) { const many = new THREE.InstancedMesh(geo, m, mine.length); mine.forEach(([, x, y, z, turn, size, tilt], i) => { o.position.set(x, y, z); o.rotation.set(0, turn, tilt, 'YXZ'); o.scale.setScalar(size); o.updateMatrix(); many.setMatrixAt(i, o.matrix); many.setColorAt(i, shadeOf(o.position)); }); many.frustumCulled = false; g.add(many); } }
     const single = (kind, p) => { for (const [geo, m] of kinds[kind] ?? []) mesh(geo, m, 0, 0, 0, p).userData.still = true; };
     /* dust in the lamp's light */
-    const N = long ? 420 : 120, deep = long ? long * more.length : 0, at = new Float32Array(N * 3), seed = Array.from({ length: N }, () => ({ a: rnd() * 7, r: Math.sqrt(rnd()) * 1.4, y: rnd() * 2.2, o: rnd() * 7, z: -rnd() * deep })), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(at, 3)); const dust = new THREE.Points(mg, new THREE.PointsMaterial({ color: tint, size: 0.008, transparent: true, opacity: 0.5, depthWrite: false })); dust.frustumCulled = false; if (dusty) g.add(dust);
+    const N = long ? 420 : 120, deep = long ? long * more.length : 0, at = new Float32Array(N * 3), seed = Array.from({ length: N }, () => ({ a: rnd() * 7, r: Math.sqrt(rnd()) * 1.4, y: rnd() * 2.2, o: rnd() * 7, z: -rnd() * deep })), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(at, 3)); const dust = new THREE.Points(mg, new THREE.PointsMaterial({ map: dot(), color: tint, size: 0.016, transparent: true, opacity: 0.5, depthWrite: false })); dust.frustumCulled = false; if (dusty) g.add(dust);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(128, 128, (q) => { const r = q.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(0.2, 'rgba(255,255,255,.25)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); }), color: tint, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })); halo.position.copy(LAMP); halo.scale.setScalar(0.9); g.add(halo); const halos = [halo]; for (const at of more) { const h = new THREE.Sprite(long ? halo.material.clone() : halo.material); h.position.copy(at); h.scale.setScalar(0.9); halos.push(h); g.add(h); }
 
     const lamps = [LAMP, ...more].map((p) => ({ pos: V(p.x, p.y - 0.05, p.z), on: 1, m: long ? bulb.clone() : bulb, power })), lit = (m) => { const n = shiny(m, 1, true); mats.set(n, n); return n; }; let shine = null;
@@ -74,9 +78,9 @@ export function store() {
 
 /* ---------------------------------------------------------------- room 3: the workshop, the locked door and who is behind it */
 export function shop() {
-    const { g, lamps, frame } = furnish('shop', shopPlaces, V(0, 2.55, -0.6), { power: 3, bright: 1.9 });
+    const { g, lamps, frame } = furnish('shop', shopPlaces, V(0, 2.55, -0.6), { power: 3, bright: 1.9, shaded: true });
     const hit = mesh(new THREE.PlaneGeometry(1, 2.1), new THREE.MeshBasicMaterial({ visible: false }), 0, 1.05, -3.05, g);
-    return { group: g, lamps, hit, frame };
+    return { group: g, lamps, hit, frame() { const l = lamps[0]; if (l.on > 0.3) l.on = sag(S.t, 0); frame(); } };
 }
 
 /* ---------------------------------------------------------------- room 4: two doors, two brass plates that change places, and two feet */

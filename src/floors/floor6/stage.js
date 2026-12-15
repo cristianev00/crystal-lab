@@ -22,7 +22,7 @@ export const lantern = new THREE.PointLight('#ff9d4a', 0, 11, 1.7); lantern.cast
 /* the shard in your hand */
 export const shard = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.05, 5).translate(0, 0.025, 0), new THREE.MeshStandardMaterial({ color: '#6f8fae', emissive: '#69a8ff', emissiveIntensity: 0, flatShading: true, roughness: 0.15, metalness: 0.2 })); { const b = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.03, 5).rotateX(Math.PI).translate(0, -0.015, 0), shard.material); shard.add(b); const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), color: '#5f9dff', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); h.scale.setScalar(0.22); shard.add(h); shard.userData.halo = h; } shard.position.set(0.3, -0.21, -0.5); shard.rotation.z = 0.3; cam.add(shard);
 /* your breath in the cold. Felix has none */
-const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), color: '#b9c6d6', transparent: true, opacity: 0, depthWrite: false })); cam.add(puff); let breathT = 0;
+const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), color: '#b9c6d6', transparent: true, opacity: 0, depthWrite: false })); cam.add(puff); let breathT = 0, sighAt = 4;
 /* a lantern to carry */
 export const lampBox = new THREE.Group();
 
@@ -97,7 +97,7 @@ export function frame(dt) {
     if (set?.pend && !S.freezePend) set.pend.forEach((p, i) => { p.rotation.x = S.tickOn ? Math.sin(S.t * Math.PI * 2 + (i % 2) * Math.PI) * 0.22 : p.rotation.x * 0.98; });
     /* it knocks, three times, and waits */
     if (set?.feet) { if (S.politely) { S.knockAt -= dt; if (S.knockAt <= 0) { S.knockN = (S.knockN || 0) + 1; A.knock(0.5, 0.42); S.rattle = 0.45; if (S.knockN >= 3) { S.knockN = 0; S.knockAt = 4.5 + Math.random() * 4; } else S.knockAt = 0.5; } } S.rattle = Math.max(0, (S.rattle || 0) - dt * 4); set.doors[1].hinge.rotation.y = Math.sin(S.t * 70) * 0.012 * S.rattle; set.feet.forEach((f, i) => { f.position.x = 0.95 + [-0.13, 0.11][i] + Math.sin(S.t * 0.21) * 0.16; }); }
-    if (S.breath) { breathT += dt; if (breathT > 3.6) { breathT = 0; A.breath(0.05); } const k = breathT / 2.2; puff.material.opacity = k < 1 ? Math.sin(k * Math.PI) * 0.16 : 0; puff.position.set(0.02 + k * 0.05, -0.17 + k * 0.07, -0.55 - k * 0.35); puff.scale.setScalar(0.12 + k * 0.42); } else puff.material.opacity = 0;
+    if (S.breath) { breathT += dt; sighAt -= dt; if (breathT > 3.6) { breathT = 0; /* every breath is seen, few are heard */ if (sighAt <= 0) { sighAt = 16 + Math.random() * 10; A.breath(0.03); } } const k = breathT / 2.2; puff.material.opacity = k < 1 ? Math.sin(k * Math.PI) * 0.16 : 0; puff.position.set(0.02 + k * 0.05, -0.17 + k * 0.07, -0.55 - k * 0.35); puff.scale.setScalar(0.12 + k * 0.42); } else puff.material.opacity = 0;
     /* the camera */
     const sh = S.shake; cam.position.set(pos.x + (Math.random() - 0.5) * sh, pos.y + Math.abs(Math.sin(S.bob)) * 0.055 + Math.sin(S.t * 1.3) * 0.006 + (Math.random() - 0.5) * sh, pos.z); const fv = (cam.aspect < 1 ? 78 : 62) / S.zoom; if (Math.abs(cam.fov - fv) > 0.01) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.rotation.set(S.pitch + S.dp, S.yaw + S.dy, Math.sin(S.bob) * 0.008, 'YXZ');
     /* the lights */

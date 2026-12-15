@@ -22,6 +22,7 @@ import oldClockUrl from './models/clock.glb?url';
 import morningClock from './models/clock-morning.webp?url';
 import morningRoom from './models/classroom-morning.webp?url';
 import morningDetail from './models/classroom-detail-morning.webp?url';
+import students from './models/students.glb?url';
 import claraBody from './models/clara-body.glb?url';
 import keeper from './models/keeper.glb?url';
 const pics = import.meta.glob('./art/drawing-*.webp', { eager: true, query: '?url', import: 'default' });
@@ -32,7 +33,7 @@ let got = new Map(); const suns = new Map(); export const drawings = [];
 export async function loadArt() {
     const bad = (n, e) => console.error(n, e);
     const [g] = await Promise.all([
-        loadGLBs({ 'felix.glb': felixUrl, 'father.glb': father, 'paper-maid.glb': maid, 'paper-servant.glb': servant, 'clara-body.glb': claraBody, 'keeper.glb': keeper, 'classroom.glb': classroomRoom, 'clock.glb': oldClockUrl, 'feast.glb': feastYard, 'station.glb': station, 'store.glb': storeRoom, 'shop.glb': workshop, 'lobby.glb': entrance, 'gallery.glb': studio, 'hall.glb': corridor, 'booth.glb': window6, 'yard.glb': court, 'lane.glb': street }, bad),
+        loadGLBs({ 'felix.glb': felixUrl, 'father.glb': father, 'paper-maid.glb': maid, 'paper-servant.glb': servant, 'clara-body.glb': claraBody, 'keeper.glb': keeper, 'classroom.glb': classroomRoom, 'clock.glb': oldClockUrl, 'students.glb': students, 'feast.glb': feastYard, 'station.glb': station, 'store.glb': storeRoom, 'shop.glb': workshop, 'lobby.glb': entrance, 'gallery.glb': studio, 'hall.glb': corridor, 'booth.glb': window6, 'yard.glb': court, 'lane.glb': street }, bad),
         ...Object.keys(lights).map(async (k) => { const t = await new THREE.TextureLoader().loadAsync(lights[k]); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; glow.set(k.match(/st-(.+)\.webp/)[1], t); }),
         ...[['classroom_lightmap', morningRoom], ['classroom_detail_lightmap', morningDetail], ['clock_lightmap', morningClock]].map(async ([n, url]) => { const t = await new THREE.TextureLoader().loadAsync(url); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.channel = 1; suns.set(n, t); }),
         ...Object.keys(pics).sort().map(async (k, i) => { const t = await new THREE.TextureLoader().loadAsync(pics[k]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; drawings[i] = t; }),

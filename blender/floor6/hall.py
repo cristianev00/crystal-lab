@@ -364,17 +364,22 @@ def hang(K, kind):
     else:
         taken[1] += [(-1.08, -0.42, 1.2, 2.25)]
         taken[-1] += [(-2.0, -1.5, 0, 2.45)]
-    for size, tries in ((0.15, 50), (0.11, 200), (0.085, 500), (0.06, 900)):
-        for _ in range(tries):
+    # few in each stretch, with bare wall between them
+    for size, most in ((0.15, 2), (0.11, 3), (0.08, 4)):
+        n = 0
+        for _ in range(900):
+            if n == most:
+                break
             k, s = rnd.choice(("ship", "school", "octagon", "black", "cuckoo")), rnd.choice((-1, 1))
             q = size * rnd.uniform(0.9, 1.1)
             _, hw, dn, up = K[k]
             u, v = rnd.uniform(-BAY / 2 + 0.16 + hw * q, BAY / 2 - 0.16 - hw * q), rnd.uniform(1.15 + dn * q, HH - 0.13 - up * q)
             if v - dn * q < 2.39 < v + up * q:
                 continue
-            if all(u + hw * q + 0.04 < a or u - hw * q - 0.04 > b or v + up * q + 0.04 < c or v - dn * q - 0.04 > d for a, b, c, d in taken[s]):
+            if all(u + hw * q + 0.12 < a or u - hw * q - 0.12 > b or v + up * q + 0.08 < c or v - dn * q - 0.08 > d for a, b, c, d in taken[s]):
                 taken[s].append((u - hw * q, u + hw * q, v - dn * q, v + up * q))
                 out.append((k, s, u, v, q, rnd.uniform(-0.05, 0.05)))
+                n += 1
     return out
 
 
@@ -389,7 +394,7 @@ def light(z, U, D):
     n = len(U)
     lamp, fill, under = lobby.lights(U, D)
     bpy.data.objects.remove(under)
-    lamp.data.energy, fill.data.energy, fill.data.size, fill.data.size_y = 165, 9, 2.4, 3.6
+    lamp.data.energy, fill.data.energy, fill.data.size, fill.data.size_y = 290, 4, 2.4, 3.6
     fill.location = T(0, HH - 0.25, z)
     return [lamp, fill]
 

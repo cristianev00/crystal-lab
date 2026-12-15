@@ -62,7 +62,9 @@ async function offer() {
         await line(IT, '你每次都跑到结尾。我一次都没有到过。', 'You always run to the ending. I have never reached one.', 4); await line(IT, '把碎片给我，这一分钟就永远是你的。', 'Give me the shard, and this minute is yours for ever.', 3.8); K.want.reach = 0.8; say(IT, '没有考试。没有明天。', 'No exams. No tomorrow.'); await wait(1.4);
         const id = await choose([{ id: 'give', zh: '给它', en: 'Give it the shard' }, { id: 'no', zh: '不', en: 'No' }]); say(); if (id === 'no') return next('midnight');
         /* for ever */
-        S.glowTo = 0; shard.visible = false; await wait(0.6); dark(1); A.hush(0, 0.02); await wait(1.2); K.group.visible = false; s.crowd.visible = true; s.power(1); S.ambient = 0.5; S.tickOn = false; S.pitch = -0.08; dark(0); A.hush(1); A.dread(0); await wait(2.6); await line('', '大家都在。', 'Everyone is here.', 2.4); await wait(1); await line('', '没有人动。', 'Nobody moves.', 2.6); await tween(3.4, (k) => { S.zoom = 1 + 1.1 * k; S.yaw = -0.1 * k; }); await line('', '永远是 23:59。', 'It is 23:59 for ever.', 2.8); dark(1); s.crowd.visible = false; shard.visible = true; await wait(0.9);
+        S.glowTo = 0; shard.visible = false; await wait(0.6); dark(1); A.hush(0, 0.02); await wait(0.2); K.group.visible = false; s.mates.show(true); /* they are loaded while it is black */ await wait(1.2); s.power(1); S.ambient = 0.5; S.tickOn = false; S.pitch = -0.08; dark(0); A.hush(1); A.dread(0); await wait(2.6); await line('', '大家都在。', 'Everyone is here.', 2.4); await wait(1); await line('', '没有人动。', 'Nobody moves.', 2.6); await tween(3.4, (k) => { S.zoom = 1 + 0.5 * k; S.yaw = -0.1 * k; });
+        /* the light goes for a moment, and every one of them is looking at you */
+        A.buzz(0.6); for (const v of [0.4, 0.9, 0]) { s.power(v); S.ambient = 0.1 + 0.4 * v; await wait(0.08); } S.ambient = 0; await wait(0.75); s.mates.turn(1); A.tick(1, 0, true); s.power(1); S.ambient = 0.5; A.sting(0.5); await wait(1.5); await tween(3, (k) => { S.zoom = 1.5 + 0.9 * k; S.yaw = -0.1 - 0.12 * k; }); await line('', '永远是 23:59。', 'It is 23:59 for ever.', 2.8); dark(1); s.mates.show(false); shard.visible = true; await wait(0.9);
     }
 }
 /* ---------------- 00:00 */

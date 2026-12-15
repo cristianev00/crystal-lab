@@ -268,7 +268,7 @@ def bench(U):
         o.rotation_euler = (-math.pi / 2 + rnd.uniform(-0.3, 0.3), rnd.uniform(-0.2, 0.2), a)
         o.location = T(x + 0.17 + rnd.uniform(-0.045, 0.045), t + 0.012 + k * 0.0008, -1.62 + rnd.uniform(-0.045, 0.045))
         D.append(o)
-    # a lamp on a jointed arm, not lit, and a lens on a stand
+    # a lamp on a jointed arm, and a lens on a stand
     D.append(tube("arm", [(x - 0.28, t, 0.14), (x - 0.28, t + 0.3, 0.14), (x - 0.05, t + 0.52, 0.06)], 0.007, M.brass, 10, smooth=False))
     D.append(lathe("arm_foot", [(0, 0.02), (0.05, 0.016), (0.06, 0)], (x - 0.28, t, 0.14), M.cast, 24))
     o = lathe("arm_shade", [(0.02, 0.07), (0.035, 0.06), (0.09, 0.0), (0.088, -0.002), (0.032, 0.052), (0, 0.055)], (0, 0, 0), M.enamel, 30)
@@ -338,6 +338,9 @@ def right_side(U):
         for b0 in (a0 + 0.04, (a0 + a1) / 2 + 0.04):
             u, b1 = b0, b0 + 1.1
             while u < b1 - 0.1:
+                if rnd.random() < 0.34:             # an empty place on the shelf
+                    u += rnd.uniform(0.14, 0.34)
+                    continue
                 k = rnd.random()
                 if y in (0.9, 1.3) and k < 0.5:
                     r = rnd.uniform(0.035, 0.055)
@@ -434,18 +437,25 @@ def hang(K):
     add("school", "b", -1.75, 1.85, 0.17)
     add("cuckoo", "b", 2.05, 1.95, 0.12)
     add("octagon", "r", -1.75, 2.4, 0.2)
-    for size, tries in ((0.14, 160), (0.11, 500), (0.085, 1500), (0.065, 4000), (0.05, 6000)):
-        for _ in range(tries):
-            k = rnd.choice(("ship", "school", "octagon", "black", "cuckoo") if size > 0.07 else ("ship", "black", "octagon"))
-            s = size * rnd.uniform(0.88, 1.12)
-            _, hw, dn, up = K[k]
+    # few, so that each one is seen: a big one, smaller ones near it, and bare wall between
+    taken["b"] += [(0.8, 1.75, 0, 3)]
+    want = {"l": 10, "r": 6, "b": 5}
+    for size, share in ((0.13, 0.25), (0.1, 0.35), (0.07, 0.4)):
+        left = {w: max(1, round(n * share)) for w, n in want.items()}
+        for _ in range(4000):
             w = rnd.choice("lrb")
-            lo, hi = (Z1 + 0.08, Z0 - 0.1) if w != "b" else (-W / 2 + 0.06, W / 2 - 0.06)
-            u, v = rnd.uniform(lo + hw * s, hi - hw * s), rnd.uniform(1.04 + dn * s, HH - 0.3 - up * s)
-            if free(w, u - hw * s, u + hw * s, v - dn * s, v + up * s):
-                add(k, w, u, v, s, rnd.uniform(-0.05, 0.05))
+            if not left[w]:
+                continue
+            k = rnd.choice(("ship", "school", "octagon", "black", "cuckoo") if size > 0.08 else ("ship", "black", "octagon"))
+            s = size * rnd.uniform(0.9, 1.1)
+            _, hw, dn, up = K[k]
+            lo, hi = (Z1 + 0.15, Z0 - 0.5) if w != "b" else (-W / 2 + 0.12, W / 2 - 0.12)
+            u, v = rnd.uniform(lo + hw * s, hi - hw * s), rnd.uniform(1.25 + dn * s, HH - 0.45 - up * s)
+            if free(w, u - hw * s, u + hw * s, v - dn * s, v + up * s, 0.09):
+                add(k, w, u, v, s, rnd.uniform(-0.04, 0.04))
+                left[w] -= 1
     # three that stand on the shelves, two on the bench
-    for z, k, s in ((-2.7, "mantel", 0.085), (-2.3, "carriage", 0.06), (-1.95, "mantel", 0.07), (-1.4, "mantel", 0.095), (-0.95, "carriage", 0.055)):
+    for z, k, s in ((-2.6, "mantel", 0.085), (-1.3, "mantel", 0.095), (-0.95, "carriage", 0.055)):
         out.append((k, W / 2 - 0.17, 1.715, z, -math.pi / 2 + rnd.uniform(-0.2, 0.2), s, 0.0))
     out.append(("mantel", -W / 2 + 0.24, 0.89, -2.32, 0.9, 0.095, 0.0))
     return out
@@ -457,8 +467,9 @@ def lights(U, D):
           lathe("lp_shade", [(0.03, 0.1), (0.045, 0.085), (0.1, 0.05), (0.19, -0.005), (0.2, -0.015), (0.195, -0.019)], (x, y, z), M.enamel, 40), lathe("lp_inside", [(0.195, -0.019), (0.185, -0.013), (0.095, 0.04), (0.035, 0.075), (0, 0.08)], (x, y, z), M.white, 40),
           lathe("lp_cap", [(0, 0.13), (0.02, 0.125), (0.03, 0.1), (0.03, 0.05), (0.02, 0.04)], (x, y, z), M.brass, 20)]
     U.append(lathe("bulb", [(0, -0.055), (0.022, -0.05), (0.036, -0.03), (0.036, -0.008), (0.018, 0.03), (0.014, 0.055), (0, 0.055)], (x, y, z), M.bulb, 20))
-    li = bpy.data.lights.new("lamp", "POINT")
-    li.energy, li.color, li.shadow_soft_size = 120, (1, 0.72, 0.44), 0.045
+    li = bpy.data.lights.new("lamp", "SPOT")        # the shade holds the light down: a warm pool, and the dark above it
+    li.energy, li.color, li.shadow_soft_size = 460, (1, 0.7, 0.4), 0.045
+    li.spot_size, li.spot_blend = math.radians(138), 0.55
     ob = geo.link(bpy.data.objects.new("lamp", li))
     ob.location = T(x, y - 0.06, z)
 
@@ -468,7 +479,15 @@ def lights(U, D):
         o = geo.link(bpy.data.objects.new(name, q))
         o.location, o.rotation_euler = T(*at), rot
         return o
-    return [ob, area("fill", 4.0, 4.0, 13, (1, 0.88, 0.74), (0, HH - 0.3, 0.0), (0, 0, 0)), area("moon", 0.7, 0.4, 5.5, (0.5, 0.68, 1.0), (0.9, 2.7, Z1 - 0.7), (0.5, 0.7, 0))]
+    # the green lamp on the bench has been left on: its own small pool on the work
+    arm = next(o for o in bpy.data.objects if o.name.startswith("arm_shade"))
+    li = bpy.data.lights.new("bench", "SPOT")
+    li.energy, li.color, li.shadow_soft_size, li.spot_size, li.spot_blend = 42, (1, 0.8, 0.5), 0.02, math.radians(120), 0.4
+    desk = geo.link(bpy.data.objects.new("bench", li))
+    desk.location = arm.location.copy()
+    desk.location.z -= 0.01
+    desk.rotation_euler = arm.rotation_euler
+    return [ob, desk, area("fill", 4.0, 4.0, 4.5, (0.75, 0.85, 1.0), (0, HH - 0.3, 0.0), (0, 0, 0)), area("moon", 0.7, 0.4, 34, (0.4, 0.62, 1.0), (0.9, 2.7, Z1 - 0.7), (0.5, 0.7, 0)), area("moonbeam", 0.5, 0.35, 120, (0.36, 0.6, 1.0), (0.0, 2.0, Z1 - 0.95), (-0.95, 0, 0))]
 
 
 LOOK = {"front": ((0, 1.55, 0.9), 0, -0.02), "left": ((0, 1.55, 0.9), 0.95, -0.12), "right": ((0, 1.55, 0.9), -0.95, -0.1), "caught": ((-2.15, 2.25, -1.0), -1.75, -0.32), "door": ((0, 1.5, -1.6), 0, -0.1), "bench": ((-1.0, 1.6, -0.4), 1.5, -0.5)}

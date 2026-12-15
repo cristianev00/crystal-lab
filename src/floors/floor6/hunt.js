@@ -8,14 +8,14 @@ import hallPlaces from './models/hall.json';
 import lanePlaces from './models/lane.json';
 import yardPlaces from './models/yard.json';
 import { board, CJK, MONO, snowfall, word } from './places.js';
-import { pos } from './stage.js';
-import { furnish } from './store.js';
+import { pos, S } from './stage.js';
+import { furnish, sag } from './store.js';
 import { M, mesh } from './world.js';
 
 const V = (p) => new THREE.Vector3(...p);
 export function hall() {
     const END = -30, [first, ...more] = hallPlaces.lamps.map(V), doors = [-1, 1].map((side) => { const hinge = new THREE.Group(), x = side * 0.85; hinge.position.set(x + side * 0.475, 0, END + 0.035); return { hinge, x, z: END + 0.08, side }; });
-    const { g, lamps, single, lit, frame } = furnish('hall', hallPlaces.clocks, first, { power: 3, bright: 1.5, more, long: 4.6, look: new THREE.Vector3(0, 1.5, -13), goes: (n) => (/door_left/.test(n) ? doors[0].hinge : /door_right/.test(n) ? doors[1].hinge : null), again: (n) => hallPlaces.bays[n.slice(0, 6)] ?? null });
+    const { g, lamps, single, lit, frame } = furnish('hall', hallPlaces.clocks, first, { power: 3, bright: 1.5, more, long: 4.6, dim: 0.42, look: new THREE.Vector3(0, 1.5, -13), goes: (n) => (/door_left/.test(n) ? doors[0].hinge : /door_right/.test(n) ? doors[1].hinge : null), again: (n) => hallPlaces.bays[n.slice(0, 6)] ?? null });
     for (const d of doors) { g.add(d.hinge); d.hit = mesh(new THREE.PlaneGeometry(1.6, 2.6), new THREE.MeshBasicMaterial({ visible: false }), d.x, 1.2, END + 0.2, g); }
     for (const l of lamps) mesh(new THREE.SphereGeometry(0.036, 14, 10), l.m, l.pos.x, l.pos.y + 0.04, l.pos.z, g);
     const pend = hallPlaces.clocks.filter((p) => p[0] === 'regulator').map(([, x, y, z, turn]) => { const q = new THREE.Group(), face = new THREE.Group(); q.position.set(x, y, z); face.rotation.y = turn; q.add(face); single('pendulum', face); g.add(q); return q; });
@@ -25,7 +25,7 @@ export function hall() {
     const brass = lit(new THREE.MeshStandardMaterial({ map: text.map, roughness: 0.4, metalness: 0.3 })), plate = (i) => { const p = new THREE.PlaneGeometry(0.352, 0.092), uv = p.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, (uv.getX(k) + (i % 2)) / 2, 1 - ((i >> 1) + 1 - uv.getY(k)) / rows); return p; };
     mesh(mergeGeometries(hallPlaces.plates.map(([x, y, z, turn], i) => plate(i).rotateY(turn).translate(x, y, z))), brass, 0, 0, 0, g);
     doors.forEach((d, i) => mesh(plate(names.length - 2 + i), brass, (-d.side * 0.95) / 2, 1.6, 0.0295, d.hinge));
-    return { group: g, lamps, doors, pend, end: END, frame };
+    return { group: g, lamps, doors, pend, end: END, frame() { for (const i of [2, 4, 6]) { const l = lamps[i]; if (l.on > 0.3) l.on = sag(S.t * 2.2, i); } frame(); } };
 }
 
 /* behind the glass of the ticket booth: the waiting hall outside, two cool lamps, and the board with the last train */

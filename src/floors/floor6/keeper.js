@@ -71,6 +71,7 @@ export function keeper() {
     const face = new THREE.MeshStandardMaterial({ map: dialTexture(), emissiveMap: dialTexture(), emissive: '#ffffff', emissiveIntensity: 0.12, roughness: 0.35 }), dark = new THREE.MeshStandardMaterial({ color: '#0d0b09', roughness: 0.7, metalness: 0.4 }), plain = face.map, grin = dialTexture(true);
     const dial = new THREE.Mesh(new THREE.CircleGeometry(0.166, 48), face); dial.position.z = front + 0.003; head.add(dial); const lid = new THREE.Mesh(new THREE.CircleGeometry(0.178, 40), dark); lid.rotation.y = Math.PI; lid.position.z = back - 0.004; head.add(lid); head.scale.setScalar(1.12); const hands = [];
     const NB = 220, debris = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: '#57503f', metalness: 0.6, roughness: 0.45 }), NB), bits = Array.from({ length: NB }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: Math.random() * 6, on: 0, g: 0, s: 0 })), bo = new THREE.Object3D(), wp = new THREE.Vector3(); debris.visible = false; debris.frustumCulled = false; let dusting = 0, next = 0;
+    group.rotation.order = 'YXZ'; /* so it can fall on its back, whichever way it looks */ let pit = 99; /* beyond this x the ground is the track, not the platform */
     /* what the scene asks for */
     const want = { walk: 0, reach: 0, bend: 0, tilt: 0, spread: 0 }, now = { ...want };
     let t = 0, held = -1, phase = 0;
@@ -78,7 +79,7 @@ export function keeper() {
         group, want, now, face, head, hands, arms,
         debris, faceImage: () => grin.image, hands3d(o) { arms[1].hand.add(o); o.position.set(0, -0.16, 0.05); },
         /* blown apart: its clock hands fly */
-        scatter() { group.getWorldPosition(wp); debris.visible = true; bits.forEach((b, i) => { b.on = 5; b.p.set(wp.x + (Math.random() - 0.5) * 0.5, wp.y + 0.3 + (i / NB) * 2.3, wp.z + (Math.random() - 0.5) * 0.4); b.v.set((Math.random() - 0.6) * 8, Math.random() * 5, 3 + Math.random() * 9); b.g = 9.8; b.s = 0.25 + Math.random() * 0.3; }); },
+        scatter(edge = 99) { pit = edge; group.getWorldPosition(wp); debris.visible = true; bits.forEach((b, i) => { b.on = 5; b.p.set(wp.x + (Math.random() - 0.5) * 0.5, wp.y + 0.3 + (i / NB) * 2.3, wp.z + (Math.random() - 0.5) * 0.4); b.v.set((Math.random() - 0.6) * 8, Math.random() * 5, 3 + Math.random() * 9); b.g = 9.8; b.s = 0.25 + Math.random() * 0.3; }); },
         /* struck: some of its clock hands fly, and it jolts back */
         hit(n = 26, dir = 0) { group.getWorldPosition(wp); debris.visible = true; for (let i = 0; i < n; i++) { const b = bits[(next = (next + 1) % NB)]; b.on = 2.6; b.p.set(wp.x + (Math.random() - 0.5) * 0.5, wp.y + 1 + Math.random() * 1.5, wp.z + 0.15); b.v.set(dir * 2 + (Math.random() - 0.5) * 4, 1 + Math.random() * 3, (Math.random() - 0.5) * 3); b.g = 9.8; b.s = 0.16 + Math.random() * 0.2; } now.tilt = (Math.random() < 0.5 ? -1 : 1) * 0.6; now.bend = -0.35; held = -1; },
         /* k 0..1: it comes apart from the feet up and rises like dust */
@@ -87,7 +88,7 @@ export function keeper() {
         snap() { Object.assign(now, want); held = -1; },
         frame(dt) {
             if (dusting && group.visible) { group.getWorldPosition(wp); debris.visible = true; for (let i = 0; i < 2; i++) { const b = bits[(next = (next + 1) % NB)]; b.on = 4; b.g = -0.5; b.s = 0.1 + Math.random() * 0.14; const a = Math.random() * 6.28, h = 0.3 + dusting * 2.2 * Math.random(); b.p.set(wp.x + Math.sin(a) * 0.25, wp.y + h, wp.z + Math.cos(a) * 0.25); b.v.set((Math.random() - 0.5) * 0.5, 0.2 + Math.random() * 0.4, (Math.random() - 0.5) * 0.5); } }
-            if (debris.visible) { let any = false; bits.forEach((b, i) => { if (b.on > 0) { any = true; b.on -= dt; b.v.y -= b.g * dt; b.p.addScaledVector(b.v, dt); if (b.g > 0 && b.p.y < 0.03) { b.p.y = 0.03; b.v.multiplyScalar(0.4); } else b.r += dt * 6; } bo.position.copy(b.p); bo.rotation.set(b.r, b.r * 1.3, i); bo.scale.setScalar(b.on > 0 ? b.s * Math.min(1, b.on) : 0); bo.updateMatrix(); debris.setMatrixAt(i, bo.matrix); }); debris.instanceMatrix.needsUpdate = true; debris.visible = any; }
+            if (debris.visible) { let any = false; bits.forEach((b, i) => { if (b.on > 0) { any = true; b.on -= dt; b.v.y -= b.g * dt; b.p.addScaledVector(b.v, dt); const low = b.p.x > pit ? -1.12 : 0.03; if (b.g > 0 && b.p.y < low) { b.p.y = low; b.v.multiplyScalar(0.4); } else b.r += dt * 6; } bo.position.copy(b.p); bo.rotation.set(b.r, b.r * 1.3, i); bo.scale.setScalar(b.on > 0 ? b.s * Math.min(1, b.on) : 0); bo.updateMatrix(); debris.setMatrixAt(i, bo.matrix); }); debris.instanceMatrix.needsUpdate = true; debris.visible = any; }
             t += dt; phase += dt * now.walk;
             const step = Math.floor(t * 7); /* the ticks */
             if (step === held || !group.visible) return;
