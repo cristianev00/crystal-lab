@@ -166,7 +166,7 @@ async function runHall() {
 }
 
 /* ================= part 3: do not move */
-export async function partThree() { for (;;) { if (await hide()) break; await caught('它看见你动了。', 'It saw you move.'); } return next('yard'); }
+export async function partThree() { hear.help = false; for (;;) { if (await hide()) break; hear.help = true; await caught('它看见你动了。', 'It saw you move.'); } hear.help = false; return next('yard'); }
 async function hide() {
     const b = sets.booth; stage(b); dark(1); pos.set(0, 1.32, 0.15); S.maxYaw = 0.5; S.ambient = 0.14; S.tickLow = true; S.tickP = -0.9; S.tickV = 0.1; S.heart = 0.3; A.dread(0.35); scene.fog.density = 0.03;
     await fade(0, 0.9); await line(BOY, '躲在售票窗后面。记住：滴答声一停，就别动。', 'Hide behind the ticket window. Remember: when the ticking stops, don’t move.', 4.2); ask('滴答声停了，鼠标就别动。', 'When the ticking stops, keep the mouse still.');

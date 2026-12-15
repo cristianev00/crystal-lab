@@ -10,18 +10,21 @@ const SPOKEN = new Map(Object.entries(VOICES).map(([name, l]) => [l.zh, name]));
 let tell = () => {}; export const onSound = (f) => { tell = f; };
 let muted = false;
 export const mute = (v) => { muted = v; if (ctx) master.gain.setTargetAtTime(v ? 0 : 0.85, ctx.currentTime, 0.02); };
+let broken = false; export const works = () => ctx?.state === 'running';
 let ctx = null, master, world, noiseBuf;
 const buf = {};
 export async function startAudio() {
-    if (ctx) return ctx.resume();
-    ctx = new AudioContext();
+    /* a PC with no sound card: the story never waits for the sound */
+    const most = (p, s) => Promise.race([p, new Promise((ok) => setTimeout(ok, s * 1000))]).catch(() => {});
+    if (ctx) return most(ctx.resume(), 0.5); if (broken) return;
+    try { ctx = new AudioContext(); } catch (e) { broken = true; console.warn('no sound on this PC', e); return; }
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 12; lim.attack.value = 0.002;
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.85; master.connect(lim).connect(ctx.destination);
     world = ctx.createGain(); world.connect(master); /* what goes quiet in the silences */
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     drone();
-    await Promise.all(Object.entries(SAMPLES).map(async ([k, u]) => { try { buf[k] = await ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()); } catch (e) { console.error('sound', k, e); } }));
+    await most(ctx.resume(), 0.5); await most(Promise.all(Object.entries(SAMPLES).map(async ([k, u]) => { try { buf[k] = await ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()); } catch (e) { console.error('sound', k, e); } })), 8);
 }
 const T = () => ctx.currentTime;
 const pan = (p, out = world) => { const n = ctx.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); n.connect(out); return n; };
@@ -42,10 +45,10 @@ function real(name, v, out, rate = 1) { if (!buf[name]) return false; const s = 
 const near = (k) => 1 + (Math.random() - 0.5) * k; /* no two steps are the same */
 /* a grandfather clock; low: the Keeper's own ticking */
 let tock = false; export function tick(v = 0.2, p = 0, low = false) { if (!ctx) return; tock = !tock; real(tock ? 'tickReal' : 'tockReal', Math.min(1, v * (low ? 1.5 : 1)), pan(p), low ? 0.62 : 1); }
-let fist = 0; export function knock(p = 0, v = 0.7, silent = false) { if (!ctx) return; if (v >= 0.4 && !silent) tell('knock', p); fist = (fist % 3) + 1; real(`knock${fist}`, v, pan(p, master), near(0.05)); }
+let fist = 0; export function knock(p = 0, v = 0.7, silent = false) { if (v >= 0.4 && !silent) tell('knock', p); if (!ctx) return; fist = (fist % 3) + 1; real(`knock${fist}`, v, pan(p, master), near(0.05)); }
 export function glass(v = 0.5) { if (!ctx) return; const t = T(); for (const f of [2100, 3170, 4480]) osc('sine', f, env(v * 0.16, 0.001, 0.35, master, t), t, 0.45); noise(env(v * 0.3, 0.001, 0.03, master, t), t, 0.05, 'highpass', 3000); }
 export function heart(v = 0.5) { if (ctx) real('heart', v * 1.2, master); }
-export function sample(name, { v = 0.6, rate = 1, p = 0, off = 0, dur, dry = false } = {}) { if (!ctx || !buf[name]) return; tell(name, p); const s = ctx.createBufferSource(); s.buffer = buf[name]; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = v; s.connect(g).connect(pan(p, dry ? master : world)); dur ? s.start(0, off, dur) : s.start(0, off); }
+export function sample(name, { v = 0.6, rate = 1, p = 0, off = 0, dur, dry = false } = {}) { tell(name, p); if (!ctx || !buf[name]) return; const s = ctx.createBufferSource(); s.buffer = buf[name]; s.playbackRate.value = rate; const g = ctx.createGain(); g.gain.value = v; s.connect(g).connect(pan(p, dry ? master : world)); dur ? s.start(0, off, dur) : s.start(0, off); }
 /* one footstep */
 export function step(v = 0.3, p = 0, snow = false) { if (!ctx) return; const out = pan(p), n = 1 + Math.floor(Math.random() * 3); if (snow) return void real(`snow${n}`, v * 1.3, out, near(0.2)); real(`step${n}`, v * 1.6, out, 0.9 * near(0.16)); if (Math.random() < 0.12) real('squeak', v * 0.4, out, near(0.3)); }
 /* a lamp dies */
@@ -53,7 +56,7 @@ export const pop = (v = 0.6, p = 0) => ctx && real(Math.random() < 0.5 ? 'bulb1'
 /* Clara's song (Floor 3): 1 3 5 6 5 3 2 1. Whistled: a wavering sine and a little breath. Returns its length. */
 const DEG = { 1: 784, 2: 880, 3: 987.8, 5: 1174.7, 6: 1318.5 }, SONG = [1, 3, 5, 6, 5, 3, 2, 1];
 export function whistle({ notes = 8, p = 0, v = 0.16, far = false, sour = 0 } = {}) {
-    const beat = 0.46; tell('whistle', p, { notes, beat }); if (!ctx) return notes * beat; quiet(); whistled = T() + notes * beat + 1;
+    const beat = 0.46; tell('whistle', p, { notes, beat }); if (!ctx) return notes * beat; quiet(); whistled = performance.now() + (notes * beat + 1) * 1000;
     const out = pan(p, master), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = far ? 1500 : 6000; lp.connect(out);
     const echo = ctx.createDelay(1); echo.delayTime.value = 0.27; const eg = ctx.createGain(); eg.gain.value = far ? 0.45 : 0.22; lp.connect(echo); echo.connect(eg); eg.connect(out); eg.connect(echo);
     SONG.slice(0, notes).forEach((d, i) => {
@@ -67,10 +70,10 @@ export function whistle({ notes = 8, p = 0, v = 0.16, far = false, sour = 0 } = 
 /* the one loud sound */
 export function sting(v = 1) { if (!ctx) return; const t = T(); real('sting', v, master); osc('sine', 70, env(0.7 * v, 0.004, 0.9, master, t), t, 1).frequency.exponentialRampToValueAtTime(28, t + 0.8); }
 /* clock hands dragged over glass */
-export function scrape(d = 1.8, p0 = -0.5, p1 = 0.5) { if (!ctx) return; tell('scrape', p0); const t = T(), n = pan(p0, master), g = env(0.5, 0.12, d, n, t); n.pan.linearRampToValueAtTime(p1, t + d); real('scrape', 1, g, near(0.1)); }
+export function scrape(d = 1.8, p0 = -0.5, p1 = 0.5) { tell('scrape', p0); if (!ctx) return; const t = T(), n = pan(p0, master), g = env(0.5, 0.12, d, n, t); n.pan.linearRampToValueAtTime(p1, t + d); real('scrape', 1, g, near(0.1)); }
 /* the rush before something */
 export function riser(d = 1.2, v = 0.4) { if (!ctx) return; const t = T(), g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d); g.gain.setValueAtTime(0.0001, t + d + 0.01); g.connect(master); const b = noise(g, t, d + 0.05, 'bandpass', 250, 1); b.frequency.exponentialRampToValueAtTime(3200, t + d); }
-export function doorSlam(v = 0.9) { if (!ctx) return; tell('slam', 0); real('slam', Math.min(v, 1), master, near(0.06)); }
+export function doorSlam(v = 0.9) { tell('slam', 0); if (!ctx) return; real('slam', Math.min(v, 1), master, near(0.06)); }
 
 /* the voices: a line on the screen is spoken if voices.json has it (numbers in it are # when the voice does not say them).
    Returns how long it takes. One voice at a time: a new line cuts the old one off. */
@@ -81,7 +84,7 @@ export function speak(zh) {
     return LENGTHS[name];
 }
 export const spoken = []; /* for the tests */
-let whistled = 0; export const whistling = () => !!ctx && T() < whistled;
+let whistled = 0; export const whistling = () => performance.now() < whistled;
 
 /* one background at a time, fading into the next: the station, the snow, the workshop (none) */
 let bed = null; export function ambience(name, v = 0.25) { if (!ctx || bed?.name === name) return; const t = T(); if (bed) { const b = bed; b.g.gain.setTargetAtTime(0, t, 0.6); b.s.stop(t + 4); } bed = null; if (!name || !buf[name]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[name]; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(v, t, 0.9); s.connect(g).connect(world); s.start(); bed = { name, s, g }; }

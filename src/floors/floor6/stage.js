@@ -53,11 +53,11 @@ export const ask = (zh, en) => { $('ask').innerHTML = zh ? `${zh}<span class="en
 let black = 1; export const dark = (v) => { black = v; $('black').style.opacity = v; }; export const fade = (to, s = 0.8) => { const a = black; return tween(s, (k) => dark(mix(a, to, k))); };
 export const FAKE = '菲利克斯 · 身边', REAL = '菲利克斯 · 门后', BOY = '菲利克斯';
 
-/* ---------- sounds in writing, for a PC with no sound (and, in the corridor, for anyone who lost there once) */
+/* ---------- sounds in writing, for a PC with no sound (and, in the corridor and the booth, for anyone who lost there once) */
 export const hear = { on: false, help: false };
 const WORDS = { tick: ['嗒', 'tick'], knock: ['咚', 'knock'], slam: ['砰！', 'slam'], scrape: ['嘶——', 'scraping'], towerBell: ['当——', 'bell'], 'horn-far': ['呜——', 'train horn'], giggle: ['嘻嘻……', 'giggling'], laugh: ['哈哈哈哈！', 'laughing'], slow: ['呵……呵……', 'a slow laugh'], stopped: ['〔滴答声停了〕', 'the ticking has stopped'] };
 export function written(kind, p = 0, more) {
-    if (!hear.on && !(hear.help && kind === 'tick')) return; const box = $('hear'); if (kind === 'whistle') return void notes(box, p, more).catch(() => {}); const w = WORDS[kind]; if (!w) return;
+    if (!hear.on && !(hear.help && (kind === 'tick' || kind === 'stopped'))) return; const box = $('hear'); if (kind === 'whistle') return void notes(box, p, more).catch(() => {}); const w = WORDS[kind]; if (!w) return;
     const e = document.createElement('div'); e.className = kind; e.innerHTML = `${w[0]}<i>${w[1]}</i>`; e.style.left = `${50 + 40 * Math.max(-1, Math.min(1, p))}%`; box.append(e); while (box.children.length > 6) box.firstChild.remove(); setTimeout(() => e.remove(), kind === 'tick' ? 420 : kind === 'stopped' ? 2200 : 1000);
 }
 /* a whistle: one note at a time, to be counted */
