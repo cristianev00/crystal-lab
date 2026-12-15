@@ -46,18 +46,6 @@ function clocks(p, spots) {
 }
 function lamp(p, x, y, z) { const m = new THREE.MeshBasicMaterial({ color: '#ffb765' }); mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 5), M.iron, x, y + 0.28, z, p); const b = mesh(new THREE.SphereGeometry(0.055, 12, 10), m, x, y, z, p); const sh = mesh(new THREE.ConeGeometry(0.2, 0.13, 18, 1, true), M.iron, x, y + 0.1, z, p); sh.material = M.iron; return { pos: new THREE.Vector3(x, y - 0.05, z), on: 1, m, b, power: 5 }; }
 
-export function shop() {
-    const g = new THREE.Group(), w = 5, h = 3.1, z0 = 2.6, z1 = -3.2; shell(g, w, h, z0, z1);
-    /* the end wall with the locked door; its window looks into the dark store room */
-    plane(1.9, h, M.wall, g, [-1.55, h / 2, z1], [0, 0, 0]); plane(1.9, h, M.wall, g, [1.55, h / 2, z1], [0, 0, 0]); plane(1.2, h - 2.15, M.wall, g, [0, 2.15 + (h - 2.15) / 2, z1], [0, 0, 0]);
-    const dw = 1.0, y0 = 0.95, y1 = 1.55, ww = 0.62; box(dw, y0, 0.07, M.door, 0, y0 / 2, z1 + 0.02, g); box(dw, 2.1 - y1, 0.07, M.door, 0, y1 + (2.1 - y1) / 2, z1 + 0.02, g); for (const s of [-1, 1]) { box((dw - ww) / 2, y1 - y0, 0.07, M.door, s * (ww / 2 + (dw - ww) / 4), (y0 + y1) / 2, z1 + 0.02, g); box(0.1, 2.15, 0.18, M.iron, s * 0.55, 1.07, z1, g); } box(1.2, 0.08, 0.18, M.iron, 0, 2.13, z1, g); box(0.5, 0.06, 0.06, M.iron, 0.22, 0.8, z1 + 0.09, g);
-    const pane = plane(ww, y1 - y0, M.glass, g, [0, (y0 + y1) / 2, z1 + 0.03], [0, 0, 0]);
-    const back = new THREE.MeshBasicMaterial({ color: '#0a1016' }); plane(2, 2.6, back, g, [0, 1.3, z1 - 1.5], [0, 0, 0]);
-    const s = []; const put = (x, z, ry) => { for (let i = 0; i < 400 && s.length < 400; i++) { const r = 0.07 + rnd() * rnd() * 0.2, u = rnd(), y = 0.75 + rnd() * 2.15; const px = ry === 0 ? -2.3 + u * 4.6 : x, pz = ry === 0 ? z : z1 + 0.3 + u * 5.2; if (ry === 0 && Math.abs(px) < 0.85 && y < 2.45) continue; if (s.every((q) => q[3] !== ry || Math.hypot(q[0] - px, q[1] - y, q[2] - pz) > (q[4] + r) * 1.22)) s.push([px, y, pz, ry, r]); } }; put(-2.47, 0, H); put(2.47, 0, -H); put(0, z1 + 0.03, 0); clocks(g, s);
-    box(0.65, 0.8, 2.2, M.door, -2.1, 0.4, -0.7, g); box(0.5, 0.55, 0.5, M.door, 1.9, 0.27, 0.6, g);
-    const lamps = [lamp(g, 0, 2.55, -0.6)]; lamps[0].power = 3;
-    return { group: g, lamps, pane, back, hit: plane(1, 2.1, new THREE.MeshBasicMaterial({ visible: false }), g, [0, 1.05, z1 + 0.15], [0, 0, 0]) };
-}
 export function hall() {
     const g = new THREE.Group(), w = 3.2, h = 3, L = 30; shell(g, w, h, 12, -L); plane(w, h, M.wall, g, [0, h / 2, -L], [0, 0, 0]);
     const lamps = []; for (let z = 8; z > -L; z -= 4.6) lamps.push(lamp(g, 0, 2.5, z)); let a = 0x2300;
@@ -69,20 +57,6 @@ export function hall() {
     return { group: g, lamps, doors, pend, end: -L };
 }
 /* room 4: two doors, a brass plate over each that says where it leads, and somebody's feet behind the right one */
-export function lobby() {
-    const g = new THREE.Group(), w = 5.2, h = 3.2, z0 = 2.4, z1 = -2.6; shell(g, w, h, z0, z1); plane(w, h, M.wall, g, [0, h / 2, z1], [0, 0, 0]);
-    const doors = [door(g, -0.95, z1 + 0.08, { side: -1 }), door(g, 0.95, z1 + 0.08, { side: 1 })];
-    const plates = [['你的门', 'YOU'], ['它的门', 'KEEPER']].map(([zh, en], i) => {
-        const c = document.createElement('canvas'); c.width = 384; c.height = 192; const x = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-        const o = new THREE.Group(); o.position.set(i ? 0.95 : -0.95, 2.55, z1 + 0.14); g.add(o); box(1.1, 0.56, 0.04, M.iron, 0, 0, -0.03, o); const f = mesh(new THREE.PlaneGeometry(1.04, 0.52), new THREE.MeshBasicMaterial({ map: t, color: '#c9b48a' }), 0, 0, 0, o);
-        const draw = (n) => { x.fillStyle = '#8e6d33'; x.fillRect(0, 0, 384, 192); x.strokeStyle = '#4a3714'; x.lineWidth = 8; x.strokeRect(10, 10, 364, 172); x.fillStyle = '#140d04'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 38px "PingFang SC","Microsoft YaHei",sans-serif'; x.fillText(`${zh} ${en}`, 192, 46); x.font = '700 104px ui-monospace,Menlo,Consolas,monospace'; x.fillText(String(n), 192, 124); t.needsUpdate = true; };
-        return { o, f, draw };
-    });
-    /* light under the right door, and two feet in it */
-    mesh(new THREE.PlaneGeometry(0.93, 0.045), new THREE.MeshBasicMaterial({ color: '#ffb86a' }), 0.95, 0.024, z1 + 0.16, g); const feet = [-0.13, 0.11].map((x) => box(0.11, 0.05, 0.012, M.black, 0.95 + x, 0.025, z1 + 0.17, g));
-    const s = []; for (let i = 0; i < 46; i++) { const sd = rnd() < 0.5 ? -1 : 1, r = 0.08 + rnd() * 0.16; s.push([sd * (w / 2 - 0.03), 0.9 + rnd() * 1.9, z1 + 0.4 + rnd() * 3.6, -sd * H, r]); } clocks(g, s);
-    const lamps = [lamp(g, 0, 2.75, -0.9)]; lamps[0].power = 5; return { group: g, lamps, doors, plates, feet };
-}
 export function booth() {
     const g = new THREE.Group(); const T = { ...M, wall: M.tile, floor: M.tile, ceil: M.ceil };
     /* the hall outside */
