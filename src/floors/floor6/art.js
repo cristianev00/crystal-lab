@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadGLBs } from '../../engine/assets/gltf.ts';
-import felixUrl from '../floor4/art/felix.glb?url';
+import felixUrl from './models/felix.glb?url';
 import father from '../floor5/models/props/father.glb?url';
 import maid from './models/household-maid.glb?url';
 import servant from './models/household-servant.glb?url';
@@ -11,6 +11,11 @@ import station from './models/station.glb?url';
 import storeRoom from './models/store.glb?url';
 import workshop from './models/shop.glb?url';
 import entrance from './models/lobby.glb?url';
+import studio from './models/gallery.glb?url';
+import corridor from './models/hall.glb?url';
+import window6 from './models/booth.glb?url';
+import court from './models/yard.glb?url';
+import street from './models/lane.glb?url';
 import stationScale from './models/station/scale.json';
 import feastYard from './models/feast.glb?url';
 import oldClockUrl from './models/clock.glb?url';
@@ -27,7 +32,7 @@ let got = new Map(); const suns = new Map(); export const drawings = [];
 export async function loadArt() {
     const bad = (n, e) => console.error(n, e);
     const [g] = await Promise.all([
-        loadGLBs({ 'felix.glb': felixUrl, 'father.glb': father, 'paper-maid.glb': maid, 'paper-servant.glb': servant, 'clara-body.glb': claraBody, 'keeper.glb': keeper, 'classroom.glb': classroomRoom, 'clock.glb': oldClockUrl, 'feast.glb': feastYard, 'station.glb': station, 'store.glb': storeRoom, 'shop.glb': workshop, 'lobby.glb': entrance }, bad),
+        loadGLBs({ 'felix.glb': felixUrl, 'father.glb': father, 'paper-maid.glb': maid, 'paper-servant.glb': servant, 'clara-body.glb': claraBody, 'keeper.glb': keeper, 'classroom.glb': classroomRoom, 'clock.glb': oldClockUrl, 'feast.glb': feastYard, 'station.glb': station, 'store.glb': storeRoom, 'shop.glb': workshop, 'lobby.glb': entrance, 'gallery.glb': studio, 'hall.glb': corridor, 'booth.glb': window6, 'yard.glb': court, 'lane.glb': street }, bad),
         ...Object.keys(lights).map(async (k) => { const t = await new THREE.TextureLoader().loadAsync(lights[k]); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; glow.set(k.match(/st-(.+)\.webp/)[1], t); }),
         ...[['classroom_lightmap', morningRoom], ['classroom_detail_lightmap', morningDetail], ['clock_lightmap', morningClock]].map(async ([n, url]) => { const t = await new THREE.TextureLoader().loadAsync(url); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.channel = 1; suns.set(n, t); }),
         ...Object.keys(pics).sort().map(async (k, i) => { const t = await new THREE.TextureLoader().loadAsync(pics[k]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; drawings[i] = t; }),

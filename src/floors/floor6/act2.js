@@ -86,7 +86,7 @@ export async function decide() {
 }
 const shopAgain = () => { stage(sets.shop); dark(1); S.lanternTo = 1; S.ambient = 0.2; S.glowTo = 0.5; fake.group.visible = real.group.visible = true; fake.group.position.set(0.95, 0, -1.35); faceTo(fake.group, 0, 0.9); giveLantern(fake); real.group.position.set(0, 0, -3.5); real.group.rotation.y = 0; real.cool = 0.75; };
 async function wrongFelix() {
-    await line(FAKE, '谢谢你相信我。把手给我。', 'Thank you for believing me. Give me your hand.', 3); S.tickV = 0.3; const p0 = fake.group.position.clone(); await tween(1.6, (k) => { fake.group.position.lerpVectors(p0, new THREE.Vector3(0.15, 0, 0.0), k); fake.smile.value = k * 0.9; }); S.lanternTo = 0; await wait(0.5); dark(1); fake.group.visible = false; await caught('他不是菲利克斯。', 'He was not Felix.');
+    await line(FAKE, '谢谢你相信我。把手给我。', 'Thank you for believing me. Give me your hand.', 3); S.tickV = 0.3; const p0 = fake.group.position.clone(); await tween(1.6, (k) => { fake.group.position.lerpVectors(p0, new THREE.Vector3(0.15, 0, 0.0), k); fake.smile.value = k * 0.9; }); S.lanternTo = 0; await wait(0.5); dark(1); fake.group.visible = false; A.sample('slow', { v: 0.9, dry: true }); await wait(2.5); await caught('他不是菲利克斯。', 'He was not Felix.');
     /* back to the choice */
     shopAgain(); await fade(0, 1);
 }
@@ -94,13 +94,14 @@ async function wrongFelix() {
 async function reveal() {
     S.look = true; await wait(0.6); S.tickOn = false; A.hush(0, 0.02); A.dread(0); await wait(2.2);
     /* he has not moved. He is smiling */
-    S.maxYaw = 0.35; S.dy = S.dp = 0; await tween(4.2, (k) => { fake.smile.value = k * 0.55; S.zoom = 1 + 1.5 * k; S.yaw = -0.4 * k; S.pitch = -0.17 * k; }); await wait(1.0); say(FAKE, '你数对了。', 'You counted the notes right.'); await wait(2.4); say();
+    S.maxYaw = 0.35; S.dy = S.dp = 0; await tween(4.2, (k) => { fake.smile.value = k * 0.55; S.zoom = 1 + 1.5 * k; S.yaw = -0.4 * k; S.pitch = -0.17 * k; }); await wait(1.0); say(FAKE, '你数对了。', 'You counted the notes right.'); await wait(2.4); say(); A.sample('giggle', { v: 0.6, p: 0.15, dry: true }); await wait(1.2);
     A.hush(1, 0.4); S.tickOn = true; S.tickLow = true; S.tickP = 0.4; S.tickV = 0.1; S.heart = 0.2; real.group.visible = false; A.dread(0.8);
     const p0 = fake.group.position.clone(), p1 = new THREE.Vector3(0.3, 0, -0.35);
     await tween(4.2, (k) => { S.zoom = 2.5 - 0.9 * k; S.yaw = mix(-0.4, -0.235, k); S.pitch = mix(-0.17, -0.26, k); fake.smile.value = 0.55 + 0.45 * k; fake.pose.stare = k * 0.55; S.tickV = 0.1 + 0.5 * k; S.heart = 0.2 + 0.6 * k; fake.group.position.lerpVectors(p0, p1, k); faceTo(fake.group, 0, 0.9); S.flick = k > 0.45 ? 0.55 + 0.45 * Math.sin(k * 26) : 1; });
     S.lanternTo = 0; S.lantern = 0; sets.shop.lamps[0].on = 0; S.ambient = 0.02; S.tickOn = false; S.heart = 0; A.hush(0, 0.02); S.zoom = 1; S.yaw = -0.18; S.pitch = 0; fake.dim = 0; S.glowTo = 0; S.glow = 0; await wait(1.9);
     /* the shard comes up on its own, and what it lights is growing */
     A.hush(1, 0.2); S.glowTo = 0.75; fake.cool = 0.6; A.dread(1); S.tickOn = true; S.tickLow = true; S.tickV = 0.6; S.tickP = 0;
+    A.sample('laugh', { v: 0.95 }); /* cut off when he is gone */
     for (let i = 1; i <= 7; i++) { await wait(0.5); fake.group.scale.set(1 - i * 0.02, 1 + i * 0.125, 1); fake.group.position.z += 0.03; S.pitch = mix(0, 0.2, i / 7); } await wait(0.5);
     fake.group.visible = false; S.glowTo = S.glow = 0; S.tickOn = false; A.hush(0, 0.01); await wait(0.8); A.hush(1); S.pitch = 0;
     A.riser(0.9, 0.3); await wait(0.95); await lunge(); await wait(0.5); A.doorSlam(); await wait(0.4); say(BOY, '进来！快！', 'In here! Quick!'); await wait(1); say(); return next('swap');
@@ -155,7 +156,7 @@ async function runHall() {
     const h = sets.hall; stage(h); dark(1); pos.set(0, 1.55, 9); S.maxYaw = 2.9; S.ambient = 0.1; S.lanternTo = 1; S.heart = 0.5; A.dread(0.7); S.tickV = 0.1; S.tickLow = true;
     real.group.visible = true; real.group.position.set(0.35, 0, 6.2); real.group.rotation.y = Math.PI; real.eyeOn = false; giveLantern(real, -0.27); K.group.visible = true; K.group.position.set(0, 0, 18); K.group.rotation.y = Math.PI; Object.assign(K.want, { walk: 1, reach: 0.3, spread: 0.4 });
     say(BOY, '跟着我的灯！别回头！', 'Follow my lantern! Don’t look back!'); fade(0, 0.35); let stepAt = 0; const stop = h.end + 5.2;
-    const D = 8.6; await tween(D, (k) => { const lin = 1 - Math.acos(1 - 2 * k) / Math.PI; const x = 1 - lin; pos.z = mix(9, stop, x); const d = (9 - stop) * x; S.bob = d * 2.1; if (d - stepAt > 1.5) { stepAt = d; A.step(0.35, stepAt % 3 < 1.5 ? -0.2 : 0.2); } real.group.position.set(0.35 * Math.cos(d * 0.1), 0, pos.z - 2.9); K.group.position.z = pos.z + mix(8.5, 5.2, x); for (const l of h.lamps) if (l.on && l.pos.z > pos.z + 4.2) { l.on = 0; A.tick(0.5, 0, true); } if (x > 0.25) say(); });
+    const D = 8.6; await tween(D, (k) => { const lin = 1 - Math.acos(1 - 2 * k) / Math.PI; const x = 1 - lin; pos.z = mix(9, stop, x); const d = (9 - stop) * x; S.bob = d * 2.1; if (d - stepAt > 1.5) { stepAt = d; A.step(0.35, stepAt % 3 < 1.5 ? -0.2 : 0.2); } real.group.position.set(0.35 * Math.cos(d * 0.1), 0, pos.z - 2.9); K.group.position.z = pos.z + mix(8.5, 5.2, x); for (const l of h.lamps) if (l.on && l.pos.z > pos.z + 4.2) { l.on = 0; A.pop(0.7); } if (x > 0.25) say(); });
     real.eyeOn = true; real.group.rotation.y = 0; A.hush(1); const bad = Math.random() < 0.5 ? 'L' : 'R'; S.tickP = bad === 'L' ? -0.95 : 0.95; S.tickV = 0.55; S.tickLow = true; S.bad = bad; S.glowTo = 0.1;
     say(BOY, '有一扇门后面是它。听！', 'It is behind one of them. Listen!'); ask('选没有滴答声的那扇门 · ← →', 'Choose the door without the ticking. Click it, or press ← →'); const z = K.group.position.z, end = pos.z + 1.7; S.heart = 0.7; const secs = 10; const creep = secs ? tween(secs, (k) => { if (choice) K.group.position.z = mix(z, end, k); }).catch(() => {}) : null; void creep;
     const id = await choose([{ id: 'L', hit: h.doors[0].hit, key: 'ArrowLeft' }, { id: 'R', hit: h.doors[1].hit, key: 'ArrowRight' }], secs); ask(); say(); if (id === 'late') { dark(1); return false; }
@@ -173,7 +174,7 @@ async function hide() {
     b.lamps[0].on = 0.5; await walk(-5.4, -0.15, 5.5); K.want.walk = 0; b.lamps[0].on = 0.12; await wait(0.5); ask(); if (!(await freeze(4.6, true))) return false;
     S.tickOn = true; K.want.walk = 1; K.want.bend = 0; K.want.reach = 0; const y0 = K.group.position.y; K.want.tilt = 0; K.want.spread = 0; K.group.rotation.y = H2; await Promise.all([tween(0.8, (k) => { K.group.position.y = mix(y0, 0, k); }), walk(0, 2.2, 2.6)]);
     /* it was nearly gone */
-    S.heart = 0.35; K.want.walk = 0; if (!(await freeze(2.4, false))) return false; S.tickOn = true; K.want.walk = 1; K.group.rotation.y = H2; await walk(2.2, 6.4, 3); K.group.visible = false; S.heart = 0.15; b.lamps[0].on = b.lamps[1].on = 1; S.tickV = 0.04; await line('', '它走了。菲利克斯也不见了。', 'It is gone. So is Felix.', 3); await fade(1, 0.8); return true;
+    S.heart = 0.35; K.want.walk = 0; if (!(await freeze(2.4, false))) return false; S.tickOn = true; K.want.walk = 1; K.group.rotation.y = H2; await walk(2.2, 6.4, 3); K.group.visible = false; S.heart = 0.15; b.lamps[0].on = b.lamps[1].on = 1; S.tickV = 0.04; await line('', '它走了。菲利克斯也不见了。', 'It is gone. So is Felix.', 3); A.sample('giggle', { v: 0.16, rate: 0.94, p: 0.95, dry: true }); await wait(2.2); await fade(1, 0.8); return true;
 }
 const H2 = Math.PI / 2;
 async function freeze(s, near) {
@@ -194,9 +195,9 @@ async function snow() {
     await line(BOY, '我在这儿！快过来！', 'I’m over here! Come quickly!', 2.8); ask('走哪扇门？先看看你手里的碎片。 · ← →', 'Which door? Turn towards each one and watch the shard in your hand.'); S.watch = true;
     const id = await choose([{ id: 'L', hit: y.doors[0].hit, key: 'ArrowLeft' }, { id: 'R', hit: y.doors[1].hit, key: 'ArrowRight' }, ...(side < 0 ? [{ id: 'L', hit: fake.group }] : [{ id: 'R', hit: fake.group }])]); S.watch = false; ask();
     const d = y.doors[id === 'L' ? 0 : 1], x0 = pos.x, z0 = pos.z; S.dy = S.dp = 0; step = 0;
-    if (id === bad) { S.glowTo = 1; await tween(2.6, (k) => { pos.x = mix(x0, d.x * 0.82, k); pos.z = mix(z0, d.z + 1.75, k); S.bob = k * 9; if (k * 4 - step > 0.9) { step = k * 4; A.step(0.4, 0, true); } fake.smile.value = k; }); S.tickOn = true; S.tickLow = true; S.tickV = 0.5; await wait(1.2); S.tickOn = false; S.lanternTo = 0; fake.group.visible = false; dark(1); await wait(0.5); return false; }
+    if (id === bad) { S.glowTo = 1; await tween(2.6, (k) => { pos.x = mix(x0, d.x * 0.82, k); pos.z = mix(z0, d.z + 1.75, k); S.bob = k * 9; if (k * 4 - step > 0.9) { step = k * 4; A.step(0.4, 0, true); } fake.smile.value = k; }); S.tickOn = true; S.tickLow = true; S.tickV = 0.5; await wait(1.2); S.tickOn = false; S.lanternTo = 0; fake.group.visible = false; dark(1); A.sample('laugh', { v: 0.8, dry: true }); await wait(2.6); return false; }
     fake.smile.value = 0.8; S.glowTo = 0; await tween(2.2, (k) => { pos.x = mix(x0, d.x, k); pos.z = mix(z0, d.z + 0.6, k); S.bob = k * 10; if (k * 5 - step > 0.9) { step = k * 5; A.step(0.4, 0, true); } d.hinge.rotation.y = -d.side * 1.6 * Math.max(0, k * 2 - 1); }); dark(1); A.doorSlam(1); return true;
 }
 async function yardEnd() {
-    S.heart = 0; S.tickOn = false; A.dread(0); await wait(1.4); for (let i = 0; i < 3; i++) { A.knock(0, 0.75); await wait(0.8); } await wait(0.6); await line(BOY, '……你为什么不跟我走？', '…Why didn’t you come with me?', 3.2); await wait(0.6); return next('platform');
+    S.heart = 0; S.tickOn = false; A.dread(0); await wait(1.4); for (let i = 0; i < 3; i++) { A.knock(0, 0.75); await wait(0.8); } await wait(0.6); await line(BOY, '……你为什么不跟我走？', '…Why didn’t you come with me?', 3.2); A.sample('slow', { v: 0.5, rate: 0.92, dry: true }); await wait(2.8); return next('platform');
 }

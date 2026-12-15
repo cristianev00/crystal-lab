@@ -15,12 +15,12 @@ import { keeper } from './keeper.js';
 import { createPage } from './page.js';
 import { classroom } from './classroom.js';
 import { feast } from './feast.js';
-import { gallery, lane } from './places.js';
+import { booth, hall, lane, yard } from './hunt.js';
 import { platform } from './platform.js';
-import { lobby, shop, store } from './store.js';
+import { gallery, lobby, shop, store } from './store.js';
 import * as stageNow from './stage.js';
 import { $, ask, cam, card, cast, castShadows, choice, dark, frame, haunt, K, lampBox, link, loop, lower, page, pick, place, pos, Q, renderer, S, say, setChoice, sets, stage, Stale, typing, wait } from './stage.js';
-import { booth, cell, hall, M, materials, yard } from './world.js';
+import { cell, M, materials } from './world.js';
 
 Object.assign(PARTS, { door: act1.door, book: act1.book, clocks: act1.clocks, stopped: act1.stopped, drawings: act1.drawings, figure: act1.figure, two: act2.partOne, decide: act2.decide, swap: act2.partSwap, hall: act2.partTwo, booth: act2.partThree, yard: act2.partFour, platform: act3.platform, rescue: act3.rescue, falseEnd: act3.falseEnd, classroom: act4.classroom, backRow: act4.backRow, midnight: act4.midnight, ending: act4.ending, after: act4.after, code1: act1.code1, code2: act1.code2, code3: act2.codeThree, code4: act2.codeFour, code5: act3.code5, code6: act4.code6 });
 const PLAY = { 1: act1.play1, 2: act1.play2, 5: act3.play5, 6: act4.play6 };

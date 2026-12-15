@@ -1,12 +1,14 @@
-/* store.js - the rooms full of clocks: room 1 with the wall of drawers, the workshop of room 3, the hall of room 4. The rooms, one of every
-   kind of clock and their light are made in Blender (blender/floor6/store.py, shop.py, lobby.py); the game paints the dials, hangs the
+/* store.js - the rooms full of clocks: room 1 with the wall of drawers, the workshop of room 3, the hall of room 4; and the studio of room 2. The rooms, one of every
+   kind of clock and their light are made in Blender (blender/floor6/store.py, shop.py, lobby.py, gallery.py); the game paints the dials, hangs the
    clocks where store.json, shop.json and lobby.json say, swings the pendulums and opens the drawer. */
 import * as THREE from 'three';
-import { model3d } from './art.js';
+import { drawings, model3d } from './art.js';
+import galleryPlaces from './models/gallery.json';
 import lobbyPlaces from './models/lobby.json';
 import shopPlaces from './models/shop.json';
 import storePlaces from './models/store.json';
 import { board, MONO, word } from './places.js';
+import { person, stranger } from './sketch.js';
 import { renderer, S } from './stage.js';
 import { mesh, rnd, tex } from './world.js';
 
@@ -29,30 +31,35 @@ function dial(kind) {
 
 /* a room as Blender made it, with its clocks, its one lamp, the dust in the light and what brass and glass mirror */
 let painted; const isClock = (o) => /^clock_([a-z]+)/.exec(o.name);
-function furnish(name, places, LAMP, { power = 5, bright = 1.9, goes = () => null } = {}) {
-    const g = new THREE.Group(), env = { value: 0.8 }, level = { value: 1 }, mats = new Map(), dials = (painted ??= [0, 1, 2, 3].map(dial)), bulb = new THREE.MeshBasicMaterial({ color: '#ffb765' });
-    const shiny = (n, near, hanging) => { n.customProgramCacheKey = () => `store${near}${hanging}`; n.onBeforeCompile = (s) => {
+/* a long room: every lamp lights only its own stretch (first lamp at z, then every `step` metres), and pieces are used again */
+const ZONES = (n, z, step) => `
+varying float vZ; uniform float mirror0, levels[${n}]; float level = 1.0, mirror = 0.0;
+void zone() { float q = clamp((${z.toFixed(2)} - vZ) / ${step.toFixed(2)}, 0.0, ${(n - 1).toFixed(1)}), k = floor(q + 0.5), d = q - k; int a = int(k), b = clamp(a + (d < 0.0 ? -1 : 1), 0, ${n - 1}); level = mix(levels[a], levels[b], 0.5 * smoothstep(0.36, 0.5, abs(d))); mirror = mirror0 * min(1.0, 0.1 + level); }`;
+export function furnish(name, places, LAMP, { power = 5, bright = 1.9, goes = () => null, more = [], long = null, again = () => null, look = V(0, 1.5, 0.2), tint = '#ffab5c', dusty = true, near = 0.35, haze = 0.45 } = {}) {
+    const g = new THREE.Group(), env = { value: 0.8 }, level = { value: 1 }, levels = { value: [LAMP, ...more].map(() => 1) }, mats = new Map(), dials = (painted ??= [0, 1, 2, 3].map(dial)), bulb = new THREE.MeshBasicMaterial({ color: '#ffb765' });
+    const shiny = (n, part, hanging) => { n.customProgramCacheKey = () => `store${part}${hanging}${long ? name : ''}`; n.onBeforeCompile = (s) => {
         s.uniforms.mirror = env; s.uniforms.level = level; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float mirror, level;').replace('#include <envmap_physical_pars_fragment>', MIRROR)
-            .replace('#include <lights_fragment_maps>', hanging ? 'irradiance = irradiance * 0.6 + vec3( 1.0, 0.74, 0.48 ) * 0.42 * level;\n#include <lights_fragment_maps>' : `reflectedLight.directDiffuse *= ${near.toFixed(2)}; reflectedLight.directSpecular *= ${near.toFixed(2)}; irradiance *= 0.15; vec3 held = irradiance; irradiance = vec3( 0.0 );\n#include <lights_fragment_maps>\nirradiance = held + irradiance * level;`); }; return n; };
+            .replace('#include <lights_fragment_maps>', hanging ? 'irradiance = irradiance * 0.6 + vec3( 1.0, 0.74, 0.48 ) * 0.42 * level;\n#include <lights_fragment_maps>' : `reflectedLight.directDiffuse *= ${part.toFixed(2)}; reflectedLight.directSpecular *= ${part.toFixed(2)}; irradiance *= 0.15; vec3 held = irradiance; irradiance = vec3( 0.0 );\n#include <lights_fragment_maps>\nirradiance = held + irradiance * level;`);
+        if (long) { s.uniforms.mirror0 = env; s.uniforms.levels = levels; s.fragmentShader = s.fragmentShader.replace('uniform float mirror, level;', ZONES(levels.value.length, LAMP.z, long)).replace('#include <clipping_planes_fragment>', 'zone();\n#include <clipping_planes_fragment>'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vZ;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 zP = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nzP = instanceMatrix * zP;\n#endif\nvZ = ( modelMatrix * zP ).z;'); } }; return n; };
     const own = (m) => {
         if (mats.has(m)) return mats.get(m); const x = m.userData, d = /^dial_(\d)/.exec(m.name); let n;
-        if (/bulb/.test(m.name)) n = bulb; else if (/glass/.test(m.name)) n = shiny(new THREE.MeshStandardMaterial({ color: '#000', roughness: 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), m.name === 'shop_glass' ? 0.08 : 1, false);
-        else if (m.emissiveMap) n = shiny(new THREE.MeshStandardMaterial({ map: m.map, color: m.color, lightMap: m.emissiveMap, lightMapIntensity: (x.lightmap_scale ?? 2) * Math.PI, roughness: Math.max(0.12, x.gloss ?? 0.8), metalness: (x.shine ?? 0) * 0.5 }), 0.35, false);
+        if (/bulb/.test(m.name)) n = bulb; else if (/lantern/.test(m.name)) n = new THREE.MeshBasicMaterial({ color: '#e2381c' }); else if (/glow/.test(m.name)) n = new THREE.MeshBasicMaterial({ color: '#ff9c48' }); else if (/night/.test(m.name)) n = new THREE.MeshBasicMaterial({ color: '#16264a' }); else if (/glass/.test(m.name)) n = shiny(new THREE.MeshStandardMaterial({ color: '#000', roughness: 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), m.name === 'shop_glass' ? 0.08 : 1, false);
+        else if (m.emissiveMap) n = shiny(new THREE.MeshStandardMaterial({ map: m.map, color: m.color, lightMap: m.emissiveMap, lightMapIntensity: (x.lightmap_scale ?? 2) * Math.PI, roughness: Math.max(0.12, x.gloss ?? 0.8), metalness: (x.shine ?? 0) * 0.5 }), near, false);
         else n = shiny(new THREE.MeshStandardMaterial({ map: d ? dials[+d[1]] : m.map, color: d ? '#fff' : m.color, roughness: Math.max(0.14, x.gloss ?? 0.6), metalness: (x.shine ?? 0) * 0.7 }), 1, true);
         n.name = m.name; mats.set(m, n); return n;
     };
     const kinds = {}, pieces = (file, f) => { const root = model3d(file); root.updateMatrixWorld(true); root.traverse((o) => { if (!o.isMesh) return; let top = o; while (top.parent && top.parent !== root) top = top.parent; f(o, top); }); };
     pieces('store', (o, top) => { const k = isClock(top); if (k) (kinds[k[1]] ??= []).push([o.geometry.clone().applyMatrix4(o.matrixWorld), own(o.material)]); });
-    pieces(name, (o, top) => { if (isClock(top)) return; const n = new THREE.Mesh(o.geometry, own(o.material)); n.matrixAutoUpdate = false; n.matrix.copy(o.matrixWorld); n.userData.still = true; (goes(top.name) ?? g).add(n); });
+    pieces(name, (o, top) => { if (isClock(top)) return; const at = again(top.name); if (at) { const q = new THREE.InstancedMesh(o.geometry, own(o.material), at.length); at.forEach((z, i) => q.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, z).multiply(o.matrixWorld))); q.frustumCulled = false; g.add(q); return; } const n = new THREE.Mesh(o.geometry, own(o.material)); n.matrixAutoUpdate = false; n.matrix.copy(o.matrixWorld); n.userData.still = true; (goes(top.name) ?? g).add(n); });
     const o = new THREE.Object3D(); for (const [kind, parts] of Object.entries(kinds)) { const mine = places.filter((p) => p[0] === kind); if (!mine.length) continue; for (const [geo, m] of parts) { const many = new THREE.InstancedMesh(geo, m, mine.length); mine.forEach(([, x, y, z, turn, size, tilt], i) => { o.position.set(x, y, z); o.rotation.set(0, turn, tilt, 'YXZ'); o.scale.setScalar(size); o.updateMatrix(); many.setMatrixAt(i, o.matrix); }); many.frustumCulled = false; g.add(many); } }
     const single = (kind, p) => { for (const [geo, m] of kinds[kind] ?? []) mesh(geo, m, 0, 0, 0, p).userData.still = true; };
     /* dust in the lamp's light */
-    const N = 120, at = new Float32Array(N * 3), seed = Array.from({ length: N }, () => ({ a: rnd() * 7, r: Math.sqrt(rnd()) * 1.4, y: rnd() * 2.2, o: rnd() * 7 })), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(at, 3)); const dust = new THREE.Points(mg, new THREE.PointsMaterial({ color: '#ffcf94', size: 0.008, transparent: true, opacity: 0.5, depthWrite: false })); dust.frustumCulled = false; g.add(dust);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(128, 128, (q) => { const r = q.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(0.2, 'rgba(255,255,255,.25)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); }), color: '#ffae5c', transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })); halo.position.copy(LAMP); halo.scale.setScalar(0.9); g.add(halo);
+    const N = long ? 420 : 120, deep = long ? long * more.length : 0, at = new Float32Array(N * 3), seed = Array.from({ length: N }, () => ({ a: rnd() * 7, r: Math.sqrt(rnd()) * 1.4, y: rnd() * 2.2, o: rnd() * 7, z: -rnd() * deep })), mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(at, 3)); const dust = new THREE.Points(mg, new THREE.PointsMaterial({ color: tint, size: 0.008, transparent: true, opacity: 0.5, depthWrite: false })); dust.frustumCulled = false; if (dusty) g.add(dust);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(128, 128, (q) => { const r = q.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.8)'); r.addColorStop(0.2, 'rgba(255,255,255,.25)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); }), color: tint, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })); halo.position.copy(LAMP); halo.scale.setScalar(0.9); g.add(halo); const halos = [halo]; for (const at of more) { const h = new THREE.Sprite(long ? halo.material.clone() : halo.material); h.position.copy(at); h.scale.setScalar(0.9); halos.push(h); g.add(h); }
 
-    const lamps = [{ pos: V(LAMP.x, LAMP.y - 0.05, LAMP.z), on: 1, m: bulb, power }]; let shine = null;
-    const photo = () => { const sc = new THREE.Scene(), up = g.parent, c = bulb.color.clone(); bulb.color.setRGB(14, 8, 4); level.value = 1; dust.visible = halo.visible = false; const l = new THREE.PointLight('#ffab5c', power, 9, 1.6); l.position.copy(lamps[0].pos); sc.add(g, l); const p = new THREE.PMREMGenerator(renderer); shine = p.fromScene(sc, 0, 0.05, 20, { size: 256, position: V(0, 1.5, 0.2) }).texture; p.dispose(); bulb.color.copy(c); dust.visible = halo.visible = true; up ? up.add(g) : g.removeFromParent(); for (const m of mats.values()) if (m.isMeshStandardMaterial) m.envMap = shine; };
-    return { g, lamps, single, frame() { if (!shine) photo(); const on = lamps[0].on; level.value = on * bright + S.ambient * 0.08; env.value = 0.1 + on * 0.75; halo.material.opacity = 0.45 * on; dust.material.opacity = 0.5 * on; seed.forEach((p, i) => { const a = p.a + S.t * 0.03; at[i * 3] = LAMP.x + Math.cos(a) * p.r; at[i * 3 + 1] = 0.3 + ((p.y + S.t * 0.012) % 2.2); at[i * 3 + 2] = LAMP.z + Math.sin(a) * p.r + Math.sin(S.t * 0.2 + p.o) * 0.1; }); mg.attributes.position.needsUpdate = true; } };
+    const lamps = [LAMP, ...more].map((p) => ({ pos: V(p.x, p.y - 0.05, p.z), on: 1, m: long ? bulb.clone() : bulb, power })), lit = (m) => { const n = shiny(m, 1, true); mats.set(n, n); return n; }; let shine = null;
+    const photo = () => { const sc = new THREE.Scene(), up = g.parent, c = bulb.color.clone(); bulb.color.setRGB(14, 8, 4); level.value = 1; levels.value.fill(1); dust.visible = halo.visible = false; const l = new THREE.PointLight(tint, power, 9, 1.6); l.position.copy(lamps[0].pos); if (long) l.position.z = look.z - 1; sc.add(g, l); const p = new THREE.PMREMGenerator(renderer); shine = p.fromScene(sc, 0, 0.05, 20, { size: 256, position: look }).texture; p.dispose(); bulb.color.copy(c); dust.visible = halo.visible = true; up ? up.add(g) : g.removeFromParent(); for (const m of mats.values()) if (m.isMeshStandardMaterial) m.envMap = shine; };
+    return { g, lamps, single, lit, frame() { if (!shine) photo(); const on = lamps[0].on; level.value = on * bright + S.ambient * 0.08; env.value = long ? 0.8 : 0.1 + on * 0.75; lamps.forEach((l, i) => { levels.value[i] = l.on * bright + S.ambient * 0.08; halos[i].material.opacity = haze * (long ? l.on : on); }); dust.material.opacity = 0.5 * (long ? 0.6 : on); seed.forEach((p, i) => { const a = p.a + S.t * 0.03; at[i * 3] = LAMP.x + Math.cos(a) * p.r; at[i * 3 + 1] = 0.3 + ((p.y + S.t * 0.012) % 2.2); at[i * 3 + 2] = LAMP.z + p.z + Math.sin(a) * p.r + Math.sin(S.t * 0.2 + p.o) * 0.1; }); mg.attributes.position.needsUpdate = true; } };
 }
 
 /* ---------------------------------------------------------------- room 1 */
@@ -92,4 +99,18 @@ export function lobby() {
     /* light under the Keeper's door, and somebody standing in it */
     const glow = new THREE.MeshBasicMaterial({ color: '#ffb86a' }), black = new THREE.MeshBasicMaterial({ color: '#050302' }); mesh(new THREE.PlaneGeometry(0.93, 0.03), glow, 0.95, 0.016, Z + 0.142, g); const feet = [-0.13, 0.11].map((x) => mesh(new THREE.BoxGeometry(0.11, 0.04, 0.008), black, 0.95 + x, 0.02, Z + 0.148, g));
     return { group: g, lamps, doors, plates, feet, frame };
+}
+
+/* ---------------------------------------------------------------- room 2: the studio of whoever drew you. The frames are Blender's, the sheets are the game's */
+export function gallery() {
+    const { g, lamps, lit, frame: tick } = furnish('gallery', galleryPlaces.clocks, V(-1.5, 2.8, -1.2), { power: 3, bright: 1.35, more: [V(1.5, 2.8, -1.2)] }), frames = [], last = board(960, 540);
+    /* where you stand in each drawing, and where it stands behind you */
+    const AT = [[0.18, -0.12], [-0.05, -0.3], [0.02, -0.3], [0.12, 0.32], [-0.16, 0.12], [0.2, 0.36], [0.12, 0.36]], sheet = (o) => lit(new THREE.MeshStandardMaterial({ roughness: 1, ...o })), over = { transparent: true, depthWrite: false };
+    galleryPlaces.frames.forEach(([x, y, W, Hh, tilt], i) => {
+        const q = new THREE.Group(), at = AT[i]; q.position.set(x, y, -2.584); q.rotation.z = tilt; g.add(q); mesh(new THREE.PlaneGeometry(W, Hh), sheet({ map: at ? drawings[i] : last.map }), 0, 0, 0, q); if (!at) return;
+        const ghost = sheet({ map: stranger(), opacity: 0, ...over }); mesh(new THREE.PlaneGeometry(Hh * 0.5, Hh), ghost, at[1] * W, -0.02, 0.004, q); mesh(new THREE.PlaneGeometry(Hh * 0.45, Hh * 0.45), sheet({ map: person(), ...over }), at[0] * W, -Hh * 0.28, 0.008, q); frames.push({ ghost });
+    });
+    /* the two numbers of the brass counter */
+    const num = board(256, 128); mesh(new THREE.PlaneGeometry(0.48, 0.24), new THREE.MeshBasicMaterial({ map: num.map, color: '#d9cfae' }), 0, 0.86, -2.336, g);
+    return { group: g, lamps, frames, last, frame: tick, count: (n, roll = 0) => num.draw((q, W, Hh) => { q.fillStyle = '#15110a'; q.fillRect(0, 0, W, Hh); [...String(n).padStart(2, '0')].forEach((c, i) => { q.fillStyle = '#efe6cc'; q.fillRect(14 + i * 118, 10, 110, 108); word(q, c, 69 + i * 118, 68 + (i ? roll : 0) * 60, `700 96px ${MONO}`, '#1b1207'); q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(14 + i * 118, 63, 110, 2); }); }) };
 }
