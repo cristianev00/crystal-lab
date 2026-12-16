@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import type { BakedDoor, BakedRoom } from '../../../engine/assets/bakedRoom.ts';
 import { audioOut, soundOn } from '../../../engine/audio/sound.ts';
 import { SAMPLE } from './sampleNames.ts';
-import { play } from './samples.ts';
+import { type Playing, play } from './samples.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -290,8 +290,10 @@ export function abacusRun({ volume = 0.5, clicks = 8 } = {}): void {
         bead({ volume: volume * (0.6 + Math.random() * 0.4), delay: k * 0.07 + Math.random() * 0.03 });
 }
 
-/* a brush stroke (the recording, else kit/sound.ts's breath of noise is the caller's) */
-export const brushSample = (volume = 0.5): boolean => !!play(SAMPLE.brush, { volume });
+/* the brush writing (the recording, 3 s of strokes; else null, and kit/sound.ts's breath of noise is the caller's).
+   Start it once for a whole piece of writing and stop() it when the writing ends: one per character piles up and
+   goes on for seconds after the brush has left the page */
+export const brushSample = (volume = 0.5): Playing | null => play(SAMPLE.brush, { volume });
 
 /* a match struck and the incense catching */
 export function incenseLight({ volume = 0.5, delay = 0 } = {}): void {
@@ -324,5 +326,6 @@ export function puff({ volume = 0.5, delay = 0 } = {}): void {
     burst(o, o.ctx.currentTime + delay, 'lowpass', 1200, 200, 0.5, volume * 0.07, 0.03, 0.5);
 }
 
-/* the recorded bead run, if it is decoded (else the caller clicks bead by bead) */
-export const abacusSample = (volume = 0.5): boolean => !!play(SAMPLE.abacus, { volume });
+/* the recorded bead run, 2.8 s, if it is decoded (else null: the caller clicks bead by bead). stop() it when the
+   beads stand still */
+export const abacusSample = (volume = 0.5): Playing | null => play(SAMPLE.abacus, { volume });

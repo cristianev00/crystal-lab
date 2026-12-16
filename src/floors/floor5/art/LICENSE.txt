@@ -1,7 +1,7 @@
 Floor 5 (巩县老宅 The old house in Gongxian) pictures and films
 =============================================================
 
-Every file in this folder was generated for this project, the crystal-lab escape room, with the owner's own
+Every file in this folder except next-yard.webp (see below) was generated for this project, the crystal-lab escape room, with the owner's own
 generation accounts, from the prompts in artifacts/media-requests-floor5.md. Owned by the project owner; used only in
 this game. Converted by scripts/assets/floor5-art.ts.
 
@@ -19,6 +19,11 @@ These four are the December 2026 redraw, which replaced the earlier fal.ai draft
   ending-lanterns.mp4      the line of lanterns goes out across the snow to the halt and the picture settles towards
                            darkness, 10.1 s (the finale, before the ending card: rooms/room6.scene.ts).
                            MiniMax-Hailuo-2.3, 768P, first-frame mode, from the ending picture.
+
+One picture is not generated but rendered from the game itself:
+
+  next-yard.webp           room 5 (the opera stage, the gift table, a lantern) from its own 3D scene, without Felix and
+                           the snow: what stands beyond room 4's side door when it opens (kit/beyond.ts).
 
 The films have no sound: the game plays them muted (kit/reel.ts).
 

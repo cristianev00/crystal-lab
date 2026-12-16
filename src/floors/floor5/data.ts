@@ -534,7 +534,7 @@ export function decode(d: Floor5Data, positions: readonly number[]): string {
     return d.room6.rings.map((ring, k) => ring[(positions[k] ?? 0) - 1] ?? '?').join('');
 }
 
-/* the lock's feedback for main's key: which rings are right (their characters stay lit, the wrong ones spin back) */
+/* which rings main's key has right. The student is told only how many (room6.logic.ts), never which. */
 export function ringFeedback(d: Floor5Data, positions: readonly number[]): boolean[] {
     return d.room6.positions.map((p, k) => positions[k] === p);
 }

@@ -17,6 +17,7 @@ project owner; used only in this game.
 
   voice-watchman.mp3   the night watchman's call, Mandarin, far off (text to speech)
   voice-father-*.mp3   the two lines of the father's letter, Mandarin (text to speech)
+  voice-clock-line.mp3 the narrator's line in room 5, as the clock appears, Mandarin (text to speech)
   sfx-*.mp3            sound effects: the 梆子 knocks, the lantern, the abacus, the brush, the incense, the bell, the
                        curtains, the lock, the box, the letter
   amb-*.mp3            ambience loops (courtyard, cave dwelling, ancestral hall)

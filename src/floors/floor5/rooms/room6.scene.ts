@@ -8,8 +8,8 @@
    altar table.
 
    play(): latest()'s tests first (a C error dims the altar lamp: "best starts as NULL"). Once latest() is right, main's
-   printed line is the key: the close-up on the lock, each ring turns to its position with a click; the right rings
-   light gold, the wrong ones spin back. Wrong keys count (kit/lock.ts): three in a row jam the lock for 15 s (the rings
+   printed line is the key: the close-up on the lock, each ring turns to its position with a click. A wrong key: a
+   subtitle says how many rings are right (never which) and all five spin back. The right key: all light gold. Wrong keys count (kit/lock.ts): three in a row jam the lock for 15 s (the rings
    rattle, a subtitle) and hint 1 appears on the code book (hint 2 after the second jam); a run while jammed does not
    count and says so (verdictMessage).
 
@@ -20,7 +20,9 @@
    reading), then the ending card (kit/ending.ts) with the credit line.
 
    The bonus room's own unease (kit/dread.ts, once a visit, never with 惊吓 off, #calm, typing or running code): the
-   stopped clock ticks once, backwards (sound only); the lamp at the back dims; the grandmother's chair rocks once. */
+   stopped clock ticks once, backwards (sound only); the lamp at the back dims; the grandmother's chair rocks once;
+   then the back door opens by itself on the father, a dark figure standing in the doorway against the snow, and
+   shuts again on nothing. */
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { bakedRoom, hasBakedRoom, type Shot } from '../../../engine/assets/bakedRoom.ts';
@@ -39,6 +41,7 @@ import { lens } from '../../floor4/kit/lens.ts';
 import { reach } from '../../floor4/kit/reach.ts';
 import { type Floor5Data, LOCKOUT, ringFeedback } from '../data.ts';
 import { pictureUrl } from '../kit/art.ts';
+import { showBookCard } from '../kit/bookCard.ts';
 import { CODEBOOK, drawCodebook, drawLetter, drawRing, LETTER, letterLength, RING } from '../kit/brush.ts';
 import { type Dread, dread, type Fright } from '../kit/dread.ts';
 import { type Ending, endingLines, showEnding, skipControl } from '../kit/ending.ts';
@@ -54,7 +57,7 @@ import * as samples from '../kit/samples.ts';
 import { codeRunning } from '../kit/scares.ts';
 import * as sfx from '../kit/sound.ts';
 import { snow } from '../kit/weather.ts';
-import { codebookRows, LETTER_TEXT, LOCK_HINTS, ringChars } from './room6.logic.ts';
+import { BOOK_EXAMPLE, codebookRows, LETTER_TEXT, LOCK_HINTS, ringChars } from './room6.logic.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: three.js ships no type declarations
 type Three = any;
@@ -121,6 +124,9 @@ export interface Room6State {
     skip: boolean;
     fright: string | null;
     chair: number;
+    /* the father in the back doorway (his node's scale: 0 hidden, 1 shown) and the lamp at the back */
+    father: number;
+    backLamp: number;
 }
 
 interface Ring {
@@ -141,6 +147,7 @@ interface Inner {
     lockedRun(): Promise<boolean>;
     dimAltar(): Promise<void>;
     finale(): Promise<void>;
+    closeBook(): void;
     focusLock(): Promise<void>;
 }
 
@@ -241,11 +248,18 @@ function plateMesh(): Three {
     x.stroke();
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(
-        new THREE.CircleGeometry(0.11, 32),
-        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }),
+    /* unlit, so it has to be painted down to sit in the dark doorway: half the brass, and a rim that gives it an edge */
+    const face = new THREE.Mesh(
+        new THREE.CircleGeometry(0.11, 40),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, color: new THREE.Color(0.5, 0.5, 0.5) }),
     );
+    const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.11, 0.006, 8, 48),
+        new THREE.MeshBasicMaterial({ color: '#3a2a12' }),
+    );
+    const m = new THREE.Group();
     m.name = 'back_plate';
+    m.add(face, rim);
     return m;
 }
 
@@ -328,8 +342,14 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
 
     const book = face(room.node('display_codebook'), CODEBOOK.w, CODEBOOK.h, 1.15);
     const rows = codebookRows(d);
-    const drawBook = () =>
-        book?.redraw((g, w, h) => drawCodebook(g, w, h, rows, LOCK_HINTS.slice(0, Math.min(2, lock.state.locks))));
+    const bookHints = () => LOCK_HINTS.slice(0, Math.min(2, lock.state.locks));
+    const drawBook = () => book?.redraw((g, w, h) => drawCodebook(g, w, h, rows, bookHints(), BOOK_EXAMPLE));
+    let closeBook = () => {};
+    const openBook = () => {
+        closeBook();
+        closeBook = showBookCard({ rows, example: BOOK_EXAMPLE, hints: bookHints() });
+    };
+    stops.push(() => closeBook());
     drawBook();
 
     /* ------------------------------------------------------------ the letter, the lid, the lamps, the chair, the door */
@@ -362,6 +382,33 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
 
     const door = leaves(room, 'river');
     door.set(0);
+
+    /* the father in the back doorway (blender/floor5/room6.py father(): in the room's GLB at scale 0, baked where he
+       stands, just outside the door, facing in). The door fright shows him as a dark figure against the snow: a dimmed
+       copy of his own material, and the room's own put back when the fright ends. */
+    const fatherM = room.markers.get('figure', 'father');
+    const fatherNode = (fatherM ? room.node(String(fatherM.props.node)) : undefined) ?? room.node('figure_father');
+    const fatherParts: { mesh: Three; material: Three }[] = [];
+    fatherNode?.traverse((o: Three) => {
+        if (o.material) fatherParts.push({ mesh: o, material: o.material });
+    });
+    const silhouette = fatherParts.map(({ material }) => {
+        const m = material.clone();
+        m.color.setRGB(0.16, 0.17, 0.2);
+        m.lightMapIntensity = (material.lightMapIntensity ?? 1) * 0.35;
+        return m;
+    });
+    const showFather = (on: boolean) => {
+        if (!fatherNode) return;
+        for (const [i, part] of fatherParts.entries())
+            part.mesh.material = on ? (silhouette[i] ?? part.material) : part.material;
+        fatherNode.scale.setScalar(on ? 1 : 0);
+    };
+    showFather(false);
+    /* the fright drives the door with a tween of its own (leaves()'s own one cannot be stopped half-way) */
+    const doorOpen = Number(door.marker.props.open) || 1.4;
+    const swing = { k: 0 };
+    const applyDoor = () => door.set(swing.k * doorOpen);
 
     /* ------------------------------------------------------------ the lanterns into the snow, Felix in the doorway */
 
@@ -408,9 +455,12 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
         const stand = idleFelix(null);
         doorBoy.add(stand.group);
     }
-    /* the plate held before his chest, its face to you */
+    /* the plate: at his chest until the first frame puts it in his raised hand (the stand-in figure has no hand to
+       give), its face to you, turned a little so it reads as a thing he holds */
     plate.position.set(0, 1.0, 0.24);
+    plate.rotation.set(-0.08, -0.18, 0.04);
     doorBoy.add(plate);
+    const handAt = new THREE.Vector3();
     room.group.add(doorBoy);
 
     const boy = idleFelix(room.markers.get('character', 'felix') ?? null);
@@ -419,7 +469,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
     /* ------------------------------------------------------------ what you can click */
 
     const pickables: { object: Three; react(): unknown; busy?: boolean }[] = [];
-    const pick = (id: string, shot: Shot, parent: Three) => {
+    const pick = (id: string, shot: Shot, parent: Three, then?: () => void) => {
         const m = room.markers.require('pickable', id);
         const box = hitBox(parent ?? room.group, m.position, Number(m.props.w), Number(m.props.h), Number(m.props.d));
         box.name = `${id}_hit`;
@@ -428,11 +478,12 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
             react: async () => {
                 sound('page', { volume: 0.3 });
                 await lensOf.focus(shot, 5);
+                if (!left && !codeRunning()) then?.();
             },
         });
     };
     pick('lock', lockShot, rings[2]?.node?.parent ?? room.group);
-    pick('codebook', bookShot, room.node('display_codebook'));
+    pick('codebook', bookShot, room.node('display_codebook'), openBook);
     pick('letters', lettersShot, room.group);
     const reaches = reach(stage, pickables);
     frames.push(() => reaches.adopt());
@@ -441,6 +492,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
     /* ------------------------------------------------------------ the unease */
 
     let director: Dread | null = null;
+    let finaleOn = false;
     const frights: Fright[] = [
         {
             id: 'tick',
@@ -471,8 +523,44 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
                 samples.hush(1, 3);
             },
         },
+        {
+            /* the door opens by itself on the father: he stands in it, a dark figure against the snow, and does not
+               move; the door shuts and he is gone. Nothing jumps at the screen and there is no sting. */
+            id: 'father',
+            after: 70,
+            watching: true,
+            async run(ctl) {
+                if (!fatherNode || door.angle !== 0) return;
+                ctl.undo(() => {
+                    gsap.killTweensOf(swing);
+                    swing.k = 0;
+                    door.set(0);
+                    showFather(false);
+                    if (backLamp) {
+                        gsap.killTweensOf(backLamp.level);
+                        backLamp.level.k = 1;
+                    }
+                    samples.hush(1, 1);
+                });
+                samples.hush(0.4, 2);
+                if (!(await ctl.wait(1.6))) return;
+                if (backLamp) await tween(backLamp.level, { k: 0.3, duration: 1.6, ease: 'sine.inOut' });
+                if (!(await ctl.wait(0.9))) return;
+                /* behind the shut door: the leaves open on him */
+                showFather(true);
+                sound('creak', { volume: 0.28, rate: 0.78 });
+                await tween(swing, { k: 1, duration: 1.8, ease: 'power2.inOut', onUpdate: applyDoor });
+                if (!(await ctl.wait(3.4))) return;
+                await tween(swing, { k: 0, duration: 1.2, ease: 'power2.in', onUpdate: applyDoor });
+                showFather(false);
+                if (!(await ctl.wait(1.1))) return;
+                if (backLamp) await tween(backLamp.level, { k: 1, duration: 2.2 });
+                samples.hush(1, 3);
+            },
+        },
     ];
-    const quiet = () => !!stage.home || stage.sway < 0.9 || codeRunning();
+    const quiet = () =>
+        !!stage.home || stage.sway < 0.9 || codeRunning() || finaleOn || !!document.querySelector('#scene .f5-book');
     const makeDirector = () => dread({ stage, room: 6, quiet, frights, first: 45, gap: [70, 100] });
 
     /* ------------------------------------------------------------ the frame */
@@ -485,7 +573,13 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
         backLamp?.frame(t, low);
         boy.frame(dt, low);
         if (outside.points.visible) outside.frame(dt, low);
-        if (doorBoy.visible && body) body.pose(pose, dt, t);
+        if (doorBoy.visible && body) {
+            body.pose(pose, dt, t);
+            /* the plate rides in his raised hand, held by its rim: the disc sits inboard of the hand, so it stays clear
+               of the open door leaf beside him */
+            body.hand(handAt);
+            plate.position.set(handAt.x - 0.12, handAt.y + 0.02, handAt.z + 0.02);
+        }
         for (const [i, l] of lamps.entries())
             if (l.visible && !low) {
                 const f = 0.85 + Math.sin(t * 7 + i * 1.7) * 0.06 + Math.sin(t * 13 + i) * 0.04;
@@ -507,6 +601,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
         lock,
         note: null,
         rings,
+        closeBook: () => closeBook(),
         async focusLock() {
             await lensOf.focus(lockShot, undefined, 0.7);
         },
@@ -551,7 +646,9 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
             );
             await wait(1.1);
             await lensOf.focus(bookShot, 7, 1.3);
-            await wait(1.2);
+            await wait(0.6);
+            if (!left) openBook();
+            await wait(0.6);
         },
         async lockedRun() {
             const sec = lockLeft(lock.state, Date.now());
@@ -573,6 +670,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
             await tween(altar.level, { k: 1, duration: 1 });
         },
         async finale() {
+            finaleOn = true;
             director?.cancel();
             /* the music box's recording, if the sound was off at build time */
             prefetchSong(samples.fxChannel());
@@ -755,6 +853,8 @@ function build(ctx: SceneContext, d: Floor5Data): Room6Built {
         skip: !!document.querySelector('#scene .f5-skip'),
         fright: director?.playing ?? null,
         chair: +rock.k.toFixed(2),
+        father: fatherNode ? +fatherNode.scale.x.toFixed(2) : 0,
+        backLamp: backLamp ? +backLamp.level.k.toFixed(2) : 1,
     });
 
     reaches.adopt();
@@ -806,6 +906,7 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
     if (!inner) return;
     const d = r.data;
     inner.note = null;
+    inner.closeBook();
     const last = result.steps.length - 1;
     const mainStep = last >= 0 && /^main\(\)/.test(result.steps[last]?.call ?? '') ? last : -1;
     /* latest()'s tests */
@@ -855,20 +956,21 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
         await wait(0.6);
         return;
     }
-    /* a wrong key: the right rings light, the wrong spin back */
-    const right = key ? ringFeedback(d, key) : [false, false, false, false, false];
-    await inner.light(right);
-    await wait(0.5);
-    await inner.turn(
-        inner.rings.map((ring, k) => (right[k] ? ring.position : 1)),
-        { quick: true },
-    );
+    /* a wrong key: how many rings are right, never which; nothing lights and all five spin back */
+    const inRange = key?.every((x) => x >= 1 && x <= 8) ?? false;
+    if (key && inRange) {
+        const count = ringFeedback(d, key).filter(Boolean).length;
+        for (const ring of inner.rings)
+            gsap.to(ring.node.rotation, { x: ring.node.rotation.x + 0.04, duration: 0.05, yoyo: true, repeat: 3 });
+        sound('latch', { volume: 0.3 });
+        subtitle(
+            { zh: `五个环里，对了 ${count} 个。`, en: `${count} of the 5 rings ${count === 1 ? 'is' : 'are'} right.` },
+            { hold: 3 },
+        );
+        await wait(1.6);
+    }
+    await inner.turn([1, 1, 1, 1, 1], { quick: true });
     await wait(0.4);
-    await Promise.all(
-        inner.rings.map((ring) =>
-            ring.lit.k > 0 ? tween(ring.lit, { k: 0, duration: 0.8, onUpdate: ring.redraw }) : null,
-        ),
-    );
     const { state, lock } = afterRun(inner.lock.state, run, Date.now());
     inner.lock.state = state;
     saveLock(state);

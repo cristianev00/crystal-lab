@@ -8,7 +8,7 @@ import { lidanPlan, sideRows } from '../../src/floors/floor5/kit/lidan.ts';
 import { afterRun, FRESH_LOCK, keyOf, lockLeft, lockRun, ringAngle } from '../../src/floors/floor5/kit/lock.ts';
 import { compile } from '../../src/floors/floor5/minic.js';
 import { room5 } from '../../src/floors/floor5/rooms/room5.logic.ts';
-import { room6 } from '../../src/floors/floor5/rooms/room6.logic.ts';
+import { BOOK_EXAMPLE, room6 } from '../../src/floors/floor5/rooms/room6.logic.ts';
 
 /* the pure halves of room 5's 礼单 (kit/lidan.ts) and the bonus's lock, finale and ending (kit/lock.ts, kit/finale.ts,
    kit/ending.ts), on several PCs: what the scenes show is decided here, without a browser. */
@@ -83,6 +83,28 @@ describe('the bonus lock', () => {
             `{${[(d.room6.positions[0] % 8) + 1, ...d.room6.positions.slice(1)].join(', ')}}`,
         );
         expect(lockRun(check(room6, seed, wrong))).toBe('wrong');
+    });
+
+    it('says how many rings are right, the same words whichever ring is wrong', () => {
+        for (const seed of SEEDS) {
+            const d = roomData(seed);
+            const P = d.room6.positions;
+            const answer = room6.answer(d);
+            const said = P.map((_, k) => {
+                const key = P.map((p, j) => (j === k ? (p % 8) + 1 : p));
+                const m = check(room6, seed, answer.replace(`{${P.join(', ')}}`, `{${key.join(', ')}}`)).message;
+                expect(m.zh).toContain('五个环里对了 4 个');
+                expect(m.en).toContain('4 of the 5 rings are right');
+                return [m.zh, m.en].map((s) => s.replace(/「.*?」/, '「」')).join('|');
+            });
+            expect(new Set(said).size).toBe(1);
+        }
+    });
+
+    it("keeps the code book's example number out of every real row", () => {
+        for (let seed = 1; seed <= 300; seed++)
+            for (const row of roomData(seed).room6.codebook)
+                expect(row.cells.map((c) => c.n)).not.toContain(BOOK_EXAMPLE.n);
     });
 
     it('jams after three wrong keys in a row, hint 1 then hint 2, for LOCKOUT.seconds', () => {

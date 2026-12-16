@@ -19,7 +19,7 @@ import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { bakedRoom, hasBakedRoom, type Shot } from '../../../engine/assets/bakedRoom.ts';
 import { sound } from '../../../engine/audio/sound.ts';
-import { clearSubtitle } from '../../../engine/audio/subtitles.ts';
+import { clearSubtitle, subtitle } from '../../../engine/audio/subtitles.ts';
 import type { BuiltRoom, CheckResult, PlayContext, SceneContext } from '../../../engine/contract.ts';
 import type { Stage } from '../../../engine/render/stage.ts';
 import { clue } from '../../floor4/kit/clue.ts';
@@ -73,9 +73,20 @@ const LOOK = {
     zupu: { camera: { x: -0.845, y: 1.22, z: -1.9 }, look: { x: -0.845, y: 0.859, z: -2.135 }, fov: 36 } as Shot,
     /* the note at the foot of the scroll: 孟乐安, the note, the 怀 generation above */
     note: { camera: { x: -2.85, y: 1.6, z: -1.45 }, look: { x: -4.37, y: 1.55, z: -1.45 }, fov: 42 } as Shot,
+    /* the red thread: the foot of the scroll, 孟乐安 up to the 怀 generation, with room under him for the caption; and
+       the whole tree, when the thread goes to one of the elders */
+    thread: { camera: { x: -2.74, y: 1.53, z: -1.5 }, look: { x: -4.37, y: 1.53, z: -1.5 }, fov: 42 } as Shot,
+    tree: { camera: { x: -1.95, y: 1.75, z: -1.5 }, look: { x: -4.37, y: 1.75, z: -1.5 }, fov: 42 } as Shot,
+    /* a step back between the scroll and the table: both in the picture, so it is clear where the camera goes next */
+    hall: { camera: { x: -0.5, y: 1.7, z: 0.7 }, look: { x: -2.3, y: 1.2, z: -2.1 }, fov: 52 } as Shot,
+    /* the same page a little higher in the picture, so the caption does not cover the tick */
+    tick: { camera: { x: -0.845, y: 1.22, z: -1.9 }, look: { x: -0.845, y: 0.859, z: -2.08 }, fov: 44 } as Shot,
+    /* up from the book to the altar behind it (straight there, the camera looked at the dark floor on the way) */
+    rise: { camera: { x: -0.5, y: 1.55, z: -1.1 }, look: { x: -0.1, y: 1.2, z: -3.63 }, fov: 44 } as Shot,
     /* the burner and the three sticks */
     altar: { camera: { x: 0.3, y: 1.55, z: -2.35 }, look: { x: 0, y: 1.28, z: -3.63 }, fov: 34 } as Shot,
-    wide: { camera: { x: 0.6, y: 1.65, z: -1.2 }, fov: 50 },
+    /* the door shot: in front of the door, past the red pillar that stood between it and the middle of the hall */
+    wide: { camera: { x: 3.4, y: 1.65, z: -2.4 }, fov: 48 },
 };
 
 interface Stick {
@@ -123,7 +134,7 @@ interface Parts {
     door: ReturnType<typeof twinDoor>;
     director(): Dread | null;
     rest(): void;
-    shots: { scroll: Shot; zupu: Shot; altar: Shot };
+    shots: { thread: Shot; tree: Shot; hall: Shot; tick: Shot; rise: Shot; altar: Shot };
 }
 
 function emptyRoom(d: Floor5Data): Room3Built {
@@ -170,7 +181,6 @@ function build(ctx: SceneContext, d: Floor5Data): Room3Built {
     const stage = ctx.stage as Stage;
     const room = bakedRoom('room3', ROOM3_MARKERS);
     const rest = room.shot('camera', 'rest');
-    const scrollShot = room.shot('focus', 'scroll');
     const tabletsShot = room.shot('focus', 'tablets');
     const lensOf = lens(stage, rest, LOOK.zupu);
     const frames: ((dt: number, t: number) => void)[] = [];
@@ -417,7 +427,14 @@ function build(ctx: SceneContext, d: Floor5Data): Room3Built {
         door,
         director: () => director,
         rest: restState,
-        shots: { scroll: scrollShot, zupu: LOOK.zupu, altar: LOOK.altar },
+        shots: {
+            thread: LOOK.thread,
+            tree: LOOK.tree,
+            hall: LOOK.hall,
+            tick: LOOK.tick,
+            rise: LOOK.rise,
+            altar: LOOK.altar,
+        },
     };
 
     reaches.adopt();
@@ -476,6 +493,7 @@ async function slack(p: Parts): Promise<void> {
     /* the thread starts up from 孟乐安, finds nothing, and falls */
     p.thread.to = null;
     await tween(p.thread, { k: 1, duration: 1.3, ease: 'power1.inOut', onUpdate: p.drawScroll });
+    subtitle({ zh: '没找到：返回了 NULL', en: 'Not found: it returned NULL' }, { hold: 2.6 });
     await wait(0.3);
     await tween(p.thread, { slack: 1, duration: 1.1, ease: 'power2.in', onUpdate: p.drawScroll });
     await wait(0.8);
@@ -483,8 +501,10 @@ async function slack(p: Parts): Promise<void> {
 
 async function burn(p: Parts, name: string): Promise<void> {
     /* the thread goes to the wrong name, and burns away */
+    if (p.spots.find((s) => s.name === name)?.gen === 0) await p.lens.focus(p.shots.tree, undefined, 0.8);
     p.thread.to = name;
     await tween(p.thread, { k: 1, duration: 1.4, ease: 'power1.inOut', onUpdate: p.drawScroll });
+    subtitle({ zh: '指到别人那里去了', en: 'It points to the wrong man' }, { hold: 2.6 });
     await wait(0.4);
     sound('crack', { volume: 0.15, rate: 1.8 });
     await tween(p.thread, { burn: 1, duration: 1.4, ease: 'power1.in', onUpdate: p.drawScroll });
@@ -506,8 +526,9 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
     const d = r.data;
     p.director()?.cancel();
     p.rest();
-    await p.lens.focus(p.shots.scroll, undefined, 0.8);
-    await wait(0.3);
+    await p.lens.focus(p.shots.thread, undefined, 1.3);
+    subtitle({ zh: '孟乐安的父亲是谁？', en: 'Who is his father?' }, { hold: 2.2 });
+    await wait(0.5);
 
     const finds = result.steps.filter((s) => s.call.startsWith('find'));
     for (const [k, s] of finds.entries()) {
@@ -539,16 +560,22 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
         await tween(p.thread, { k: 1, duration: 1.8, ease: 'power1.inOut', onUpdate: p.drawScroll });
         ctx.reveal(finds.length);
         sound('chime', { volume: 0.2, rate: 0.8 });
+        subtitle({ zh: '找到了：指针指向孟怀远', en: 'Found: the pointer points to him' }, { hold: 2.6 });
         await tween(p.thread, { glow: 1, duration: 0.9, onUpdate: p.drawScroll });
-        await wait(1.2);
-        /* the father's line in the 族谱 is ticked */
-        await p.lens.focus(p.shots.zupu, undefined, 1.0);
+        await wait(1.7);
+        /* a step back (the scroll and the table together), then the father's line in the 族谱 is ticked */
+        await p.lens.focus(p.shots.hall, undefined, 1.3);
         await wait(0.2);
+        await p.lens.focus(p.shots.tick, undefined, 1.3);
+        subtitle({ zh: '族谱里，就是这一条', en: 'This is his record in the book' }, { hold: 2 });
+        await wait(0.4);
         sound('page', { volume: 0.15, rate: 1.5 });
         await tween(p.tick, { k: 1, duration: 0.45, ease: 'power1.in', onUpdate: p.drawZupu });
-        await wait(0.8);
+        await wait(1.4);
         /* the cold stick lights by itself */
+        await p.lens.focus(p.shots.rise, undefined, 1.0);
         await p.lens.focus(p.shots.altar, undefined, 1.0);
+        subtitle({ zh: '中间那炷香自己点着了', en: 'The middle stick lights itself' }, { hold: 2.2 });
         await wait(0.4);
         incenseLight({ volume: 0.5 });
         const cold = p.sticks[1];

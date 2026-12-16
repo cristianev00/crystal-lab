@@ -55,6 +55,10 @@ export const LETTER_TEXT: Bilingual[] = [
 export const codebookRows = (d: Floor5Data): { room: number; cells: { n: number; suzhou: string; pos: number }[] }[] =>
     d.room6.codebook.map((row) => ({ room: row.room, cells: row.cells.map((c) => ({ ...c, suzhou: suzhou(c.n) })) }));
 
+/* the worked example at the head of the code book. 305 is never a number in a real row (the tests look at many PCs), so
+   it cannot be taken for one. */
+export const BOOK_EXAMPLE = { n: 305, suzhou: suzhou(305), pos: 4 };
+
 /* the rings' characters (ring.r1 … ring.r5, slots 1-8) */
 export const ringChars = (d: Floor5Data): string[][] => d.room6.rings;
 
@@ -86,12 +90,12 @@ export const endingText = (d: Floor5Data): Bilingual[] => [
 /* the spec's two hints (also shown on the code book after a lock-out) */
 export const LOCK_HINTS: Bilingual[] = [
     {
-        zh: '每一行是一个房间：第 1 个位置看第 1 行……在那一行里找那个房间的结果（苏州码子，对照账房算盘上的铜条）。',
-        en: "Each row is a room: position 1 is row 1… In that row find that room's result (in 苏州码子: the brass strip on the abacus in the counting house).",
+        zh: '先翻笔记本：第 1 间的结果在第 1 行里找，第 2 间的在第 2 行里找……（苏州码子对照账房算盘上的铜条）。找到后，它下面的红字就是这个环要填的数。',
+        en: "Open the notebook: look for room 1's result in row 1, room 2's in row 2… (for 苏州码子, see the brass strip on the abacus in the counting house). The red number below it is what that ring needs.",
     },
     {
-        zh: '笔记本里有五个结果。转回去的那几个环，就是查错的那几行。',
-        en: 'The notebook has the five results. The rings that spun back are the rows you misread.',
+        zh: '锁只说对了几个，不说是哪几个，所以别一个一个试。五行从头查一遍：行对不对？苏州码子认对了吗？填的是下面的红字吗？',
+        en: 'The lock says how many are right, not which, so do not try numbers one by one. Check all five: the right row? the 苏州码子 read correctly? the red number below it?',
     },
 ];
 
@@ -215,23 +219,24 @@ export const room6: RoomLogic<Floor5Data> = {
             });
         if (nums.length === 5 && nums.every((x) => x === 0))
             return result(false, steps, {
-                zh: 'latest() 没问题了，可 key 还是 0 0 0 0 0。用暗码本：第 k 行里找第 k 个房间的结果，旁边的数字就是第 k 个环的位置。',
-                en: "latest() works now, but key is still 0 0 0 0 0. Use the code book: in row k find room k's result; the number beside it is ring k's position.",
+                zh: 'latest() 没问题了，可 key 还是 0 0 0 0 0。用暗码本：第 1 间的结果在第 1 行里找，它下面的红字就是第 1 个环要填的数；第 2 间查第 2 行……',
+                en: "latest() works now, but key is still 0 0 0 0 0. Use the code book: find room 1's result in row 1; the red number below it is what ring 1 needs. Room 2 is row 2…",
             });
         if (nums.length === 5 && nums.every((x, k) => x === R.results[k]))
             return result(false, steps, {
-                zh: '你填的是五个房间的结果。锁要的是位置：在暗码本里找到每个结果，填它旁边的那个数字（1–8）。',
-                en: 'Those are the five room results. The lock wants positions: find each result in the code book and fill in the number beside it (1–8).',
+                zh: '你填的是五个房间的结果。锁要的是位置：在暗码本里找到每个结果，填它下面的红字（1–8）。',
+                en: 'Those are the five room results. The lock wants positions: find each result in the code book and fill in the red number below it (1–8).',
             });
         if (nums.length !== 5 || !nums.every((x) => Number.isInteger(x) && x >= 1 && x <= 8))
             return result(false, steps, {
                 zh: '字码锁每个环只有 1 到 8 八个位置，key 要填五个 1–8 的数。',
                 en: 'Each ring has only positions 1 to 8: key needs five numbers from 1 to 8.',
             });
-        const wrong = rings.map((ok, k) => (ok ? 0 : k + 1)).filter((k) => k > 0);
+        /* only how many are right, never which: a student reads the code book instead of trying 1 to 8 ring by ring */
+        const count = rings.filter(Boolean).length;
         return result(false, steps, {
-            zh: `锁上转出了「${decode(d, nums)}」，第 ${wrong.join('、')} 个环又转了回去：再查一次暗码本的那几行（第 k 个环看第 k 行）。`,
-            en: `The lock shows 「${decode(d, nums)}」; ring ${wrong.join(', ')} spun back. Check those rows of the code book again (ring k is row k).`,
+            zh: `锁上转出了「${decode(d, nums)}」。五个环里对了 ${count} 个，五个环都转了回去。对照暗码本再查一遍：第 1 间的结果查第 1 行，第 2 间的查第 2 行……`,
+            en: `The lock shows 「${decode(d, nums)}」. ${count} of the 5 rings ${count === 1 ? 'is' : 'are'} right, and all five spin back. Check the code book again: room 1's result in row 1, room 2's in row 2…`,
         });
     },
     nearMisses: [

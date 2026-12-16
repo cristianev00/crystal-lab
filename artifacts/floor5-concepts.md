@@ -101,8 +101,8 @@ The other rooms add one small type each. All names are short pinyin. The scene s
   - The other five numbers are decoys: results of common mistakes. So a wrong room result always gives a wrong
     character. This is the same scheme as Floor 4.
 - **The C side of it.** In `main`, the student fills one struct initialiser, `Lock key = { 3, 7, 1, 5, 2 };`. That
-  is a struct literal and the answer to the meta at once. The rings turn to those positions. Right characters stay
-  lit; wrong ones turn back.
+  is a struct literal and the answer to the meta at once. The rings turn to those positions. A wrong key
+  says only how many rings are right, and all five turn back.
   - 3 wrong in a row: a 15 s lockout and hint 1.
   - 3 more: hint 2.
 - **Optional twist.** The code book's numbers are written in **苏州码子**, as a real 1936 ledger would be, with a

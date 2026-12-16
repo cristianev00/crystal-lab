@@ -423,7 +423,7 @@ export function drawCover(g: CanvasRenderingContext2D, w: number, h: number, tex
 
 export const CODEBOOK = { w: 600, h: 840 };
 
-/* the 账房's 暗码本 card: a heading, then one row per room, six numbers each in 苏州码子 with the ring position under
+/* the 账房's 暗码本 card: a heading, a worked example (not a real row), then one row per room, six numbers each in 苏州码子 with the ring position under
    it in small plain digits; the hints (after a jam) in a strip at the foot */
 export function drawCodebook(
     g: CanvasRenderingContext2D,
@@ -431,6 +431,7 @@ export function drawCodebook(
     h: number,
     rows: readonly { room: number; cells: readonly { suzhou: string; pos: number }[] }[],
     hints: readonly { zh: string; en: string }[],
+    example: { n: number; suzhou: string; pos: number },
 ): void {
     paper(g, w, h, '#d9c49a', 23);
     g.strokeStyle = 'rgba(90,40,20,0.55)';
@@ -441,8 +442,9 @@ export function drawCodebook(
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('暗 码 本', w / 2, 46);
-    const top = 86;
-    const foot = hints.length ? 210 : 24;
+    drawExample(g, w, 74, example);
+    const top = 162;
+    const foot = hints.length ? 24 + hints.length * 92 : 24;
     const rh = (h - top - foot) / Math.max(1, rows.length);
     const left = 70;
     rows.forEach((r, k) => {
@@ -489,6 +491,35 @@ export function drawCodebook(
         g.textAlign = 'center';
         g.textBaseline = 'middle';
     }
+}
+
+/* "例：结果是 305 → 〣〇〥 over 4 → 这个环填 4", the cell drawn the way the rows draw theirs */
+function drawExample(
+    g: CanvasRenderingContext2D,
+    w: number,
+    y: number,
+    ex: { n: number; suzhou: string; pos: number },
+): void {
+    const hh = 78;
+    const mid = y + hh / 2;
+    const red = 'rgba(150,35,25,0.95)';
+    g.fillStyle = 'rgba(255,248,225,0.5)';
+    g.fillRect(22, y, w - 44, hh);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = INK;
+    g.font = `600 25px ${BRUSH}`;
+    g.fillText(`例：结果是 ${ex.n}`, 125, mid);
+    g.fillText('→', 235, mid);
+    g.fillText('→', 365, mid);
+    g.strokeStyle = red;
+    g.lineWidth = 2;
+    g.strokeRect(256, y + 5, 88, hh - 10);
+    g.font = `600 32px ${BRUSH}`;
+    g.fillText(ex.suzhou, 300, y + 27);
+    small(g, String(ex.pos), 300, y + 57, 24, 60, red);
+    g.font = `600 25px ${BRUSH}`;
+    g.fillText(`这个环填 ${ex.pos}`, 470, mid);
 }
 
 function wrapZh(g: CanvasRenderingContext2D, s: string, maxW: number): string[] {

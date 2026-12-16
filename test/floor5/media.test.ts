@@ -18,7 +18,7 @@ const files = fs
     .sort();
 
 const RATE = 32000;
-/* the size budget: the 20 files are 1.14 MB now (1.5 MB once inlined as base64 in the one HTML file); 1.25 MB leaves
+/* the size budget: the 21 files are 1.17 MB now (1.5 MB once inlined as base64 in the one HTML file); 1.25 MB leaves
    room for a re-cut and still catches a stray stereo or 128 kb/s file. No single file is above 500 KB (the rooms'
    music, 55 s, is 441 KB). */
 const BUDGET_TOTAL = 1_250_000;
@@ -94,10 +94,11 @@ describe('Floor 5 media', () => {
             files.filter((f) => !(f in LEVEL)),
             'files with no level of their own',
         ).toEqual([]);
-        /* the watchman's 3 (2 knocks, the call), 10 effects, the father's 2 lines, 3 ambience loops, 2 music tracks */
-        expect(Object.keys(SAMPLE).length).toBe(20);
-        expect(files.length).toBe(20);
-        expect(new Set(Object.values(SAMPLE)).size).toBe(20);
+        /* the watchman's 3 (2 knocks, the call), 10 effects, the father's 2 lines, the clock's line, 3 ambience loops, 2 music
+           tracks */
+        expect(Object.keys(SAMPLE).length).toBe(21);
+        expect(files.length).toBe(21);
+        expect(new Set(Object.values(SAMPLE)).size).toBe(21);
     });
 
     it('the media folder holds only the MP3s and the licence note', () => {

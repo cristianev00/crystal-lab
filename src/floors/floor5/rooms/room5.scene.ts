@@ -80,8 +80,9 @@ const LOOK = {
     background: '#05070c',
     fog: ['#0b0e16', 0.011] as const,
     lantern: 0.85,
-    /* the door shot's wide view of the side door to the back hall */
-    wide: { camera: { x: 2.3, y: 1.65, z: -3.4 }, fov: 50 },
+    /* the door shot's wide view of the side door to the back hall: down the alley beside the stage (from further left
+       the stage's post and its lantern l6 stand in front of the door) */
+    wide: { camera: { x: 5.0, y: 1.65, z: -5.2 }, fov: 48 },
     /* the scare: the courtyards, far to near, that go dark one after another (with the stage's own lanterns first) */
     steps: [['l1'], ['l5', 'l6', 'l2'], ['l3', 'l7'], ['l4', 'l8']] as const,
     /* the baked light left after each step, and the row the figures move up by (metres) */
@@ -165,7 +166,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room5Built {
     const frames: ((dt: number, t: number) => void)[] = [];
     const stops: (() => void)[] = [];
     samples.setBed(SAMPLE.ambCourtyard);
-    samples.prefetch(SAMPLE.stageCurtain);
+    samples.prefetch(SAMPLE.stageCurtain, SAMPLE.clockLine);
 
     const sky = room.node('sky_dome');
     let skyBase: Three = null;
@@ -497,6 +498,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room5Built {
         stop() {
             director?.stop();
             clearSubtitle();
+            samples.stopTag('clock-line');
             for (const fn of stops) fn();
         },
         qa: {
@@ -630,14 +632,17 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
         ),
     );
     sound('tickReal', { volume: 0.35 });
+    /* the narrator says the line (no recording, sound off or #calm: the subtitle alone, as long as before) */
+    const line = samples.play(SAMPLE.clockLine, { delay: 0.7, duck: true, tag: 'clock-line' });
+    const spoken = line ? line.left() : 0;
     subtitle(
         {
             zh: '送钟……送终。舅舅是外国人，他不知道。',
             en: "A clock as a gift sounds like 'seeing someone to their death'. Uncle was foreign; he didn't know.",
         },
-        { hold: 4.5 },
+        { hold: Math.max(4.5, spoken + 0.6) },
     );
-    await wait(4.2);
+    await wait(Math.max(4.2, spoken + 0.5));
     await doorShot(p.stage, p.door, LOOK.wide);
 }
 

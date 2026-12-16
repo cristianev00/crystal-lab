@@ -387,6 +387,7 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
 
     /* the beads slide, rod by rod, to the sum */
     await p.beads.to(got, { perRod: 0.3, onRod });
+    ran?.stop(0.25);
     ctx.reveal(0);
     await wait(0.5);
     if (!first.good) {
@@ -411,12 +412,15 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
     await p.lens.focus(p.shots.ledger, undefined, 0.9);
     await wait(0.3);
     p.ledger.total = suzhou(pageTotal(page));
+    /* one recording for the whole number, stopped with the last stroke */
+    const writing = brushSample(0.45);
     for (let c = 1; c <= [...p.ledger.total].length; c++) {
         p.ledger.shown = c;
         p.drawLedger();
-        if (!brushSample(0.45)) sfx.brush({ volume: 0.5, length: 0.25 });
+        if (!writing) sfx.brush({ volume: 0.5, length: 0.25 });
         await wait(0.32);
     }
+    writing?.stop(0.2);
     await wait(0.3);
     sound('thud', { volume: 0.3, rate: 1.4 });
     await tween(p.ledger, { stamp: 1, duration: 0.18, ease: 'power3.in', onUpdate: () => p.drawLedger() });

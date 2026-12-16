@@ -140,7 +140,7 @@ function drawThread(g: CanvasRenderingContext2D, from: Spot, to: Spot | null, t:
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    g.lineWidth = 5;
+    g.lineWidth = 8;
     const burnt = t.burn;
     g.strokeStyle = burnt > 0 ? mix('#c0261b', '#5a5048', burnt) : '#c0261b';
     g.globalAlpha = 1 - burnt * 0.85;

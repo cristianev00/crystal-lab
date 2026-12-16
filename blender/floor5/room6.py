@@ -180,9 +180,10 @@ def back_room(K):
 
 
 def father(K):
-    """The father (孟怀远, the generated model, 1.70 m) standing just outside the back door, facing into the hall. Not
-    in the spec's finale yet: a slot for it, hidden by default (HIDE_IN_GLB: exported at scale 0, so the game shows
-    him by setting the node's scale to 1). Baked where he stands, behind the shut door (a dark figure on the bank)."""
+    """The father (孟怀远, the generated model, 1.70 m) standing just outside the back door, facing into the hall. Hidden
+    by default (HIDE_IN_GLB: exported at scale 0, so the game shows him by setting the node's scale to 1): the room's
+    door fright opens the door on him for a few seconds (rooms/room6.scene.ts, fright `father`), and the finale's door
+    shot must not have him in it. Baked where he stands, behind the shut door (a dark figure on the bank)."""
     P = Parts()
     at = (DOOR["xc"], -0.03, Z0 - 0.55)
     ob = props.import_model(K, "father", "figure_father", at, rot_y=0.0)

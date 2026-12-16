@@ -42,6 +42,8 @@ export const SAMPLE = {
     curtain: 'sfx-curtain',
     /* room 5 */
     stageCurtain: 'sfx-stage-curtain',
+    /* a quiet narrator as the clock appears: 「送钟……送终。舅舅是外国人，他不知道。」 */
+    clockLine: 'voice-clock-line',
     /* the 后堂 and its finale */
     lockClick: 'sfx-lock-click',
     boxOpen: 'sfx-box-open',
@@ -76,6 +78,8 @@ export const LEVEL: Record<string, number> = {
     'sfx-bell-ting': 0.5,
     'sfx-curtain': 0.7,
     'sfx-stage-curtain': 0.6,
+    /* the narrator: close, a little under the father's lines */
+    'voice-clock-line': 0.7,
     'sfx-lock-click': 0.8,
     'sfx-box-open': 0.65,
     'sfx-letter': 0.6,

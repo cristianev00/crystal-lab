@@ -24,7 +24,14 @@ export function doorWay(door: BakedDoor): { x: number; z: number } {
     return { x: dx / n, z: dz / n };
 }
 
-export async function doorShot(s: Stage, door: BakedDoor, wide: Wide): Promise<void> {
+/* `stay`: the shot ends on the threshold, looking through the open door, instead of walking on into the dark (for a
+   door with something to see behind it) */
+export async function doorShot(
+    s: Stage,
+    door: BakedDoor,
+    wide: Wide,
+    { stay = false }: { stay?: boolean } = {},
+): Promise<void> {
     s.pendingRelease?.kill();
     s.home = null;
     s.sway = 0;
@@ -55,6 +62,12 @@ export async function doorShot(s: Stage, door: BakedDoor, wide: Wide): Promise<v
         gsap.to(s.look, { x: x + way.x * 2, y: 1.45, z: z + way.z * 2, duration: 1.5, ease: 'power2.inOut' }),
         fov(46, 1.5, 'power2.inOut'),
     ]);
+    if (stay) {
+        s.walking = 1;
+        await gsap.to(s.rest, { x: x - way.x * 0.9, y: 1.55, z: z - way.z * 0.9, duration: 1.6, ease: 'power1.out' });
+        s.walking = 0;
+        return;
+    }
     if (s.renderer) gsap.to(s.renderer, { toneMappingExposure: 0.02, duration: 0.9, delay: 0.7, ease: 'power1.in' });
     s.walking = 1;
     await gsap.to(s.rest, { x: x + way.x * 0.6, y: 1.55, z: z + way.z * 0.6, duration: 1.6, ease: 'power1.in' });

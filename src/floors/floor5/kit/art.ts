@@ -2,7 +2,8 @@
    folder's LICENSE.txt and scripts/assets/floor5-art.ts), and the one model it borrows from Floor 4: Felix
    (src/floors/floor4/art/felix.glb). Only felix.glb of Floor 4's art is inlined, not the rest of its art and films
    (Floor 4's kit/art.ts globs all of them).
-     pictures  title-arrival (the title card's background: kit/opening.ts), ending-card (kit/ending.ts)
+     pictures  title-arrival (the title card's background: kit/opening.ts), ending-card (kit/ending.ts), next-yard
+               (room 5 seen through room 4's open door: kit/beyond.ts)
      films     arrival (before the title card), ending-lanterns (the finale, before the ending card); kit/reel.ts
    loadArt() is one of the floor's prepare steps: it parses the model and decodes the pictures before the first room is
    built. Anything that fails to load is reported and left out: kit/felix.ts then draws the plain code-made figure, and
@@ -20,7 +21,7 @@ const PIC_URLS = new Map<string, string>(Object.entries(pics).map(([p, u]) => [b
 const FILM_URLS = new Map<string, string>(Object.entries(films).map(([p, u]) => [base(p), u]));
 
 export type ModelName = 'felix';
-export type PictureName = 'title-arrival' | 'ending-card';
+export type PictureName = 'title-arrival' | 'ending-card' | 'next-yard';
 export type FilmName = 'arrival' | 'ending-lanterns';
 
 const models = new Map<string, Three>();
@@ -67,6 +68,8 @@ export const model = (name: ModelName): Three | null => models.get(name) ?? null
 /* the picture's URL for CSS, once it decoded (null: the plain card) */
 export const pictureUrl = (name: PictureName): string | null =>
     images.has(name) ? (PIC_URLS.get(name) ?? null) : null;
+/* the decoded picture itself, for a texture (null: not there) */
+export const pictureImage = (name: PictureName): HTMLImageElement | null => images.get(name) ?? null;
 /* a film's URL (an inlined MP4), or null when the build has none */
 export const filmUrl = (name: FilmName): string | null => FILM_URLS.get(name) ?? null;
 

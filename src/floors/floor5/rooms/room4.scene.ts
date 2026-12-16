@@ -31,6 +31,7 @@ import { stationGlints } from '../../floor4/kit/glint.ts';
 import { lens } from '../../floor4/kit/lens.ts';
 import { reach } from '../../floor4/kit/reach.ts';
 import { type Floor5Data, SERVANT_ZH } from '../data.ts';
+import { beyond } from '../kit/beyond.ts';
 import { drawBoard, drawPage, drawPanel, drawTag, PAGE, type PageLine } from '../kit/brush.ts';
 import { type Dread, dread, type Fright } from '../kit/dread.ts';
 import { idleFelix } from '../kit/felix.ts';
@@ -78,8 +79,9 @@ const LOOK = {
     register: { camera: { x: -6.15, y: 1.6, z: -2.34 }, look: { x: -6.272, y: 1.118, z: -2.34 }, fov: 34 } as Shot,
     /* the five doors at once, for the lanterns going out */
     doors: { camera: { x: -0.4, y: 1.75, z: 2.2 }, look: { x: -0.5, y: 1.75, z: -6.3 }, fov: 50 } as Shot,
-    /* the door shot's wide view of the side door to the next courtyard */
-    wide: { camera: { x: -3.2, y: 1.65, z: -3.4 }, fov: 50 },
+    /* the door shot's wide view of the side door to the next courtyard: straight in front of it, past the porch's
+       corner post and its lantern (z -4.15), which stand between the door and the rest of the yard */
+    wide: { camera: { x: -2.9, y: 1.6, z: -5.0 }, fov: 46 },
 };
 
 const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
@@ -204,6 +206,9 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
     const flameBase = flameNode?.material?.color?.clone();
     const door = room.door('room5');
     door.set(0);
+    /* the next courtyard, seen through the door as it opens */
+    const next = beyond(door);
+    room.group.add(next.group);
 
     /* ------------------------------------------------------------ Felix, the snow, the steam */
 
@@ -350,6 +355,7 @@ function build(ctx: SceneContext, d: Floor5Data): Room4Built {
         flakes.frame(dt, low);
         air.frame(dt, low);
         boy.frame(dt, low);
+        next.frame();
         if (!director) director = dread({ stage, room: 4, quiet, frights, first: 22, gap: [30, 55] });
         director.frame(dt);
     });
@@ -523,7 +529,8 @@ async function play(result: CheckResult, built: BuiltRoom, ctx: PlayContext): Pr
             sfx.ting(k, { volume: 0.22, delay: 0.1 + k * 0.06 });
         });
         await wait(2.6);
-        await doorShot(p.stage, p.door, LOOK.wide);
+        /* it ends on the threshold, with the opera stage beyond: not in the dark */
+        await doorShot(p.stage, p.door, LOOK.wide, { stay: true });
         return;
     }
     if (plan.allDone) {

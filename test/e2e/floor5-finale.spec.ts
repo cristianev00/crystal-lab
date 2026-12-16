@@ -287,9 +287,11 @@ test('bonus: three wrong keys jam the lock for 15 s with hint 1 on the code book
         expect(v.kind, v.text).toBe('notYet');
         const s = await qa(page);
         expect(s.lock.wrong).toBe(k);
-        /* the wrong ring spun back; the right ones stayed */
-        expect(s.rings.slice(1)).toEqual(R6.positions.slice(1));
-        expect(s.rings[0]).toBe(1);
+        /* the count is told, not which: all five spun back and none is lit */
+        expect(v.text).toContain('五个环里对了 4 个');
+        expect(v.text).not.toMatch(/第 [\d、]+ 个环/);
+        expect(s.rings).toEqual([1, 1, 1, 1, 1]);
+        expect(s.lit).toEqual([false, false, false, false, false]);
     }
     const third = await game.run();
     expect(third.kind, third.text).toBe('notYet');
@@ -304,6 +306,54 @@ test('bonus: three wrong keys jam the lock for 15 s with hint 1 on the code book
     s = await qa(page);
     expect(s.lock.wrong, 'the jammed run did not count').toBe(0);
     void LOCK_HINTS;
+});
+
+test('bonus: the code book opens large enough to read on a lab screen, and a run closes it', async ({ game, page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await game.open(`${game.url}&calm`);
+    await game.jumpTo(5);
+    await page.evaluate(() => {
+        const room = window.__THREE_GAME_TEST_HOOKS__?.stage()?.room as unknown as {
+            pickables: { object: { name: string }; react(): unknown }[];
+        };
+        void room.pickables.find((p) => p.object.name === 'codebook_hit')?.react();
+    });
+    const card = page.locator('#scene .f5-book');
+    await expect(card).toBeVisible();
+    await expect(card.locator('.row')).toHaveCount(5);
+    const red = await card.locator('.row .p').allTextContents();
+    expect(red.map(Number)).toEqual(R6.codebook.flatMap((row) => row.cells.map((c) => c.pos)));
+    /* every row fits without scrolling, the numbers at least 17 px, none wider than its cell */
+    const fit = await card.evaluate((el) => ({
+        over: el.scrollHeight - el.clientHeight,
+        px: Math.min(
+            ...[...el.querySelectorAll('.row .n')].map((n) => Number.parseFloat(getComputedStyle(n).fontSize)),
+        ),
+        wide: [...el.querySelectorAll('.row .n')].filter((n) => n.scrollWidth > n.clientWidth).length,
+    }));
+    expect(fit.over).toBeLessThanOrEqual(0);
+    expect(fit.px).toBeGreaterThanOrEqual(17);
+    expect(fit.wide).toBe(0);
+    await game.setCode(wrongKey);
+    await game.run();
+    await expect(card).toHaveCount(0);
+});
+
+test('bonus: the back door opens by itself on the father, and he is gone when it shuts', async ({ game, page }) => {
+    await game.open(`${game.url}&calm`);
+    await game.jumpTo(5);
+    await expect.poll(async () => (await qa(page))?.door, { message: 'the door starts shut' }).toBe(0);
+    void call(page, 'fire', 'father');
+    /* he stands behind the shut door: the leaves open on him */
+    await expect.poll(async () => (await qa(page))?.father, { timeout: 30_000 }).toBe(1);
+    await expect.poll(async () => Math.abs((await qa(page))?.door ?? 0), { timeout: 30_000 }).toBeGreaterThan(1);
+    expect((await qa(page))?.backLamp, 'the lamp at the back is down').toBeLessThan(1);
+    await expect.poll(async () => (await qa(page))?.fright, { timeout: 60_000 }).toBeNull();
+    const s = await qa(page);
+    expect(s.father, 'he is gone').toBe(0);
+    expect(s.door, 'the door is shut again').toBe(0);
+    expect(s.backLamp, 'the lamp is back').toBe(1);
+    expect(s.felixDoor, 'Felix is not in the doorway').toBe(false);
 });
 
 test('bonus: the right key opens the lock and the finale runs to the ending card with the phrase and credits', async ({

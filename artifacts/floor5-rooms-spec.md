@@ -352,7 +352,7 @@ If one-line `typedef struct { … } Lock;` makes the starter too long, keep it. 
 - **Check:**
   1. `latest` on 3 letter bundles (4–7 letters, the latest anywhere: first, middle, last). Expect `{pointer, index}`.
   2. Only once `latest` is right, read `main`'s printed five numbers as the lock. The rings turn to those positions;
-     each right ring's character stays lit, wrong ones spin back.
+     a wrong key says only how many rings are right (never which) and all five spin back.
   3. Lockout: 3 wrong keys in a row → 15 s lock, and hint 1 appears on the code book. 3 more → 15 s and hint 2.
      (Floor 4's `LOCKOUT` and flaps feedback, with rings.)
 - **The meta scheme** (as Floor 4's codebook):
@@ -364,11 +364,8 @@ If one-line `typedef struct { … } Lock;` makes the starter too long, keep it. 
     sorted, written in 苏州码子. Position numbers are plain digits 1–8.
   - Exports: `decode(d, positions)` returns the characters, and `ringFeedback(d, positions)` returns `boolean[5]`.
 - **Hints:**
-  1. 每一行是一个房间：第 1 个位置看第 1 行……在那一行里找那个房间的结果（苏州码子，对照账房算盘上的铜条）。 / Each
-     row is a room: position 1 is row 1… In that row find that room's result (in 苏州码子: the brass strip on the
-     abacus in the counting house).
-  2. 笔记本里有五个结果。转回去的那几个环，就是查错的那几行。 / The notebook has the five results. The rings that spun
-     back are the rows you misread.
+  1. 先翻笔记本：第 1 间的结果在第 1 行里找，第 2 间的在第 2 行里找……（苏州码子对照账房算盘上的铜条）。找到后，它下面的红字就是这个环要填的数。 / Open the notebook: look for room 1's result in row 1, room 2's in row 2… (for 苏州码子, see the brass strip on the abacus in the counting house). The red number below it is what that ring needs.
+  2. 锁只说对了几个，不说是哪几个，所以别一个一个试。五行从头查一遍：行对不对？苏州码子认对了吗？填的是下面的红字吗？ / The lock says how many are right, not which, so do not try numbers one by one. Check all five: the right row? the 苏州码子 read correctly? the red number below it?
 - **Works, the finale** (~25 s, Skip / Esc to the card):
   1. The rings click into the phrase; it reads across the lock.
   2. The box opens. Letters inside; `latest` picks the father's last letter, which unfolds, close up, brush writing
