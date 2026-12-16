@@ -84,7 +84,7 @@ export async function ending() {
     const m = A.music('music-finale', 0.4), c = document.createElement('div'); c.id = 'credits'; view.append(c); try {
         pos.set(-1.5, 1.95, 3.4); S.yaw = -0.3; S.pitch = -0.16; fade(0, 3.4).catch(() => {}); const move = tween(30, (k) => { pos.set(mix(-1.5, 0.25, k), mix(1.95, 1.62, k), mix(3.4, 2.2, k)); S.yaw = mix(-0.3, 0.07, k); S.pitch = mix(-0.16, -0.14, k); }); await wait(3.6);
         for (const [zh, en] of [['十二点过了。六十年来，第一次。', 'Midnight has passed, for the first time in sixty years.'], ['菲利克斯到家了。', 'Felix is home.'], ['地址会带你去很多地方。最好的那一个，是家。', 'An address can take you to many places. The best one is home.'], ['谢谢你，陪我们走完这一分钟。', 'Thank you for staying with us through this minute.']]) { if (zh.startsWith('菲利克斯')) tween(5.5, (k) => real.ghost(k)).catch(() => {}); await line('', zh, en, 5); await wait(0.9); } await move; await wait(0.4); say('', `这把椅子是你的，${myName() === '你' ? '朋友' : myName()}。`, 'This chair is yours.'); await wait(4.4); say();
-        c.innerHTML = '<p><b>最后一分钟</b>The Last Minute</p><p>六层 · 一座房子 · 一个家<br>Six floors, one house, one family</p><p><small>Music: Google Magenta RealTime 2 (CC-BY 4.0)<br>Voices &amp; sounds: ElevenLabs</small></p>'; c.classList.add('on'); await wait(8); await fade(1, 3);
+        c.innerHTML = '<p><b>最后一分钟</b>The Last Minute</p><p>六层 · 一座房子 · 一个家<br>Six floors, one house, one family</p><p><small>Music: Google Magenta RealTime 2 (CC-BY 4.0) · Voices &amp; sounds: ElevenLabs</small></p>'; c.classList.add('on'); await wait(8); await fade(1, 3);
     } finally { m.stop(2); c.remove(); } return next('after');
 }
 /* ---------------- and one chair */

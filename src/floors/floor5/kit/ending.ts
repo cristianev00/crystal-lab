@@ -33,7 +33,7 @@ const CSS = `
 .f5-ending p span { display: block; font: 400 calc(11px * var(--k, 1))/1.3 var(--mono, monospace); color: #a9a69b;
   margin-top: 1px; }
 .f5-ending p.last { margin: 8px 0 0; font-size: calc(17px * var(--k, 1)); letter-spacing: 1px; }
-.f5-ending .credit { margin: 6px 0 0; font: 400 calc(10px * var(--k, 1))/1.3 var(--mono, monospace); color: #a8a59a;
+.f5-ending .credit { margin: 6px 0 0; font: 400 calc(7px * var(--k, 1))/1.3 var(--mono, monospace); color: #a8a59a;
   opacity: 0; transition: opacity 0.9s; }
 .f5-ending .credit.on { opacity: 1; }
 .f5-ending.roll p:not(.on), .f5-ending p.gone { display: none; }
